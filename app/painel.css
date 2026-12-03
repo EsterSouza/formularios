@@ -1,0 +1,79 @@
+/* Painel da equipe (login e /formularios). Marca TreinaVISA: azul #244A9B e marinho #0B1F3A.
+   Texto ocupa a largura do cartão: nada de largura máxima em caracteres. */
+
+.painel{--azul:#244A9B;--marinho:#0B1F3A;--fundo:#F3F7FD;--cartao:#FFFFFF;--linha:#D5E0F0;--tinta:#0B1F3A;--mudo:#4A5D7E;
+  --ok:#1E7A46;--okbg:#E9F7EF;--erro:#B42318;--errobg:#FDEEEC;--atencao:#8A5A00;--atencaobg:#FFF6E0;--info:#244A9B;--infobg:#EAF1FC;
+  min-height:100vh;background:var(--fundo);color:var(--tinta);font:16px/1.5 var(--font-source-sans-3),"Source Sans 3",Segoe UI,Arial,sans-serif}
+.painel *{box-sizing:border-box}
+.painel h1,.painel h2{font-family:var(--font-sora),Sora,Segoe UI,Arial,sans-serif;font-weight:500;margin:0;letter-spacing:-.01em}
+.painel h1{font-size:26px}
+.painel h2{font-size:18px}
+.painel p{margin:0}
+.painel a{color:var(--azul)}
+
+.painel .topo{background:var(--marinho);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 32px}
+.painel .topo b{font:600 17px var(--font-sora),Sora,Arial,sans-serif}
+.painel .topo span{color:#C9DAF8;margin-left:10px;font-size:14px}
+.painel .topo a{color:#fff;font-size:14px}
+.painel main{max-width:1200px;margin:0 auto;padding:28px 32px 64px;display:grid;gap:20px}
+.painel .cabeca{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.painel .descricao{color:var(--mudo);margin-top:4px}
+
+.painel .card{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:20px}
+.painel .card>h2+*{margin-top:12px}
+.painel .grade3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.painel .form{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.painel .form .tudo{grid-column:1/-1}
+.painel label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.painel label small{font-weight:400;color:var(--mudo)}
+.painel input,.painel select{font:inherit;color:var(--tinta);background:#fff;border:1.5px solid var(--linha);border-radius:8px;padding:9px 12px;min-height:42px;width:100%}
+.painel input:focus,.painel select:focus{outline:3px solid #C9DAF8;border-color:var(--azul)}
+
+.painel .botao{font:600 15px inherit;font-family:inherit;border-radius:8px;padding:10px 16px;min-height:42px;cursor:pointer;border:1.5px solid var(--azul);background:var(--azul);color:#fff}
+.painel .botao.secundario{background:#fff;color:var(--azul)}
+.painel .botao.discreto{background:none;border-color:transparent;color:var(--azul);padding-left:0}
+.painel .botao:disabled{opacity:.55;cursor:default}
+.painel .acoes{display:grid;gap:8px}
+
+.painel .aviso{border-radius:8px;padding:12px 14px;border:1px solid var(--linha);background:var(--infobg)}
+.painel .aviso.erro{background:var(--errobg);border-color:#F4C7C1;color:var(--erro)}
+.painel .aviso.sucesso{background:var(--okbg);border-color:#BFE5CD;color:var(--ok)}
+.painel .aviso.neutro{background:var(--fundo)}
+.painel .mudo{color:var(--mudo)}
+
+.painel .selo{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--fundo);color:var(--mudo);border:1px solid var(--linha)}
+.painel .selo.sucesso{background:var(--okbg);color:var(--ok);border-color:#BFE5CD}
+.painel .selo.info{background:var(--infobg);color:var(--info);border-color:#C9DAF8}
+.painel .selo.atencao{background:var(--atencaobg);color:var(--atencao);border-color:#F1DCA6}
+.painel .selo.erro{background:var(--errobg);color:var(--erro);border-color:#F4C7C1}
+
+.painel table{width:100%;border-collapse:collapse;font-size:15px}
+.painel th{text-align:left;font-weight:400;color:var(--mudo);padding:8px 8px 8px 0;border-bottom:1px solid var(--linha)}
+.painel td{padding:10px 8px 10px 0;border-bottom:1px solid var(--linha);vertical-align:top}
+.painel td a{font-weight:600}
+.painel td .mudo{display:block}
+
+.painel dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:15px}
+.painel dl.largo{grid-template-columns:240px 1fr}
+.painel dt{color:var(--mudo)}
+.painel dd{margin:0;white-space:pre-wrap}
+.painel ul.pendencias{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.painel ul.pendencias li{display:flex;gap:10px;align-items:flex-start}
+.painel ul.pendencias i{flex-shrink:0;width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--info)}
+.painel ul.pendencias i.erro{background:var(--erro)}
+.painel ul.pendencias i.atencao{background:#D99A00}
+
+.painel ul.arquivos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.painel ul.arquivos a{display:block;border:1px solid var(--linha);border-radius:8px;padding:8px;text-decoration:none;color:var(--tinta)}
+.painel ul.arquivos a:hover{border-color:var(--azul)}
+.painel ul.arquivos img,.painel ul.arquivos .tipo{display:flex;align-items:center;justify-content:center;width:100%;height:128px;object-fit:cover;border-radius:6px;background:var(--fundo);color:var(--mudo)}
+.painel ul.arquivos .nome{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.painel code{background:var(--fundo);border-radius:6px;padding:4px 8px;word-break:break-all}
+.painel .copiar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+
+/* Login */
+.painel .entrar{min-height:100vh;display:grid;place-items:center;padding:24px}
+.painel .entrar .caixa{display:grid;grid-template-columns:.9fr 1.1fr;width:100%;max-width:860px;background:#fff;border:1px solid var(--linha);border-radius:12px;overflow:hidden}
+.painel .entrar .lado{background:var(--marinho);color:#fff;padding:40px}
+.painel .entrar .lado p{color:#C9DAF8;margin-top:12px}
+.painel .entrar form{padding:40px;display:grid;gap:18px}
