@@ -973,16 +973,28 @@ describe("pasta: rastreio do link", () => {
     expect(aberto.abertoEm).toBeTruthy();
     expect(aberto.ultimoAcessoEm).toBe(aberto.abertoEm);
 
+    // Salvar o rascunho também conta como acesso.
     expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { step: 3 } }) }), p(token))).status).toBe(200);
-    expect((await item(id)).parouEm).toBe("Serviços");
+    const salvo = await item(id);
+    expect(salvo.parouEm).toBe("Serviços");
+    expect(new Date(salvo.ultimoAcessoEm).getTime()).toBeGreaterThanOrEqual(new Date(aberto.ultimoAcessoEm).getTime());
 
     // Abrir de novo logo em seguida não regrava; depois de 5 minutos, sim. A primeira abertura fica.
+    const gravado = async () => (await linha(id)).convite.ultimoAcessoEm as Date;
+    const antes = await gravado();
     await abrir(pedido(`/api/formulario/x`), p(token));
-    expect((await item(id)).ultimoAcessoEm).toBe(aberto.ultimoAcessoEm);
+    expect((await gravado()).getTime()).toBe(antes.getTime());
     await mudarConvite(id, { ultimoAcessoEm: new Date(Date.now() - 10 * 60_000) });
     await abrir(pedido(`/api/formulario/x`), p(token));
-    const depois = await item(id);
-    expect(new Date(depois.ultimoAcessoEm).getTime()).toBeGreaterThan(Date.now() - 60_000);
-    expect(depois.abertoEm).toBe(aberto.abertoEm);
+    expect((await gravado()).getTime()).toBeGreaterThan(Date.now() - 60_000);
+    expect((await item(id)).abertoEm).toBe(aberto.abertoEm);
+  });
+
+  it("link de antes do rastreio, com rascunho salvo, conta como aberto", async () => {
+    const { token, id } = await novoFormulario();
+    expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { step: 1 } }) }), p(token))).status).toBe(200);
+    await mudarConvite(id, { abertoEm: null, ultimoAcessoEm: null });
+    expect(await item(id)).toMatchObject({ situacao: "Preenchendo", parouEm: "Quem atende" });
+    expect((await item(id)).ultimoAcessoEm).toBeTruthy();
   });
 });
