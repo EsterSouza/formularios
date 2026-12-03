@@ -1,0 +1,54 @@
+{
+  "titulo": "Pesquisa de satisfação",
+  "agradecimento": "Recebido. Obrigada por responder.",
+  "etapas": [
+    {
+      "id": "id",
+      "nome": "Seus dados",
+      "titulo": "Seus dados",
+      "descricao": "Confira seu nome e digite o CNPJ do seu negócio.",
+      "campos": [
+        { "id": "nome", "tipo": "texto", "rotulo": "Seu nome", "obrigatorio": true },
+        { "id": "cnpj", "tipo": "cnpj", "rotulo": "CNPJ do seu negócio", "obrigatorio": true, "naoSei": true }
+      ]
+    },
+    {
+      "id": "nota",
+      "nome": "Sua nota",
+      "titulo": "Sua experiência",
+      "descricao": "Responda em 1 minuto. Sua resposta nos ajuda a melhorar.",
+      "campos": [
+        { "id": "nps", "tipo": "nps", "rotulo": "De 0 a 10, quanto você indicaria a Pasta Personalizada para uma colega?", "obrigatorio": true },
+        { "id": "melhorar", "tipo": "textoLongo", "rotulo": "O que podemos melhorar?", "obrigatorio": true, "mostrarSe": { "campo": "nps", "entre": [0, 8] } },
+        { "id": "gostou", "tipo": "textoLongo", "rotulo": "O que você mais gostou?", "mostrarSe": { "campo": "nps", "entre": [9, 10] } },
+        { "id": "prazo", "tipo": "nota", "rotulo": "Prazo de entrega", "dica": "1 é muito ruim e 5 é ótimo.", "maximo": 5, "obrigatorio": true },
+        { "id": "clareza", "tipo": "nota", "rotulo": "Clareza dos documentos", "maximo": 5, "obrigatorio": true }
+      ]
+    },
+    {
+      "id": "vistoria",
+      "nome": "Vistoria",
+      "titulo": "Sua vistoria",
+      "campos": [
+        { "id": "vistoriou", "tipo": "escolha", "rotulo": "Você já recebeu a vistoria da Vigilância Sanitária?", "opcoes": ["Sim", "Ainda não"], "obrigatorio": true },
+        {
+          "id": "resultado",
+          "tipo": "escolha",
+          "rotulo": "Qual foi o resultado?",
+          "opcoes": ["Aprovada", "Aprovada com exigências", "Não aprovada", "Outro"],
+          "outro": true,
+          "obrigatorio": true,
+          "mostrarSe": { "campo": "vistoriou", "igual": ["Sim"] }
+        }
+      ]
+    },
+    {
+      "id": "depoimento",
+      "nome": "Depoimento",
+      "titulo": "Depoimento",
+      "campos": [
+        { "id": "usar", "tipo": "escolha", "rotulo": "Podemos usar sua resposta como depoimento?", "opcoes": ["Sim, com meu nome", "Sim, sem meu nome", "Não"], "obrigatorio": true }
+      ]
+    }
+  ]
+}

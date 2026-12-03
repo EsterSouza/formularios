@@ -1,0 +1,459 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Campo, Dados, Valor } from "@/lib/definicao";
+import { calcularPendencias, campoVisivel, erroDeFormato, etapasVisiveis, paraQuemResponde } from "@/lib/regras";
+import type { Visao } from "@/lib/acesso";
+
+/**
+ * Desenha qualquer formulário da plataforma a partir da definição. Salva sozinho, com versão
+ * (duas abas não se apagam), e só envia quando nada falta. O servidor confere tudo de novo.
+ */
+export function Formulario({ token, inicial }: { token: string; inicial: Visao }) {
+  const api = `/api/f/${encodeURIComponent(token)}`;
+  const def = inicial.definicao;
+  const [dados, setDados] = useState<Dados>(inicial.dados);
+  const [etapa, setEtapa] = useState(inicial.etapa);
+  const [salvo, setSalvo] = useState<{ texto: string; erro?: boolean }>({ texto: "" });
+  const [conflito, setConflito] = useState("");
+  const [pausa, setPausa] = useState(false);
+  const [envio, setEnvio] = useState<{ texto: string; tom: "o" | "w" | "i" } | null>(null);
+  const [estado, setEstado] = useState({ estado: inicial.estado, enviadaEm: inicial.enviadaEm });
+  const versao = useRef(inicial.versaoDados);
+  const pendente = useRef<{ dados: Dados; etapa: number } | null>(null);
+  const emCurso = useRef<Promise<void> | null>(null);
+  const parado = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const visiveis = etapasVisiveis(def, dados);
+  const envioIndice = def.etapas.length; // a etapa "Confira e envie" vem depois de todas
+  const lista = [...visiveis.map((v) => ({ indice: v.indice, nome: v.etapa.nome })), { indice: envioIndice, nome: "Envio" }];
+  const posicao = Math.max(0, lista.findIndex((x) => x.indice === etapa));
+  const pendencias = paraQuemResponde(calcularPendencias(def, dados));
+
+  const salvarAgora = useCallback(async (): Promise<boolean> => {
+    if (timer.current) clearTimeout(timer.current);
+    while (emCurso.current) await emCurso.current;
+    if (parado.current) return false;
+    const corpo = pendente.current;
+    if (!corpo) return true;
+    pendente.current = null;
+    let ok = false;
+    const tarefa = (async () => {
+      try {
+        const res = await fetch(api, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...corpo, versaoDados: versao.current }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.status === 409 && d.conflito) {
+          parado.current = true;
+          setConflito(d.error);
+          return;
+        }
+        if (!res.ok) throw new Error(d.error || "Não conseguimos salvar agora. Suas respostas continuam na tela.");
+        versao.current = d.versaoDados;
+        setEstado({ estado: d.estado, enviadaEm: d.enviadaEm });
+        setSalvo({ texto: `Salvo às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.` });
+        ok = true;
+      } catch (e) {
+        pendente.current = pendente.current ?? corpo;
+        setSalvo({ texto: e instanceof Error ? e.message : "Não conseguimos salvar agora.", erro: true });
+      }
+    })();
+    emCurso.current = tarefa;
+    await tarefa;
+    emCurso.current = null;
+    return ok && !pendente.current;
+  }, [api]);
+
+  const agendar = useCallback(
+    (novos: Dados, novaEtapa: number) => {
+      pendente.current = { dados: novos, etapa: novaEtapa };
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void salvarAgora(), 900);
+    },
+    [salvarAgora]
+  );
+
+  function mudar(id: string, v: Valor) {
+    setDados((d) => {
+      const n = { ...d, [id]: v };
+      agendar(n, etapa);
+      return n;
+    });
+  }
+  function marcarNaoSei(id: string, marcado: boolean) {
+    setDados((d) => {
+      const lista = new Set(d._naoSei ?? []);
+      if (marcado) lista.add(id);
+      else lista.delete(id);
+      const n = { ...d, _naoSei: [...lista] };
+      agendar(n, etapa);
+      return n;
+    });
+  }
+  function mudarOutro(id: string, texto: string) {
+    setDados((d) => {
+      const n = { ...d, _outro: { ...(d._outro ?? {}), [id]: texto } };
+      agendar(n, etapa);
+      return n;
+    });
+  }
+
+  function irPara(indice: number) {
+    setEtapa(indice);
+    const salvavel = Math.min(indice, def.etapas.length - 1);
+    pendente.current = { dados, etapa: salvavel };
+    void salvarAgora();
+    window.scrollTo(0, 0);
+  }
+
+  async function salvarDepois() {
+    if (!pendente.current) pendente.current = { dados, etapa: Math.min(etapa, def.etapas.length - 1) };
+    if (await salvarAgora()) setPausa(true);
+  }
+
+  async function enviar() {
+    if (!(await salvarAgora())) return;
+    setEnvio({ texto: "Enviando…", tom: "i" });
+    try {
+      const res = await fetch(`${api}/enviar`, { method: "POST" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.bloqueios?.length ? `Ainda falta: ${d.bloqueios.join(" ")}` : d.error || "Não conseguimos enviar agora.");
+      setEstado({ estado: d.estado, enviadaEm: d.enviadaEm });
+      setEnvio({ texto: def.agradecimento, tom: "o" });
+    } catch (e) {
+      setEnvio({ texto: e instanceof Error ? e.message : "Não conseguimos enviar agora.", tom: "w" });
+    }
+  }
+
+  useEffect(() => {
+    const sair = () => {
+      if (!pendente.current || parado.current) return;
+      void fetch(api, {
+        method: "PUT",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...pendente.current, versaoDados: versao.current }),
+      });
+    };
+    const voltou = () => {
+      if (pendente.current) void salvarAgora();
+    };
+    window.addEventListener("pagehide", sair);
+    window.addEventListener("online", voltou);
+    return () => {
+      window.removeEventListener("pagehide", sair);
+      window.removeEventListener("online", voltou);
+    };
+  }, [api, salvarAgora]);
+
+  // Marca única TreinaVISA, com os dois azuis. A consultora pode ter um destaque, só estético.
+  const tema = (inicial.consultora?.destaque ? { "--destaque": inicial.consultora.destaque } : {}) as CSSProperties;
+  const naEnvio = etapa >= envioIndice;
+  const atual = naEnvio ? null : def.etapas[etapa];
+  const proxima = lista[posicao + 1];
+  const editouDepois = !!estado.enviadaEm && estado.estado !== "enviada";
+  const travas = pendencias.filter((p) => p.bloqueia);
+
+  return (
+    <div className="fp" style={tema}>
+      <div className="shell">
+        <header className="brand">
+          <div className="assina">
+            {inicial.consultora ? (
+              <>
+                <b>{inicial.consultora.nome}</b>
+                <span>{inicial.consultora.titulo}</span>
+              </>
+            ) : (
+              <b>{def.titulo}</b>
+            )}
+          </div>
+          <span className="marca">TreinaVISA</span>
+        </header>
+        <aside className="lado">
+          <p className="atual">
+            Etapa {posicao + 1} de {lista.length}: <b>{lista[posicao]?.nome}</b>
+          </p>
+          <nav className="stepper" aria-label="Etapas">
+            {lista.map((e, i) => (
+              <button
+                key={e.indice}
+                type="button"
+                className={i < posicao ? "done" : i === posicao ? "cur" : ""}
+                aria-current={i === posicao ? "step" : undefined}
+                aria-label={`Etapa ${i + 1}: ${e.nome}`}
+                onClick={() => irPara(e.indice)}
+              >
+                <span className="n">{i + 1}</span>
+                <span className="t">{e.nome}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <main className="conteudo">
+          {conflito && (
+            <div className="note w aviso-topo" role="alert">
+              {conflito}{" "}
+              <button className="link" type="button" onClick={() => window.location.reload()}>Recarregar</button>
+            </div>
+          )}
+          {editouDepois && !naEnvio && (
+            <p className="note i aviso-topo">
+              Você alterou respostas depois de enviar.{" "}
+              <button className="link" type="button" onClick={() => irPara(envioIndice)}>Envie de novo</button>.
+            </p>
+          )}
+          <div className="head">
+            <h2>{atual ? atual.titulo : "Confira e envie"}</h2>
+            <p>{atual ? atual.descricao : "Veja o que ainda falta antes de enviar."}</p>
+            <div className={`saved${salvo.erro ? " err" : ""}`} role="status">{salvo.texto}</div>
+          </div>
+          {atual ? (
+            <div className="card">
+              {atual.campos.filter((c) => campoVisivel(c, dados)).map((c) => (
+                <CampoTela
+                  key={c.id}
+                  campo={c}
+                  valor={dados[c.id]}
+                  naoSei={(dados._naoSei ?? []).includes(c.id)}
+                  outro={dados._outro?.[c.id] ?? ""}
+                  onChange={(v) => mudar(c.id, v)}
+                  onNaoSei={(m) => marcarNaoSei(c.id, m)}
+                  onOutro={(t) => mudarOutro(c.id, t)}
+                />
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="card">
+                <h3>O que ainda falta</h3>
+                {travas.length > 0 && <p className="help">Complete os itens abaixo para enviar.</p>}
+                <ul className="chk">
+                  {pendencias.length ? (
+                    pendencias.map((p, i) => (
+                      <li key={`${p.texto}-${i}`} className={p.bloqueia ? "bad" : "pend"}>
+                        <span>{p.texto}</span>
+                        {typeof p.etapa === "number" && (
+                          <button className="link ir" type="button" onClick={() => irPara(p.etapa!)}>
+                            Ir para {def.etapas[p.etapa].nome}
+                          </button>
+                        )}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="good">Nada faltando. Pode enviar.</li>
+                  )}
+                </ul>
+              </div>
+              <div className="card">
+                {/* O botão de enviar fica na barra de baixo, ao lado de "Salvar e continuar depois". */}
+                {!envio && (
+                  <p className="note i" style={{ marginTop: 0 }}>
+                    {travas.length > 0
+                      ? "O botão \"Enviar\", na barra de baixo, fica liberado quando nada faltar."
+                      : "Nada faltando. Clique em \"Enviar\", na barra de baixo."}
+                  </p>
+                )}
+                {envio && <p className={`note ${envio.tom}`}>{envio.texto}</p>}
+                {!envio && estado.estado === "enviada" && estado.enviadaEm && (
+                  <p className="note o">Enviado em {new Date(estado.enviadaEm).toLocaleString("pt-BR")}. Se corrigir algo, envie de novo.</p>
+                )}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+      {pausa && (
+        <div className="pausa" role="dialog" aria-modal="true" aria-labelledby="pausa-t">
+          <div className="caixa">
+            <h3 id="pausa-t">Suas respostas estão salvas</h3>
+            <p>Para continuar, abra este mesmo link.</p>
+            <div className="row">
+              <button className="btn s" type="button" onClick={() => void navigator.clipboard?.writeText(window.location.href)}>Copiar o link</button>
+              <button className="btn p" type="button" onClick={() => setPausa(false)}>Continuar agora</button>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="nav">
+        <div className="in">
+          {posicao > 0 ? (
+            <button className="link" type="button" onClick={() => irPara(lista[posicao - 1].indice)}>Voltar</button>
+          ) : (
+            <span />
+          )}
+          <div className="acoes">
+            <button className="link" type="button" disabled={!!conflito} onClick={() => void salvarDepois()}>
+              <span className="longo">Salvar e continuar depois</span>
+              <span className="curto">Salvar e sair</span>
+            </button>
+            {proxima ? (
+              <button className="btn p" type="button" onClick={() => irPara(proxima.indice)}>
+                <span className="longo">Continuar para {proxima.nome}</span>
+                <span className="curto">Continuar</span>
+              </button>
+            ) : (
+              <button
+                className="btn p"
+                type="button"
+                disabled={travas.length > 0 || envio?.texto === "Enviando…" || !!conflito}
+                title={travas.length > 0 ? "Complete o que falta para enviar." : undefined}
+                onClick={() => void enviar()}
+              >
+                Enviar
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const Req = () => <span className="req"> *</span>;
+
+/** O aviso de CNPJ ou CPF inválido só aparece depois de digitar todos os números. */
+const completo = (c: Campo, texto: string) => {
+  const n = texto.replace(/\D/g, "").length;
+  return c.tipo === "cnpj" ? n >= 14 : c.tipo === "cpf" ? n >= 11 : false;
+};
+
+const ENTRADA: Partial<Record<Campo["tipo"], { type: string; inputMode?: "numeric" | "tel" | "email" | "text"; ph?: string }>> = {
+  texto: { type: "text" },
+  email: { type: "email", inputMode: "email", ph: "nome@exemplo.com.br" },
+  telefone: { type: "tel", inputMode: "tel", ph: "(00) 00000-0000" },
+  cnpj: { type: "text", inputMode: "numeric", ph: "00.000.000/0000-00" },
+  cpf: { type: "text", inputMode: "numeric", ph: "000.000.000-00" },
+  numero: { type: "text", inputMode: "numeric" },
+  data: { type: "date" },
+};
+
+function CampoTela({
+  campo: c,
+  valor,
+  naoSei,
+  outro,
+  onChange,
+  onNaoSei,
+  onOutro,
+}: {
+  campo: Campo;
+  valor: Valor;
+  naoSei: boolean;
+  outro: string;
+  onChange: (v: Valor) => void;
+  onNaoSei: (m: boolean) => void;
+  onOutro: (t: string) => void;
+}) {
+  const id = `c-${c.id}`;
+  const texto = typeof valor === "string" ? valor : typeof valor === "number" ? String(valor) : "";
+  const formato = erroDeFormato(c, valor);
+  const rotulo = (
+    <>
+      {c.rotulo}
+      {c.obrigatorio && <Req />}
+    </>
+  );
+
+  let corpo: React.ReactNode = null;
+  if (naoSei) {
+    corpo = null;
+  } else if (ENTRADA[c.tipo]) {
+    const e = ENTRADA[c.tipo]!;
+    corpo = (
+      <input
+        id={id}
+        type={e.type}
+        inputMode={e.inputMode}
+        placeholder={c.exemplo ?? e.ph}
+        value={texto}
+        onChange={(ev) => onChange(c.tipo === "numero" ? (ev.target.value === "" ? null : Number(ev.target.value.replace(",", "."))) : ev.target.value)}
+      />
+    );
+  } else if (c.tipo === "textoLongo") {
+    corpo = <textarea id={id} placeholder={c.exemplo} value={texto} onChange={(ev) => onChange(ev.target.value)} />;
+  } else if (c.tipo === "escolha") {
+    corpo = (
+      <>
+        <div className="choices" role="radiogroup" aria-labelledby={`${id}-lb`}>
+          {(c.opcoes ?? []).map((o) => (
+            <label className="choice" key={o}>
+              <input type="radio" name={id} checked={valor === o} onChange={() => onChange(o)} />
+              <span>{o}</span>
+            </label>
+          ))}
+        </div>
+        {c.outro && valor === "Outro" && (
+          <input type="text" style={{ marginTop: 10 }} placeholder="Escreva qual é" value={outro} onChange={(ev) => onOutro(ev.target.value)} />
+        )}
+      </>
+    );
+  } else if (c.tipo === "multipla") {
+    const marcados = Array.isArray(valor) ? valor : [];
+    corpo = (
+      <div className="chips" role="group" aria-labelledby={`${id}-lb`}>
+        {(c.opcoes ?? []).map((o) => (
+          <label key={o}>
+            <input type="checkbox" checked={marcados.includes(o)} onChange={(ev) => onChange(ev.target.checked ? [...marcados, o] : marcados.filter((x) => x !== o))} />
+            {o}
+          </label>
+        ))}
+      </div>
+    );
+  } else if (c.tipo === "nps" || c.tipo === "nota") {
+    const inicio = c.tipo === "nps" ? 0 : 1;
+    const fim = c.tipo === "nps" ? 10 : (c.maximo ?? 5);
+    const notas = Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i);
+    corpo = (
+      <>
+        <div className="escala" role="radiogroup" aria-labelledby={`${id}-lb`} style={{ "--n": notas.length } as CSSProperties}>
+          {notas.map((n) => (
+            <label key={n}>
+              <input type="radio" name={id} checked={valor === n} onChange={() => onChange(n)} />
+              {n}
+            </label>
+          ))}
+        </div>
+        {c.tipo === "nps" && (
+          <div className="escala-legenda">
+            <span>Nada provável</span>
+            <span>Muito provável</span>
+          </div>
+        )}
+      </>
+    );
+  } else if (c.tipo === "aceite") {
+    corpo = (
+      <>
+        {c.termo && <div className="terms" tabIndex={0}>{c.termo}</div>}
+        <label className="choice" style={{ marginTop: 12 }}>
+          <input type="checkbox" checked={valor === true} onChange={(ev) => onChange(ev.target.checked)} />
+          <span>Li e concordo</span>
+        </label>
+      </>
+    );
+  }
+
+  return (
+    <div className="q">
+      {ENTRADA[c.tipo] || c.tipo === "textoLongo" ? (
+        <label className="lb" htmlFor={id} id={`${id}-lb`}>{rotulo}</label>
+      ) : (
+        <span className="lb" id={`${id}-lb`}>{rotulo}</span>
+      )}
+      {c.dica && <span className="hint">{c.dica}</span>}
+      {corpo}
+      {formato && !naoSei && completo(c, texto) && <p className="note w">{formato}</p>}
+      {c.naoSei && (
+        <label className="choice nao-sei">
+          <input type="checkbox" checked={naoSei} onChange={(ev) => onNaoSei(ev.target.checked)} />
+          <span>Não tenho essa informação</span>
+        </label>
+      )}
+    </div>
+  );
+}

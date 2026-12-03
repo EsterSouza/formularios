@@ -1,0 +1,207 @@
+/* Formulário da Pasta Personalizada (PV-037). Tudo debaixo de .fp.
+   Medidas de 03/12/2026, a partir de Baymard, GOV.UK, NN/g e Stripe:
+   - celular: corpo e campos 16 px (abaixo disso o iPhone dá zoom), campos e botões de 48 px,
+     20 px entre perguntas, barra de progresso de 8 segmentos com o nome da etapa atual;
+   - computador: corpo 18 px, coluna do formulário de até 720 px com as etapas numa coluna
+     lateral fixa de 240 px, 28 px entre perguntas e 24 px entre cartões.
+   Uma pergunta por linha (várias colunas fazem pular campo); texto sem limite em caracteres. */
+
+.fp{--bg:light-dark(#F3F7FD,#07182E);--card:light-dark(#FFFFFF,#0D2240);--ink:light-dark(#0B1F3A,#EEF4FF);--mut:light-dark(#4A5D7E,#AFC0DA);--azul:light-dark(#244A9B,#93B2F7);--azulbg:light-dark(#EAF1FC,#16305A);--line:light-dark(#D5E0F0,#2A4470);--marinho:light-dark(#0B1F3A,#EEF4FF);--ok:light-dark(#1E7A46,#74D9A0);--okbg:light-dark(#E9F7EF,#123B29);--err:light-dark(#B42318,#FF9C93);--errbg:light-dark(#FDEEEC,#3E1A1A);
+  --corpo:16px;--rotulo:16px;--dica:15px;--campo:48px;--entre:20px;--cartao:20px;--pad:18px;--gutter:16px;
+  color-scheme:light;min-height:100vh;background:var(--bg);color:var(--ink);font:var(--corpo)/1.55 var(--font-source-sans-3),"Source Sans 3",Segoe UI,Arial,sans-serif;overflow-x:clip}
+[data-theme=dark] .fp{color-scheme:dark}
+.fp *{box-sizing:border-box;min-width:0}
+.fp ::selection{background:light-dark(#C9DAF8,#2D4F8A)}
+.fp h1,.fp h2,.fp h3{font-family:var(--font-sora),Sora,Segoe UI,Arial,sans-serif;font-weight:500;letter-spacing:-.015em;line-height:1.2;margin:0;text-wrap:balance}
+.fp h2{font-size:24px}
+.fp h3{font-size:18px}
+.fp p{margin:0}
+
+/* ---------- estrutura ---------- */
+.fp .shell{max-width:760px;margin:0 auto;padding:0 var(--gutter) 150px}
+.fp .brand{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0 10px;font-size:14px;color:var(--mut)}
+.fp .brand b{font:600 15px var(--font-sora),Sora,Arial,sans-serif;color:var(--azul)}
+
+/* Celular: nome da etapa + barra de 8 segmentos (cada segmento leva à etapa). */
+.fp .lado{position:sticky;top:0;z-index:8;background:var(--bg);margin:0 calc(var(--gutter) * -1);padding:8px var(--gutter) 12px;border-bottom:1px solid var(--line)}
+.fp .atual{font-size:14px;color:var(--mut);margin-bottom:8px}
+.fp .atual b{color:var(--ink);font-weight:700}
+.fp .stepper{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.fp .stepper button{border:0;background:none;padding:8px 0;cursor:pointer;color:var(--mut);font:inherit}
+.fp .stepper button::before{content:"";display:block;height:6px;border-radius:3px;background:var(--line)}
+.fp .stepper button.done::before{background:var(--azul)}
+.fp .stepper button.cur::before{background:var(--marinho)}
+.fp .stepper .n,.fp .stepper .t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fp .stepper button:focus-visible{outline:3px solid light-dark(#C9DAF8,#2D4F8A);outline-offset:2px;border-radius:4px}
+
+.fp .head{padding:24px 0 4px}
+.fp .head p{color:var(--mut);margin-top:8px;font-size:var(--corpo)}
+.fp .saved{font-size:14px;color:var(--ok);margin-top:10px;min-height:21px}
+.fp .saved.err{color:var(--err)}
+.fp .aviso-topo{margin-top:20px}
+.fp .aviso-topo .link{padding:0;font-size:inherit}
+
+/* ---------- cartões e perguntas ---------- */
+.fp .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:var(--pad);margin-top:var(--cartao);box-shadow:0 1px 2px light-dark(rgba(11,31,58,.04),rgba(0,0,0,.25))}
+.fp .card>h3{margin-bottom:6px}
+.fp p.help{color:var(--mut);font-size:var(--dica)}
+.fp .q{margin-top:var(--entre)}
+.fp .q:first-child{margin-top:0}
+.fp .card>h3+.q,.fp .card>p.help+.q{margin-top:16px}
+.fp .lb{display:block;font-weight:700;font-size:var(--rotulo);margin-bottom:6px}
+.fp .req{color:var(--azul);font-weight:700}
+.fp .hint{display:block;color:var(--mut);font-size:var(--dica);margin:0 0 10px}
+.fp input[type=text],.fp input[type=email],.fp input[type=number],.fp select,.fp textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:var(--campo)}
+.fp textarea{min-height:110px;resize:vertical;line-height:1.5}
+.fp input::placeholder,.fp textarea::placeholder{color:light-dark(#6B7F9E,#8DA1C2)}
+.fp input:focus,.fp select:focus,.fp textarea:focus{outline:3px solid light-dark(#C9DAF8,#2D4F8A);border-color:var(--azul)}
+.fp .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.fp .two{display:grid;grid-template-columns:1fr;gap:0}
+.fp .two>.q{margin-top:var(--entre)}
+.fp .choices{display:grid;gap:10px}
+.fp .choice{display:flex;align-items:flex-start;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;min-height:var(--campo);cursor:pointer;background:var(--card);line-height:1.4}
+.fp .choice input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--azul);flex-shrink:0}
+.fp .choice small{display:block;color:var(--mut);font-size:14px;margin-top:3px}
+.fp .choice:has(input:checked){border-color:var(--azul);background:var(--azulbg)}
+.fp .choice:has(input:disabled){cursor:default;opacity:.7}
+.fp .chips{display:flex;flex-wrap:wrap;gap:8px}
+.fp .chips label{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:24px;padding:8px 16px;cursor:pointer;min-height:var(--campo);background:var(--card)}
+.fp .chips input{width:18px;height:18px;margin:0;accent-color:var(--azul)}
+.fp .chips label:has(input:checked){border-color:var(--azul);background:var(--azulbg);font-weight:600}
+
+/* ---------- botões ---------- */
+.fp .btn{font:700 16px inherit;font-family:inherit;border-radius:10px;padding:12px 20px;cursor:pointer;border:1.5px solid var(--azul);background:var(--card);color:var(--azul);min-height:var(--campo);transition:filter .15s ease-out}
+.fp .btn:hover:not(:disabled){filter:brightness(1.06)}
+/* Só os dois azuis do TreinaVISA (03/12): o formulário serve também à marca da Ana, que não é rosa. */
+.fp .btn.p{background:var(--azul);border-color:var(--azul);color:#fff}
+.fp .btn.s{background:var(--card);border-color:var(--azul);color:var(--azul)}
+.fp .btn:disabled{opacity:.45;cursor:default}
+.fp .link{border:0;background:none;color:var(--azul);font:700 16px inherit;font-family:inherit;cursor:pointer;padding:10px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.fp .del{border:0;background:none;color:var(--err);font:600 15px inherit;font-family:inherit;cursor:pointer;padding:8px;min-height:44px}
+.fp .item{border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+.fp .item .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.fp .item .top b{font:500 17px var(--font-sora),Sora,Arial,sans-serif}
+.fp .add{width:100%;margin-top:16px;border:1.5px dashed var(--azul);background:none;color:var(--azul);padding:14px;font:700 16px inherit;font-family:inherit;border-radius:12px;cursor:pointer;min-height:52px}
+.fp .found{background:var(--azulbg);border-radius:10px;padding:16px;margin-top:14px}
+.fp .found dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:15px}
+.fp .found dt{color:var(--mut)}
+.fp .found dd{margin:0;font-weight:600}
+.fp .note{border-radius:10px;padding:12px 14px;margin-top:14px;font-size:15px}
+.fp .note.i{background:var(--azulbg)}
+.fp .note.w{background:var(--errbg);color:var(--err)}
+.fp .note.o{background:var(--okbg);color:var(--ok)}
+
+/* ---------- arquivos ---------- */
+.fp .file{position:relative;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1.5px dashed var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--bg)}
+.fp .file:hover{border-color:var(--azul)}
+.fp .file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.fp .file:focus-within{outline:3px solid light-dark(#C9DAF8,#2D4F8A)}
+.fp .file .btn{display:inline-flex;align-items:center;min-height:var(--campo);padding:10px 18px;pointer-events:none}
+.fp .hint.err{color:var(--err)}
+/* Arquivos enviados: miniatura, nome e "Apagar" em cada um (03/12). */
+.fp .arqs{list-style:none;padding:0;margin:4px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.fp .arqs li{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.fp .arqs img,.fp .arqs .ext{display:grid;place-items:center;width:100%;aspect-ratio:1;object-fit:cover;background:var(--azulbg);color:var(--azul);font-weight:700;font-size:14px}
+.fp .arqs .nm{padding:6px 10px 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp .arqs .del{text-align:left;padding:4px 10px 6px;font-size:14px}
+
+/* ---------- termos e assinatura ---------- */
+.fp .terms{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-size:15px;line-height:1.6;background:var(--bg)}
+.fp .terms h4{font:600 15px var(--font-sora),Sora,Arial,sans-serif;margin:16px 0 6px}
+.fp .terms h4:first-child{margin-top:0}
+.fp .terms p,.fp .terms li{margin:0 0 8px}
+.fp .terms ul{padding-left:22px;margin:0 0 8px;list-style:disc}
+.fp .terms li::marker{color:var(--azul)}
+.fp .sig{border:1.5px solid var(--line);border-radius:12px;background:light-dark(#FFFFFF,#F4F7FC);touch-action:none;width:100%;height:180px;display:block;cursor:crosshair}
+.fp .sum{width:100%;border-collapse:collapse;font-size:15px}
+.fp .sum td{padding:10px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.fp .sum td:first-child{color:var(--mut);width:38%}
+.fp .chk{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.fp .chk li{border-radius:10px;padding:12px 14px;font-size:15px}
+.fp .chk li.bad{background:var(--errbg);color:var(--err)}
+.fp .chk li.pend{background:var(--azulbg);color:var(--ink)}
+.fp .chk li.good{background:var(--okbg);color:var(--ok)}
+.fp .chk li.bad,.fp .chk li.pend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
+.fp .chk .ir{min-height:0;padding:0;font-size:15px;white-space:nowrap}
+.fp .nao-sei{margin-top:10px;min-height:0;padding:10px 14px;border-style:dashed;font-size:15px}
+.fp .lb.sub{font-weight:600;font-size:var(--dica);color:var(--mut)}
+
+/* ---------- barra fixa ---------- */
+/* Barra baixa (03/12: estava grande demais): uma linha, botões compactos, "Salvar" como link. */
+.fp .nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px var(--gutter) calc(6px + env(safe-area-inset-bottom,0px));z-index:9}
+.fp .nav .in{max-width:760px;margin:0 auto;display:flex;gap:12px;justify-content:space-between;align-items:center}
+.fp .nav .acoes{display:flex;align-items:center;gap:16px;margin-left:auto}
+.fp .nav .link{min-height:44px;padding:0;font-size:15px}
+.fp .nav .link:disabled{opacity:.45;cursor:default}
+.fp .nav .btn{min-height:44px;padding:8px 18px;font-size:15px}
+.fp .nav .longo{display:none}
+/* "Salvar e continuar depois": confirma e mostra como voltar. */
+.fp .pausa{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:var(--gutter);background:rgba(7,24,46,.45)}
+.fp .pausa .caixa{width:100%;max-width:460px;background:var(--card);border-radius:16px;padding:28px;box-shadow:0 20px 48px rgba(7,24,46,.3)}
+.fp .pausa p{color:var(--mut);margin-top:10px}
+.fp .pausa .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.fp .pausa .row .btn{flex:1 1 160px}
+.fp .center{padding:80px var(--gutter);text-align:center}
+
+/* ---------- busca de aparelho ---------- */
+.fp .busca{position:relative}
+.fp .busca .lista{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:6px;background:var(--card);border:1.5px solid var(--azul);border-radius:12px;box-shadow:0 12px 28px light-dark(rgba(11,31,58,.14),rgba(0,0,0,.5));max-height:min(380px,55vh);overflow:auto}
+.fp .busca .lista button{display:block;width:100%;min-height:48px;text-align:left;border:0;background:none;border-radius:8px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}
+.fp .busca .lista button.on{background:var(--azulbg)}
+.fp .busca .lista b{display:block;font-weight:700;font-size:16px}
+.fp .busca .lista b.mais{color:var(--azul)}
+.fp .busca .lista small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.fp .busca .lista .aviso{padding:10px 12px;color:var(--mut);font-size:15px}
+
+/* ---------- tablet ---------- */
+@media (min-width:640px){
+  .fp{--entre:24px;--cartao:24px;--pad:24px;--gutter:24px}
+  .fp h2{font-size:28px}
+  .fp .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .fp .item{padding:20px}
+  .fp .nav .longo{display:inline}
+  .fp .nav .curto{display:none}
+}
+
+/* ---------- computador: etapas na coluna lateral ---------- */
+@media (min-width:1024px){
+  .fp{--corpo:18px;--rotulo:17px;--dica:16px;--entre:28px;--cartao:24px;--pad:32px;--gutter:32px}
+  .fp .shell{max-width:1080px;display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:56px;padding-bottom:140px}
+  .fp .brand{grid-column:1 / -1;padding:28px 0 20px;font-size:15px}
+  .fp .brand b{font-size:16px}
+  .fp .lado{grid-column:1;align-self:start;position:sticky;top:28px;margin:0;padding:0;border:0;background:none}
+  .fp .atual{display:none}
+  .fp .stepper{display:flex;flex-direction:column;gap:2px}
+  .fp .stepper button{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-align:left;font-size:16px;color:var(--mut)}
+  .fp .stepper button::before{display:none}
+  .fp .stepper .n,.fp .stepper .t{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .fp .stepper .n{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);font-size:14px;font-weight:700;flex-shrink:0;background:var(--card)}
+  .fp .stepper button:hover{background:var(--azulbg)}
+  .fp .stepper button.done{color:var(--ink)}
+  .fp .stepper button.done .n{background:var(--azul);border-color:var(--azul);color:#fff}
+  .fp .stepper button.cur{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px light-dark(rgba(11,31,58,.08),rgba(0,0,0,.3))}
+  .fp .stepper button.cur .n{background:var(--marinho);border-color:var(--marinho);color:#fff}
+  .fp .conteudo{grid-column:2;max-width:720px}
+  .fp .head{padding-top:4px}
+  .fp h2{font-size:32px}
+  .fp .head p{margin-top:10px}
+  .fp .nav{padding:8px var(--gutter)}
+  /* Alinha a barra com a coluna do formulário: 240 + 56 à esquerda, 720 de largura. */
+  .fp .nav .in{max-width:1080px;padding:0 64px 0 296px}
+}
+@media (prefers-reduced-motion:reduce){.fp *{transition:none!important}}
+
+/* ---------- plataforma: escala de NPS e nota ---------- */
+.fp .escala{display:grid;grid-template-columns:repeat(var(--n,11),minmax(0,1fr));gap:6px}
+.fp .escala label{display:grid;place-items:center;min-height:var(--campo);border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700;background:var(--card)}
+.fp .escala input{position:absolute;opacity:0;pointer-events:none}
+.fp .escala label:has(input:checked){background:var(--azul);border-color:var(--azul);color:#fff}
+.fp .escala label:has(input:focus-visible){outline:3px solid light-dark(#C9DAF8,#2D4F8A)}
+.fp .escala-legenda{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:6px}
+/* Topo: a consultora assina, a marca é TreinaVISA (03/12). */
+.fp .assina{display:flex;flex-direction:column;gap:2px}
+.fp .assina span{font-size:14px;color:var(--mut)}
+.fp .brand .marca{font:600 15px var(--font-sora),Sora,Arial,sans-serif;color:var(--azul)}
+.fp .assina b{border-left:4px solid var(--destaque,var(--azul));padding-left:10px}
+.fp .assina span{padding-left:14px}
+@media (max-width:420px){.fp .escala{grid-template-columns:repeat(6,minmax(0,1fr))}}

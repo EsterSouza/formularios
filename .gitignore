@@ -1,0 +1,10 @@
+node_modules
+.next
+.env
+.env*.local
+!.env.example
+prisma/*.db
+prisma/*.db-journal
+app/generated
+next-env.d.ts
+*.tsbuildinfo

@@ -1,0 +1,120 @@
+// Plataforma de formulários (docs/PLANO.md). Local em SQLite; produção em Postgres, a decidir.
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// Marca é uma só: TreinaVISA (decisão de 03/12/2026). O que muda é a consultora que assina o
+/// formulário, só na aparência: "Ester Caiafa, consultora sanitária" (saúde e o resto) ou
+/// "Ana Roberta, consultora sanitária" (alimentos), em cima da marca TreinaVISA.
+model Consultora {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  nome        String
+  titulo      String       @default("Consultora sanitária")
+  /// saude, alimentos
+  area        String?
+  /// cor de destaque opcional, só estética; sem ela valem os azuis do TreinaVISA
+  destaque    String?
+  fotoUrl     String?
+  formularios Formulario[]
+}
+
+model Formulario {
+  id        String             @id @default(cuid())
+  slug      String             @unique
+  nome      String
+  /// pasta, triagem, pesquisa, captacao
+  tipo      String
+  ativo     Boolean            @default(true)
+  consultoraId String?
+  consultora   Consultora?        @relation(fields: [consultoraId], references: [id])
+  versoes   FormularioVersao[]
+  convites  Convite[]
+  respostas Resposta[]
+  criadoEm  DateTime           @default(now())
+}
+
+/// Cada publicação da definição. Resposta guarda a versão em que foi respondida.
+model FormularioVersao {
+  id           String     @id @default(cuid())
+  formularioId String
+  formulario   Formulario @relation(fields: [formularioId], references: [id])
+  numero       Int
+  definicao    Json
+  publicadaEm  DateTime   @default(now())
+  respostas    Resposta[]
+
+  @@unique([formularioId, numero])
+}
+
+/// Link de uma pessoa para um formulário. Só o sha256 do token fica no banco.
+model Convite {
+  id           String     @id @default(cuid())
+  tokenHash    String     @unique
+  formularioId String
+  formulario   Formulario @relation(fields: [formularioId], references: [id])
+  /// erp, pastavisa, inspecvisa, manual
+  origem       String
+  /// id da venda ou do registro no sistema de origem
+  refExterna   String?
+  nome         String?
+  email        String?
+  /// respostas que já chegam preenchidas (ex.: CNPJ da compra)
+  preenchido   Json?
+  expiraEm     DateTime?
+  revogadoEm   DateTime?
+  criadoEm     DateTime   @default(now())
+  resposta     Resposta?
+}
+
+model Resposta {
+  id           String           @id @default(cuid())
+  formularioId String
+  formulario   Formulario       @relation(fields: [formularioId], references: [id])
+  versaoId     String
+  versao       FormularioVersao @relation(fields: [versaoId], references: [id])
+  conviteId    String?          @unique
+  convite      Convite?         @relation(fields: [conviteId], references: [id])
+  /// parcial ou enviada
+  estado       String           @default("parcial")
+  dados        Json
+  /// versão gravada: duas abas não se apagam sem aviso
+  versaoDados  Int              @default(0)
+  etapa        Int              @default(0)
+  /// UTM e campos ocultos
+  origem       Json?
+  pendencias   Json?
+  criadaEm     DateTime         @default(now())
+  atualizadaEm DateTime         @updatedAt
+  enviadaEm    DateTime?
+  eventos      Evento[]
+}
+
+/// Fila de saída para ERP, PastaVISA e InspecVISA: se o outro lado cair, tenta de novo.
+model Evento {
+  id         String    @id @default(cuid())
+  tipo       String
+  respostaId String?
+  resposta   Resposta? @relation(fields: [respostaId], references: [id])
+  destino    String
+  payload    Json
+  tentativas Int       @default(0)
+  entregueEm DateTime?
+  criadoEm   DateTime  @default(now())
+}
+
+/// Chave de cada sistema que conversa com a plataforma. Só o sha256 fica no banco.
+model ChaveIntegracao {
+  id          String    @id @default(cuid())
+  sistema     String    @unique
+  hash        String    @unique
+  /// ex.: ["convites:criar","respostas:ler"]
+  capacidades Json
+  criadaEm    DateTime  @default(now())
+  revogadaEm  DateTime?
+}
