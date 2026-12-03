@@ -46,6 +46,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
     {
       titulo: "Cadastro",
       linhas: linhas([
+        ["E-mail comercial (a compra veio sem)", txt(cad.email)],
         ["CNPJ", cad.semCnpj ? "Ainda não tem CNPJ" : txt(cad.cnpj)],
         ["Razão social", txt(rf.razao)],
         ["Nome fantasia", txt(rf.fantasia) || txt(cad.fantasia)],

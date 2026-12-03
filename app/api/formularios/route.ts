@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
   if (!criado) return NextResponse.json({ error: "Esta venda já tem formulário." }, { status: 409 });
   const { id, token, expiraEm } = criado;
   return NextResponse.json(
-    { id, link: `${req.nextUrl.origin}/formulario/${token}`, expiraEm },
+    { id, link: `${req.nextUrl.origin}/pasta/${token}`, expiraEm },
     { status: 201, headers: PRIVADO }
   );
 }

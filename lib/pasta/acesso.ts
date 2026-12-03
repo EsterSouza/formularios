@@ -14,19 +14,26 @@
 import { NextResponse } from "next/server";
 import type { Convite, Resposta } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { hashToken, novoToken } from "@/lib/token";
+import { FORMATO_CODIGO, hashToken, novoCodigo } from "@/lib/token";
 
 /** Slug do formulário e valor de `Formulario.especial`: tela própria, sem definição JSON. */
 export const PASTA = "pasta-personalizada";
 export const DIAS_VALIDADE_LINK = 90;
-/** 32 bytes em base64url dão 43 caracteres. */
-const FORMATO_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+/** Links antigos: 32 bytes em base64url, 43 caracteres. Continuam valendo. */
+const FORMATO_TOKEN_ANTIGO = /^[A-Za-z0-9_-]{43}$/;
+
+/** O token como foi gravado: código novo em minúsculas, antigo como veio; null se não é token. */
+export function tokenNormalizado(token: string): string | null {
+  const codigo = token.trim().toLowerCase();
+  if (FORMATO_CODIGO.test(codigo)) return codigo;
+  return FORMATO_TOKEN_ANTIGO.test(token) ? token : null;
+}
 
 export const PARCIAL = "parcial";
 export const ENVIADA = "enviada";
 
 export function gerarToken(): { token: string; tokenHash: string } {
-  const token = novoToken();
+  const token = novoCodigo();
   return { token, tokenHash: hashToken(token) };
 }
 
@@ -100,9 +107,10 @@ export async function respostaPorId(id: string): Promise<RespostaPasta | null> {
  * ou de outro formulário. Todos os casos respondem igual para quem está do lado de fora.
  */
 export async function respostaPorToken(token: string): Promise<RespostaPasta | null> {
-  if (!FORMATO_TOKEN.test(token)) return null;
+  const normalizado = tokenNormalizado(token);
+  if (!normalizado) return null;
   const c = await prisma.convite.findUnique({
-    where: { tokenHash: hashToken(token) },
+    where: { tokenHash: hashToken(normalizado) },
     include: { resposta: true, formulario: { select: { especial: true, ativo: true } } },
   });
   if (!c || !c.resposta || c.revogadoEm || !c.expiraEm || c.expiraEm.getTime() <= Date.now()) return null;
@@ -137,6 +145,8 @@ const LIMITES = {
   aparelhos: { pedidos: 60, janelaMs: 60_000 },
   // Conferência do CPF para corrigir depois de enviar; o limite que vale é o do convite (5 erros).
   liberar: { pedidos: 10, janelaMs: 60_000 },
+  // CPF da compra que veio sem: grava uma vez só.
+  cpf: { pedidos: 10, janelaMs: 60_000 },
 } as const;
 
 export type AcaoFormulario = keyof typeof LIMITES;

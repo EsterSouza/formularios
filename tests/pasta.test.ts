@@ -5,6 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { createHash } from "node:crypto";
 
 const storage = vi.hoisted(() => ({
   existentes: new Set<string>(),
@@ -51,6 +52,7 @@ import { GET as lerCpf } from "@/app/api/formularios/[id]/cpf/route";
 import { GET as abrirInterno } from "@/app/api/formularios/[id]/route";
 import { GET as abrirArquivo } from "@/app/api/formularios/[id]/arquivo/route";
 import { POST as enviar } from "@/app/api/formulario/[token]/enviar/route";
+import { POST as informarCpfRota } from "@/app/api/formulario/[token]/cpf/route";
 import { cifrarCpf, cpfConfere, cpfValido, decifrarCpf, hashCpf, mascararCpf } from "@/lib/pasta/cpf";
 import { zerarLimites } from "@/lib/pasta/acesso";
 import { calcularPendencias } from "@/lib/pasta/pendencias";
@@ -82,7 +84,7 @@ async function limparBanco() {
 async function novoFormulario(nome = "Cliente da compra") {
   const res = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome, email: "c@exemplo.test", versao: "Digital" }) }));
   const corpo = await res.json();
-  return { id: corpo.id as string, token: (corpo.link as string).split("/formulario/")[1] };
+  return { id: corpo.id as string, token: (corpo.link as string).split("/pasta/")[1] };
 }
 
 async function mandarArquivo(token: string, chave: string, tipo = "image/jpeg", nome = "foto.jpg") {
@@ -118,7 +120,18 @@ const RESPOSTA_COMPLETA = {
   autoriza: "Não autorizo",
 };
 
+/** CPF que a cliente digita quando a compra veio sem. */
+const CPF_DA_CLIENTE = "111.444.777-35";
+const informarCpf = (token: string, cpf: unknown = CPF_DA_CLIENTE) =>
+  informarCpfRota(pedido(`/api/formulario/x/cpf`, { method: "POST", ...json({ cpf }) }), p(token));
+
+/** Como a cliente: se a compra veio sem CPF, informa e confirma antes de enviar. */
 async function prontoParaEnviar(token: string, resposta: Record<string, unknown> = RESPOSTA_COMPLETA) {
+  const vista = await (await abrir(pedido(`/api/formulario/${token}`), p(token))).json();
+  if (vista.compra.temCpf === false) {
+    expect((await informarCpf(token)).status).toBe(200);
+    resposta = { ...resposta, cad: { ...(resposta.cad as Record<string, unknown>), cpfConfere: "sim" } };
+  }
   expect((await salvar(pedido(`/api/formulario/${token}`, { method: "PUT", ...json({ resposta }) }), p(token))).status).toBe(200);
   for (const chave of ["espaco", "logo"]) expect((await mandarArquivo(token, chave)).status).toBe(200);
   expect((await mandarArquivo(token, "rubrica", "image/png", "rubrica.png")).status).toBe(200);
@@ -136,7 +149,7 @@ beforeEach(async () => {
 describe("pasta: link e token", () => {
   it("guarda só o hash do token, e o link abre o formulário", async () => {
     const { token, id } = await novoFormulario();
-    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(token).toMatch(/^[2-9a-hjkmnp-z]{5}-[2-9a-hjkmnp-z]{5}-[2-9a-hjkmnp-z]{5}$/);
     expect(JSON.stringify(await linha(id))).not.toContain(token);
     const res = await abrir(pedido(`/api/formulario/${token}`), p(token));
     expect(res.status).toBe(200);
@@ -148,7 +161,7 @@ describe("pasta: link e token", () => {
   it("token errado, mal formado ou vencido não abre nada", async () => {
     const { token, id } = await novoFormulario();
     const antes = await linha(id);
-    const errado = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+    const errado = token.slice(0, -1) + (token.endsWith("b") ? "c" : "b");
     for (const t of [errado, "curto", "../../etc/passwd", ""]) {
       expect((await abrir(pedido(`/api/formulario/x`), p(t))).status).toBe(404);
       expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: {} }) }), p(t))).status).toBe(404);
@@ -166,7 +179,7 @@ describe("pasta: link e token", () => {
     const { token, id } = await novoFormulario();
     await salvar(pedido(`/api/formulario/${token}`, { method: "PUT", ...json({ resposta: { futuros: "x" } }) }), p(token));
     const res = await novoLink(pedido(`/api/formularios/${id}/link`, { method: "POST" }), { params: { id } });
-    const novo = (await res.json()).link.split("/formulario/")[1];
+    const novo = (await res.json()).link.split("/pasta/")[1];
     expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(404);
     expect((await (await abrir(pedido(`/api/formulario/x`), p(novo))).json()).resposta).toMatchObject({ futuros: "x" });
   });
@@ -278,7 +291,7 @@ describe("pasta: envio conferido no servidor", () => {
   it("envia completo, grava o aceite e põe o envio na fila do PastaVISA, sem CPF", async () => {
     const res0 = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Cliente", email: "c@exemplo.test", versao: "Pasta digital", cpf: "529.982.247-25", vendaId: "v-9" }) }));
     const { id, link } = await res0.json();
-    const token = link.split("/formulario/")[1];
+    const token = link.split("/pasta/")[1];
     await prontoParaEnviar(token, { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, cpfConfere: "sim" } });
     const res = await mandar(token);
     expect(res.status).toBe(200);
@@ -349,7 +362,8 @@ describe("pasta: envio conferido no servidor", () => {
 
   it("em obra, o projeto substitui as fotos", async () => {
     const { token } = await novoFormulario();
-    const resposta = { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, func: "obra" } };
+    expect((await informarCpf(token)).status).toBe(200);
+    const resposta = { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, func: "obra", cpfConfere: "sim" } };
     await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta }) }), p(token));
     await mandarArquivo(token, "logo");
     await mandarArquivo(token, "rubrica", "image/png", "r.png");
@@ -369,7 +383,7 @@ describe("pasta: CPF da compra e trava depois do envio (LGPD)", () => {
   async function comCpf(cpf: string | null = CPF) {
     const res = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Cliente", email: "c@exemplo.test", versao: "Digital", cpf }) }));
     const corpo = await res.json();
-    return { res, corpo, id: corpo.id as string, token: corpo.link ? (corpo.link as string).split("/formulario/")[1] : "" };
+    return { res, corpo, id: corpo.id as string, token: corpo.link ? (corpo.link as string).split("/pasta/")[1] : "" };
   }
   const mandar = (token: string) => enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(token));
   const pedirLiberacao = (token: string, cpf: unknown) => liberar(pedido(`/api/formulario/x/liberar`, { method: "POST", ...json({ cpf }) }), p(token));
@@ -487,14 +501,15 @@ describe("pasta: CPF da compra e trava depois do envio (LGPD)", () => {
     expect(l.estado).toBe("enviada");
     expect(l.convite.liberarBloqueadoAte!.getTime() - Date.now()).toBeGreaterThan(23 * 60 * 60 * 1000);
 
-    const novo = (await (await novoLink(pedido(`/api/formularios/${id}/link`, { method: "POST" }), { params: { id } })).json()).link.split("/formulario/")[1];
+    const novo = (await (await novoLink(pedido(`/api/formularios/${id}/link`, { method: "POST" }), { params: { id } })).json()).link.split("/pasta/")[1];
     expect((await pedirLiberacao(novo, CPF)).status).toBe(200);
   });
 
-  it("sem CPF na compra, só a Ester libera", async () => {
+  it("convite antigo, enviado sem CPF: só a Ester libera", async () => {
     const { token, id } = await comCpf(null);
     await prontoParaEnviar(token);
     expect((await mandar(token)).status).toBe(200);
+    await mudarConvite(id, { cpfHash: null, cpfMascara: null, cpfCifrado: null });
     await passar24h(id);
     const res = await pedirLiberacao(token, CPF);
     expect(res.status).toBe(409);
@@ -879,3 +894,68 @@ describe("trava de área do Storage", () => {
     expect(refDaResposta("C:/storage/formularios/r1/a.png", "r1")).toBe(false);
   });
 });
+
+describe("pasta: compra sem e-mail e sem CPF (link direto do banco)", () => {
+  const semNada = async () => {
+    const res = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Cliente do banco", versao: "Digital" }) }));
+    const corpo = await res.json();
+    return { id: corpo.id as string, token: (corpo.link as string).split("/pasta/")[1] };
+  };
+  const mandar = (token: string) => enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(token));
+  const pendenciasDe = async (token: string) => (await (await abrir(pedido(`/api/formulario/x`), p(token))).json());
+
+  it("a tela sabe que faltam e-mail e CPF, e o envio pede os dois", async () => {
+    const { token } = await semNada();
+    const vista = await pendenciasDe(token);
+    expect(vista.compra).toMatchObject({ temEmail: false, temCpf: false, cpf: null });
+    const textos = vista.pendencias.map((x: { texto: string }) => x.texto);
+    expect(textos).toContain("Falta o e-mail comercial.");
+    expect(textos).toContain("Falta o CPF de quem comprou.");
+  });
+
+  it("o CPF informado vira máscara, HMAC e cifrado no convite, uma vez só, e nunca vai para a resposta", async () => {
+    const { token, id } = await semNada();
+    expect((await informarCpf(token, "123")).status).toBe(400);
+    const res = await informarCpf(token);
+    expect(res.status).toBe(200);
+    const vista = await res.json();
+    expect(vista.compra).toMatchObject({ temCpf: true, cpf: mascararCpf(CPF_DA_CLIENTE) });
+    const l = await linha(id);
+    const convite = await prisma.convite.findUnique({ where: { id: l.conviteId! } });
+    expect(convite!.cpfHash).toBe(hashCpf(CPF_DA_CLIENTE));
+    expect(decifrarCpf(convite!.cpfCifrado)).toBe("11144477735");
+    expect(JSON.stringify(l)).not.toContain("11144477735");
+    // Quem tem o link não troca o CPF depois.
+    expect((await informarCpf(token, "529.982.247-25")).status).toBe(409);
+    expect((await prisma.convite.findUnique({ where: { id: l.conviteId! } }))!.cpfHash).toBe(hashCpf(CPF_DA_CLIENTE));
+  });
+
+  it("o e-mail comercial vale como e-mail da compra no painel e no PastaVISA", async () => {
+    const { token, id } = await semNada();
+    const resposta = { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, email: "contato@negocio.test" } };
+    await prontoParaEnviar(token, resposta);
+    expect((await pendenciasDe(token)).pendencias.map((x: { texto: string }) => x.texto)).not.toContain("Falta o e-mail comercial.");
+    expect((await mandar(token)).status).toBe(200);
+    const evento = await prisma.evento.findFirst({ where: { respostaId: id } });
+    expect((evento!.payload as { compra: { email: string } }).compra.email).toBe("contato@negocio.test");
+    expect(JSON.stringify(evento!.payload)).not.toContain("11144477735");
+  });
+
+  it("e-mail comercial sem cara de e-mail não passa", () => {
+    const sem = calcularPendencias({ cad: { email: "contato" } }, {}, { temEmail: false }).map((x) => x.texto);
+    expect(sem).toContain("Confira o e-mail comercial.");
+  });
+});
+
+describe("pasta: link curto", () => {
+  it("o link novo é curto e o antigo, de 43 caracteres, continua abrindo", async () => {
+    const { token, id } = await novoFormulario();
+    expect(token).toHaveLength(17);
+    expect((await abrir(pedido(`/api/formulario/x`), p(token.toUpperCase()))).status).toBe(200);
+    const antigo = "A".repeat(43);
+    await mudarConvite(id, { tokenHash: createHash("sha256").update(antigo).digest("hex") });
+    expect((await abrir(pedido(`/api/formulario/x`), p(antigo))).status).toBe(200);
+    expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(404);
+  });
+});
+

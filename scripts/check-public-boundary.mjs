@@ -45,6 +45,7 @@ const PUBLICO = [
   "/api/f",
   // Pasta personalizada: tela e rotas pelo token (conferido em 3).
   "/formulario",
+  "/pasta",
   "/api/formulario",
   // Só fora de produção; a rota responde 404 em produção (conferido em 2).
   "/api/dev",
@@ -83,7 +84,7 @@ const PUBLICO = [
 
 // 3. Pasta personalizada pública: só as rotas previstas, cada método com limite e token.
 {
-  const ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST", "DELETE"], "enviar/route.ts": ["POST"], "aparelhos/route.ts": ["GET"], "liberar/route.ts": ["POST"] };
+  const ACOES = { "route.ts": ["GET", "PUT"], "arquivo/route.ts": ["POST", "DELETE"], "enviar/route.ts": ["POST"], "aparelhos/route.ts": ["GET"], "liberar/route.ts": ["POST"], "cpf/route.ts": ["POST"] };
   const base = path.join("app", "api", "formulario", "[token]");
   const rotas = walk(path.join("app", "api", "formulario"), (n) => n === "route.ts");
   const esperadas = Object.keys(ACOES).map((r) => path.join(base, r));
@@ -126,6 +127,7 @@ const PUBLICO = [
   const arquivos = [
     ...walk("app/api/formulario", fonte),
     ...walk("app/formulario", fonte),
+    ...walk("app/pasta", fonte),
     ...walk("app/f", fonte),
     ...walk("components/pasta", fonte),
     "components/Formulario.tsx",

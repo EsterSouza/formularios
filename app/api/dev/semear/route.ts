@@ -40,5 +40,5 @@ export async function POST(req: Request) {
   });
   const pasta = await criarLink({ nome: "Cliente de teste", versao: "Impressa colorida + digital", origem: "manual" });
   const origem = new URL(req.url).origin;
-  return NextResponse.json({ link: `${origem}/f/${token}`, linkPasta: `${origem}/formulario/${pasta.token}` });
+  return NextResponse.json({ link: `${origem}/f/${token}`, linkPasta: `${origem}/pasta/${pasta.token}` });
 }

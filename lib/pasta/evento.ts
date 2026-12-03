@@ -1,7 +1,7 @@
 import { lerArquivos } from "./arquivos";
 import { PASTA, type RespostaPasta } from "./acesso";
 import type { Pendencia } from "./pendencias";
-import { lerResposta } from "./visao";
+import { emailDaCliente, lerResposta } from "./visao";
 
 /**
  * O que o PastaVISA recebe quando a pasta é enviada (contrato de
@@ -15,7 +15,7 @@ export function payloadDaPasta(r: RespostaPasta, pendencias: Pendencia[], enviad
     origemId: r.id,
     formulario: PASTA,
     enviadaEm: enviadaEm.toISOString(),
-    compra: { nome: r.convite.nome, email: r.convite.email, versao: r.convite.produto, vendaId: r.convite.refExterna },
+    compra: { nome: r.convite.nome, email: emailDaCliente(r), versao: r.convite.produto, vendaId: r.convite.refExterna },
     dados: lerResposta(r.dados),
     arquivos: Object.fromEntries(
       Object.entries(arquivos).map(([chave, lista]) => [chave, lista.map(({ nome, tipo, tamanho, ref }) => ({ nome, tipo, tamanho, ref }))])

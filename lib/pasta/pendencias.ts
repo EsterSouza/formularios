@@ -63,7 +63,10 @@ const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
  * `compra` é o que veio da venda: a versão (a cliente confirma ou escolhe no Cadastro; pasta
  * impressa pede o endereço de entrega) e se há CPF (a cliente confere a máscara).
  */
-export type DadosDaCompra = { versao?: string | null; temCpf?: boolean };
+export type DadosDaCompra = { versao?: string | null; temCpf?: boolean; temEmail?: boolean };
+
+/** E-mail com cara de e-mail (o envio de verdade confere o resto). */
+export const emailValido = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
 export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFormulario, compra: DadosDaCompra = {}): Pendencia[] {
   const versao = compra.versao;
@@ -112,6 +115,13 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   else if (txt(cad.ativ) === "Outra" && !txt(cad.ativOutra)) falta("Falta escrever qual é a atividade.", E.cad);
   if (!txt(cad.func)) falta("Falta dizer se o espaço já funciona ou está em obra.", E.cad);
   else if (!obra && !txt(cad.horario)) falta("Falta o horário de funcionamento.", E.cad);
+  // Compra sem e-mail (link direto do banco): a cliente informa o e-mail comercial.
+  if (compra.temEmail === false) {
+    if (!txt(cad.email)) falta("Falta o e-mail comercial.", E.cad);
+    else if (!emailValido(txt(cad.email))) falta("Confira o e-mail comercial.", E.cad);
+  }
+  // Compra sem CPF: a cliente informa (vai cifrado para o convite, nunca para a resposta).
+  if (compra.temCpf === false) falta("Falta o CPF de quem comprou.", E.cad);
   if (compra.temCpf) {
     if (!txt(cad.cpfConfere)) falta("Falta conferir o CPF da compra.", E.cad);
     else if (txt(cad.cpfConfere) === "nao") aviso("a cliente diz que o CPF da compra não é dela.");

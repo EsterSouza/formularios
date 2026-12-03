@@ -57,7 +57,7 @@ interface Resposta {
   /** Versão gravada no servidor: duas abas abertas não se apagam sem aviso. */
   _v?: number;
   step: number;
-  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string; cpfConfere: string };
+  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string; cpfConfere: string; email: string };
   papel: string;
   eu: { nome: string; prof: string; profOutra: string; uf: string; num: string };
   equipe: Pessoa[];
@@ -79,7 +79,7 @@ type Pendencia = { texto: string; bloqueia: boolean; etapa?: number };
 interface Visao {
   estado: string;
   travado: boolean;
-  compra: { nome: string | null; versao: string | null; cpf: string | null };
+  compra: { nome: string | null; versao: string | null; cpf: string | null; temCpf?: boolean; temEmail?: boolean };
   liberacao: { comCpf: boolean; livreAte: string | null; bloqueadoAte: string | null };
   resposta: Partial<Resposta>;
   arquivos: Record<string, ArquivoVisto[]>;
@@ -89,7 +89,7 @@ interface Visao {
 
 const vazia = (): Resposta => ({
   step: 0,
-  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "", cpfConfere: "" },
+  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "", cpfConfere: "", email: "" },
   papel: "",
   eu: { nome: "", prof: "", profOutra: "", uf: "", num: "" },
   equipe: [],
@@ -271,6 +271,10 @@ export function FormularioCliente({ token }: { token: string }) {
   const [conflito, setConflito] = useState("");
   const [pausa, setPausa] = useState(false);
   const [linkCopiado, setLinkCopiado] = useState(false);
+  /** Compra sem CPF: o número digitado vai uma vez para o servidor e sai da tela. */
+  const [cpfNovo, setCpfNovo] = useState("");
+  const [cpfMsg, setCpfMsg] = useState("");
+  const [salvandoCpf, setSalvandoCpf] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendente = useRef<Resposta | null>(null);
   /** Versão que o servidor tem; vai junto de cada gravação. */
@@ -577,6 +581,31 @@ export function FormularioCliente({ token }: { token: string }) {
   const arquivos = visao.arquivos || {};
   const compraNome = visao.compra.nome || "";
 
+  /** Compra sem CPF: grava cifrado no servidor; a tela passa a mostrar só a máscara. */
+  async function salvarCpf() {
+    setSalvandoCpf(true);
+    setCpfMsg("");
+    try {
+      const res = await fetch(`${api}/cpf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cpf: cpfNovo }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setCpfMsg(d.error || "Não conseguimos salvar o CPF agora. Tente de novo.");
+        return;
+      }
+      setCpfNovo("");
+      setVisao((v) => (v ? { ...v, compra: d.compra, liberacao: d.liberacao ?? v.liberacao, pendencias: d.pendencias } : v));
+      mudar((n) => { n.cad.cpfConfere = "sim"; });
+    } catch {
+      setCpfMsg("Não conseguimos salvar o CPF agora. Tente de novo.");
+    } finally {
+      setSalvandoCpf(false);
+    }
+  }
+
   /* ---------- peças ---------- */
   /** Chamado como função (não como <Arquivo/>) para o campo não ser recriado a cada letra. */
   const Arquivo = ({ chave, rotulo, dica, obrigatorio, varios, aceita = "image/*,application/pdf" }: { chave: string; rotulo: string; dica?: string; obrigatorio?: boolean; varios?: boolean; aceita?: string }) => {
@@ -638,8 +667,28 @@ export function FormularioCliente({ token }: { token: string }) {
         <div className="card">
           <h3>Seu CNPJ</h3>
           <p className="help">
-            Olá{compraNome ? `, ${compraNome}` : ""}. Seu nome e e-mail já vieram da sua compra.
+            Olá{compraNome ? `, ${compraNome}` : ""}.{visao!.compra.temEmail === false ? "" : " Seu nome e e-mail já vieram da sua compra."}
           </p>
+          {visao!.compra.temEmail === false && (
+            <div className="q">
+              <label className="lb" htmlFor="email">E-mail comercial<Req /></label>
+              <span className="hint">Digite o e-mail que você usa no trabalho. Nele chegam os avisos e o acesso à sua pasta digital.</span>
+              <input id="email" type="email" inputMode="email" autoComplete="email" placeholder="nome@seunegocio.com.br" value={c.email} onChange={(e) => mudar((n) => { n.cad.email = e.target.value; })} />
+            </div>
+          )}
+          {visao!.compra.temCpf === false && (
+            <div className="q">
+              <label className="lb" htmlFor="cpf-compra">CPF de quem comprou<Req /></label>
+              <span className="hint">Digite o CPF. Usamos para confirmar que é você e para enviar sua pasta.</span>
+              <div className="row">
+                <input id="cpf-compra" type="text" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="000.000.000-00" value={cpfNovo} onChange={(e) => { setCpfNovo(e.target.value); setCpfMsg(""); }} />
+                <button className="btn s" type="button" disabled={salvandoCpf || cpfNovo.replace(/\D/g, "").length !== 11} onClick={() => void salvarCpf()}>
+                  {salvandoCpf ? "Salvando..." : "Salvar CPF"}
+                </button>
+              </div>
+              {cpfMsg && <p className="note w" role="status">{cpfMsg}</p>}
+            </div>
+          )}
           {visao!.compra.cpf && (
             <div className="q">
               <span className="lb">CPF de quem comprou<Req /></span>
@@ -1253,6 +1302,7 @@ export function FormularioCliente({ token }: { token: string }) {
               <tr><td>Negócio</td><td>{r.cad.rf?.fantasia || r.cad.rf?.razao || r.cad.fantasia}</td></tr>
               <tr><td>Atividade</td><td>{r.cad.ativ === "Outra" ? r.cad.ativOutra : r.cad.ativ}</td></tr>
               <tr><td>Situação</td><td>{obra ? "Em obra ou vai abrir" : r.cad.func ? "Funcionando" : ""}</td></tr>
+              {visao!.compra.temEmail === false && <tr><td>E-mail comercial</td><td>{r.cad.email}</td></tr>}
               <tr><td>Versão da pasta</td><td>{versaoEscolhida(r.cad.versao, visao!.compra.versao)}</td></tr>
               {pedeEntrega(versaoEscolhida(r.cad.versao, visao!.compra.versao)) && (
                 <tr><td>Entrega da pasta</td><td>{r.entrega.mesmo ? "No endereço do estabelecimento" : r.entrega.endereco}</td></tr>

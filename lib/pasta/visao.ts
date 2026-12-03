@@ -33,7 +33,14 @@ export function edicaoLivreAte(r: Pick<RespostaPasta, "estado" | "enviadaEm" | "
   return ate > agora ? new Date(ate) : null;
 }
 
-export const dadosDaCompra = (r: RespostaPasta) => ({ versao: r.convite.produto, temCpf: !!r.convite.cpfHash });
+/** E-mail da compra ou, se a compra veio sem, o e-mail comercial que a cliente informou. */
+export function emailDaCliente(r: Pick<RespostaPasta, "dados" | "convite">): string | null {
+  if (r.convite.email) return r.convite.email;
+  const cad = (lerResposta(r.dados).cad ?? {}) as Record<string, unknown>;
+  return typeof cad.email === "string" && cad.email.trim() ? cad.email.trim().slice(0, 200) : null;
+}
+
+export const dadosDaCompra = (r: RespostaPasta) => ({ versao: r.convite.produto, temCpf: !!r.convite.cpfHash, temEmail: !!r.convite.email });
 
 export const bloqueadoAte = (r: RespostaPasta) =>
   r.convite.liberarBloqueadoAte && r.convite.liberarBloqueadoAte.getTime() > Date.now() ? r.convite.liberarBloqueadoAte : null;
@@ -52,7 +59,15 @@ export function visaoPublica(r: RespostaPasta) {
     estado: rascunho ? "rascunho" : ENVIADA,
     travado: formularioTravado(r),
     // A máscara só aparece enquanto a cliente preenche (é quando ela confere).
-    compra: { nome: r.convite.nome, versao: r.convite.produto, cpf: rascunho ? r.convite.cpfMascara : null },
+    // Compra pelo link direto do banco vem sem e-mail e sem CPF: a tela pede os dois. O e-mail
+    // da compra não vai para a tela, só se ele existe.
+    compra: {
+      nome: r.convite.nome,
+      versao: r.convite.produto,
+      cpf: rascunho ? r.convite.cpfMascara : null,
+      temCpf: !!r.convite.cpfHash,
+      temEmail: !!r.convite.email,
+    },
     liberacao: { comCpf: !!r.convite.cpfHash, livreAte: edicaoLivreAte(r), bloqueadoAte: bloqueadoAte(r) },
     resposta: { ...resposta, _v: r.versaoDados },
     arquivos: Object.fromEntries(

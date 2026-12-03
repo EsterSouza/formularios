@@ -34,6 +34,8 @@ export function isPublicPath(pathname: string): boolean {
     matchesPrefix(pathname, "/api/f") ||
     // Pasta personalizada (PV-036/PV-037 do PastaVISA): tela e rotas pelo token.
     matchesPrefix(pathname, "/formulario") ||
+    // Link curto da pasta (03/12/2026); /formulario segue valendo para os links já enviados.
+    matchesPrefix(pathname, "/pasta") ||
     matchesPrefix(pathname, "/api/formulario") ||
     // Só fora de produção: a própria rota responde 404 em produção.
     matchesPrefix(pathname, "/api/dev")

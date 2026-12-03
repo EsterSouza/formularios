@@ -2,7 +2,7 @@ import { lerArquivos } from "./arquivos";
 import { gruposDeArquivos, secoesDaResposta } from "./leitura";
 import { calcularPendencias } from "./pendencias";
 import { ENVIADA, type RespostaPasta } from "./acesso";
-import { bloqueadoAte, dadosDaCompra, edicaoLivreAte, lerResposta } from "./visao";
+import { bloqueadoAte, dadosDaCompra, edicaoLivreAte, emailDaCliente, lerResposta } from "./visao";
 
 /** Situação do formulário em palavras, para a lista e a tela da Ester. */
 export function situacao(r: Pick<RespostaPasta, "estado" | "travadaEm" | "enviadaEm" | "convite">, agora = Date.now()): string {
@@ -17,7 +17,7 @@ export function itemDaLista(r: RespostaPasta) {
   return {
     id: r.id,
     nome: r.convite.nome,
-    email: r.convite.email,
+    email: emailDaCliente(r),
     versao: r.convite.produto,
     situacao: situacao(r),
     criadoEm: r.criadaEm,

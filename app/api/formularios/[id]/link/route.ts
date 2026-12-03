@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     data: { tokenHash, expiraEm: validadeDoLink(), revogadoEm: null, liberarErros: 0, liberarBloqueadoAte: null },
   });
   return NextResponse.json(
-    { id: r.id, link: `${req.nextUrl.origin}/formulario/${token}`, expiraEm: convite.expiraEm },
+    { id: r.id, link: `${req.nextUrl.origin}/pasta/${token}`, expiraEm: convite.expiraEm },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
