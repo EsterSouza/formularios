@@ -167,6 +167,8 @@
 @media (min-width:1024px){
   .fp{--corpo:18px;--rotulo:17px;--dica:16px;--entre:28px;--cartao:24px;--pad:32px;--gutter:32px}
   .fp .shell{max-width:1080px;display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:56px;padding-bottom:140px}
+  /* Telas de aviso (enviado, vencido, em produção): uma coluna só, centralizada. */
+  .fp .shell.center{display:block;max-width:640px}
   .fp .brand{grid-column:1 / -1;padding:28px 0 20px;font-size:15px}
   .fp .brand b{font-size:16px}
   .fp .lado{grid-column:1;align-self:start;position:sticky;top:28px;margin:0;padding:0;border:0;background:none}

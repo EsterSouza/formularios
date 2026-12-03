@@ -8,3 +8,5 @@ prisma/*.db-journal
 app/generated
 next-env.d.ts
 *.tsbuildinfo
+storage/
+prisma/*.db-*

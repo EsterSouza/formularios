@@ -1,4 +1,6 @@
-// Plataforma de formulários (docs/PLANO.md). Local em SQLite; produção em Postgres, a decidir.
+// Plataforma de formulários (docs/PLANO.md). Local em SQLite. Produção em Postgres, no schema
+// `formularios` do Supabase do PastaVISA: prisma/schema.supabase.prisma tem os mesmos modelos e
+// precisa mudar junto com este arquivo.
 generator client {
   provider = "prisma-client"
   output   = "../app/generated/prisma"
@@ -31,6 +33,9 @@ model Formulario {
   /// pasta, triagem, pesquisa, captacao
   tipo      String
   ativo     Boolean            @default(true)
+  /// Formulário com tela própria, sem definição JSON (ex.: "pasta-personalizada"). O motor genérico
+  /// ainda não faz listas repetíveis com referência cruzada, upload, assinatura, Receita e Anvisa.
+  especial  String?
   consultoraId String?
   consultora   Consultora?        @relation(fields: [consultoraId], references: [id])
   versoes   FormularioVersao[]
@@ -68,16 +73,30 @@ model Convite {
   preenchido   Json?
   expiraEm     DateTime?
   revogadoEm   DateTime?
+  /// O que a pessoa comprou (na pasta personalizada, a versão: digital, preto e branco, colorida)
+  produto      String?
+  /// CPF de quem comprou, nunca em claro (lib/pasta/cpf.ts): HMAC para conferir, máscara
+  /// "***.***.*89-**" para a pessoa reconhecer e cifrado (AES-256-GCM) para a etiqueta de envio.
+  cpfHash      String?
+  cpfMascara   String?
+  cpfCifrado   String?
+  /// Tentativas erradas de CPF para corrigir depois de enviar; 5 erros travam 24 h
+  liberarErros        Int       @default(0)
+  liberarBloqueadoAte DateTime?
   criadoEm     DateTime   @default(now())
   resposta     Resposta?
+
+  /// A mesma venda não ganha dois links do mesmo formulário.
+  @@unique([formularioId, refExterna])
 }
 
 model Resposta {
   id           String           @id @default(cuid())
   formularioId String
   formulario   Formulario       @relation(fields: [formularioId], references: [id])
-  versaoId     String
-  versao       FormularioVersao @relation(fields: [versaoId], references: [id])
+  /// Vazio em formulário especial (tela própria, sem definição JSON).
+  versaoId     String?
+  versao       FormularioVersao? @relation(fields: [versaoId], references: [id])
   conviteId    String?          @unique
   convite      Convite?         @relation(fields: [conviteId], references: [id])
   /// parcial ou enviada
@@ -85,6 +104,16 @@ model Resposta {
   dados        Json
   /// versão gravada: duas abas não se apagam sem aviso
   versaoDados  Int              @default(0)
+  /// Arquivos por campo: { chave: [{ ref, nome, tipo, tamanho, em }] }. A ref do Storage nunca sai
+  /// para quem responde.
+  arquivos     Json?
+  /// Sobe a cada arquivo anotado ou apagado: o envio só grava se dados e arquivos são os conferidos.
+  versaoArquivos Int            @default(0)
+  /// Aceite dos termos, gravado no envio.
+  aceiteEm     DateTime?
+  aceiteNome   String?
+  /// A produção começou no sistema que recebeu a resposta: quem responde só lê.
+  travadaEm    DateTime?
   etapa        Int              @default(0)
   /// UTM e campos ocultos
   origem       Json?
@@ -103,9 +132,15 @@ model Evento {
   resposta   Resposta? @relation(fields: [respostaId], references: [id])
   destino    String
   payload    Json
+  /// pendente, entregue, substituido (um envio mais novo da mesma resposta vai no lugar) ou recusado
+  situacao   String    @default("pendente")
   tentativas Int       @default(0)
+  /// Só o status HTTP ou o tipo do erro, nunca o conteúdo.
+  ultimoErro String?
   entregueEm DateTime?
   criadoEm   DateTime  @default(now())
+
+  @@index([situacao, criadoEm])
 }
 
 /// Chave de cada sistema que conversa com a plataforma. Só o sha256 fica no banco.

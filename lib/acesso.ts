@@ -28,9 +28,10 @@ export async function abrirConvite(token: string) {
     include: { formulario: { include: { consultora: true, versoes: { orderBy: { numero: "desc" }, take: 1 } } }, resposta: true },
   });
   if (!convite || convite.revogadoEm || (convite.expiraEm && convite.expiraEm < new Date())) return null;
-  if (!convite.formulario.ativo) return null;
+  // Formulário especial (tela própria, ex.: pasta personalizada) não abre pelo motor genérico.
+  if (!convite.formulario.ativo || convite.formulario.especial) return null;
   // Quem já começou continua na versão em que começou.
-  const versao = convite.resposta
+  const versao = convite.resposta?.versaoId
     ? await prisma.formularioVersao.findUnique({ where: { id: convite.resposta.versaoId } })
     : convite.formulario.versoes[0];
   if (!versao) return null;

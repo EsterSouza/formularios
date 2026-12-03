@@ -1,0 +1,259 @@
+/**
+ * O que falta na resposta da cliente.
+ *
+ * Desde 03/12, tudo o que falta trava o envio: a pendência é da cliente, não da
+ * Ester. Onde a cliente pode não saber (CNPJ de parceira ou de terceirizado,
+ * número do conselho de alguém da equipe, empresa da coleta, empresa que aluga o
+ * aparelho), ela marca "Não tenho essa informação" e o envio passa; a Ester recebe
+ * o aviso interno.
+ *
+ * `interno` marca o aviso que é só para a Ester e não aparece para a cliente.
+ * `etapa` é a posição da etapa na tela (0 = Cadastro), para a cliente ir direto.
+ */
+
+import type { ArquivosFormulario } from "./arquivos";
+import {
+  ATIVIDADE_EMBELEZAMENTO,
+  CONSELHO,
+  SERVICOS_SAUDE,
+  TERCEIRIZADOS_FIXOS,
+  cnpjValido,
+  noCatalogo,
+  servicoVago,
+  versaoDaCompra,
+} from "./opcoes";
+
+export interface Pendencia {
+  texto: string;
+  bloqueia: boolean;
+  interno?: boolean;
+  etapa?: number;
+}
+
+type Obj = Record<string, unknown>;
+
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const lista = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+const txt = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const sim = (v: unknown) => v === true;
+
+/** A versão que vale: a que a cliente marcou ou, sem marcação, a que veio da compra. */
+export const versaoEscolhida = (marcada: unknown, daCompra?: string | null) =>
+  (typeof marcada === "string" && marcada.trim()) || versaoDaCompra(daCompra);
+
+/** Pasta que vai para a gráfica: a versão cita colorida ou preto e branco (copiada de
+ * `lib/contagem-paginas.ts` do PastaVISA). */
+export function pastaImpressa(versao: string | null | undefined): boolean {
+  return /colorid|preto/i.test(versao || "");
+}
+
+/** Só a pasta impressa vai pelo correio e pede o endereço de entrega. */
+export const pedeEntrega = (versao: string) => pastaImpressa(versao);
+
+/** Posição de cada etapa na tela. */
+const E = { cad: 0, eq: 1, ap: 2, sv: 3, es: 4, ft: 5, tm: 6 } as const;
+
+/** Vias que não pedem conferência do ozônio. */
+const VIAS_OZONIO_SEM_ALERTA = new Set(["Não se aplica", "Tópica"]);
+const PROFISSOES_SEM_COMPETENCIA = new Set(["Esteticista", "Outra", ""]);
+const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/**
+ * `compra` é o que veio da venda: a versão (a cliente confirma ou escolhe no Cadastro; pasta
+ * impressa pede o endereço de entrega) e se há CPF (a cliente confere a máscara).
+ */
+export type DadosDaCompra = { versao?: string | null; temCpf?: boolean };
+
+export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFormulario, compra: DadosDaCompra = {}): Pendencia[] {
+  const versao = compra.versao;
+  const r = obj(respostaBruta);
+  const cad = obj(r.cad);
+  const est = obj(r.est);
+  const eu = obj(r.eu);
+  const equipe = lista(r.equipe);
+  const aparelhos = lista(r.aparelhos);
+  const servicos = lista(r.servicos);
+  const papel = txt(r.papel);
+  const sozinha = papel === "sozinha";
+  const obra = txt(cad.func) === "obra";
+  const embel = txt(cad.ativ) === ATIVIDADE_EMBELEZAMENTO;
+
+  const out: Pendencia[] = [];
+  /** O que a cliente precisa completar para enviar. */
+  const falta = (texto: string, etapa: number) => out.push({ texto, bloqueia: true, etapa });
+  /** Aviso só para a Ester; não trava. */
+  const aviso = (texto: string) => out.push({ texto: `Aviso interno: ${texto}`, bloqueia: false, interno: true });
+  const temArquivo = (chave: string) => (arquivos[chave]?.length ?? 0) > 0;
+  /** CNPJ preenchido e inválido, ou vazio sem a marca de "não tenho". */
+  const conferirCnpj = (cnpj: string, naoSabe: boolean, deQuem: string, etapa: number) => {
+    if (cnpj && !cnpjValido(cnpj)) falta(`Confira o CNPJ ${deQuem}. Esse número não existe.`, etapa);
+    else if (!cnpj && !naoSabe) falta(`Falta o CNPJ ${deQuem}.`, etapa);
+    else if (!cnpj && naoSabe) aviso(`a cliente não tem o CNPJ ${deQuem}.`);
+  };
+
+  // Cadastro
+  if (sim(cad.semCnpj)) {
+    if (!txt(cad.fantasia)) falta("Falta o nome do negócio.", E.cad);
+    if (!txt(cad.endereco)) falta("Falta o endereço completo.", E.cad);
+    aviso("a cliente ainda não tem CNPJ. Ver a situação cadastral no planejamento.");
+  } else if (!cad.rf) {
+    falta("Falta buscar o CNPJ na Receita Federal.", E.cad);
+  } else {
+    const situacao = txt(obj(cad.rf).situacao);
+    if (situacao && situacao.toUpperCase() !== "ATIVA") aviso(`CNPJ com situação ${situacao.toLowerCase()} na Receita Federal.`);
+    if (!txt(cad.confere)) falta("Falta confirmar os dados da Receita Federal.", E.cad);
+    if (txt(cad.confere) === "nao") {
+      if (!txt(cad.difer)) falta("Falta dizer o que está diferente nos dados da Receita Federal.", E.cad);
+      else aviso(`dados diferentes da Receita Federal: ${txt(cad.difer).replace(/\.+$/, "")}.`);
+    }
+  }
+  if (!txt(cad.ativ)) falta("Falta a atividade do negócio.", E.cad);
+  else if (txt(cad.ativ) === "Outra" && !txt(cad.ativOutra)) falta("Falta escrever qual é a atividade.", E.cad);
+  if (!txt(cad.func)) falta("Falta dizer se o espaço já funciona ou está em obra.", E.cad);
+  else if (!obra && !txt(cad.horario)) falta("Falta o horário de funcionamento.", E.cad);
+  if (compra.temCpf) {
+    if (!txt(cad.cpfConfere)) falta("Falta conferir o CPF da compra.", E.cad);
+    else if (txt(cad.cpfConfere) === "nao") aviso("a cliente diz que o CPF da compra não é dela.");
+  }
+  const versaoPasta = versaoEscolhida(cad.versao, versao);
+  if (!versaoPasta) falta("Falta escolher a versão da pasta que você comprou.", E.cad);
+  else if (pedeEntrega(versaoPasta)) {
+    const ent = obj(r.entrega);
+    if (!sim(ent.mesmo) && !txt(ent.endereco)) falta("Falta o endereço para receber a pasta.", E.cad);
+  }
+
+  // Quem atende
+  if (!papel) falta("Falta escolher quem atende.", E.eq);
+  if (papel && papel !== "admin") {
+    if (!txt(eu.nome)) falta("Falta o seu nome completo.", E.eq);
+    if (!txt(eu.prof)) falta("Falta a sua profissão.", E.eq);
+    else if (txt(eu.prof) === "Outra" && !txt(eu.profOutra)) falta("Falta escrever qual é a sua profissão.", E.eq);
+    else if (CONSELHO[txt(eu.prof)] && (!txt(eu.num) || !txt(eu.uf))) falta(`Falta o número e a UF do seu ${CONSELHO[txt(eu.prof)]}.`, E.eq);
+  }
+  if ((papel === "equipe" || papel === "admin") && !equipe.some((p) => txt(p.nome))) falta("Falta cadastrar quem atende.", E.eq);
+  equipe.forEach((p, i) => {
+    const nome = txt(p.nome);
+    const de = nome ? ` de "${nome}"` : ` da pessoa ${i + 1}`;
+    if (!nome) falta(`Falta o nome da pessoa ${i + 1} da equipe.`, E.eq);
+    if (!txt(p.vinc)) falta(`Falta o vínculo${de}.`, E.eq);
+    if (txt(p.vinc) === "PJ") conferirCnpj(txt(p.cnpj), sim(p.nsCnpj), nome ? `da parceira "${nome}"` : `da parceira ${i + 1}`, E.eq);
+    const prof = txt(p.prof);
+    if (!prof) falta(`Falta a profissão${de}.`, E.eq);
+    else if (prof === "Outra" && !txt(p.profOutra)) falta(`Falta escrever qual é a profissão${de}.`, E.eq);
+    else if (CONSELHO[prof] && (!txt(p.num) || !txt(p.uf))) {
+      if (sim(p.nsNum)) aviso(`a cliente não tem o número do ${CONSELHO[prof]}${de}.`);
+      else falta(`Falta o número e a UF do ${CONSELHO[prof]}${de}.`, E.eq);
+    }
+  });
+
+  // Aparelhos: cadastrar ou dizer que não usa (03/12).
+  if (!aparelhos.length && !sim(r.semAparelhos)) falta("Falta cadastrar os aparelhos ou marcar que não usa.", E.ap);
+  aparelhos.forEach((a, i) => {
+    const nome = txt(a.nome) || txt(a.reg) || `Aparelho ${i + 1}`;
+    // Basta um: nome, registro ou foto da etiqueta (03/12).
+    if (!txt(a.nome) && !txt(a.reg) && !temArquivo(`et${txt(a.id)}`)) falta(`Falta o nome, o registro ou a foto do aparelho ${i + 1}.`, E.ap);
+    if (txt(a.posse) === "Alugado" && !txt(a.loc)) {
+      if (sim(a.nsLoc)) aviso(`a cliente não sabe a empresa que aluga o aparelho "${nome}".`);
+      else falta(`Falta a empresa que aluga o aparelho "${nome}".`, E.ap);
+    }
+    if (!servicos.some((s) => txt(s.ap) && txt(s.ap) === txt(a.id))) {
+      falta(`Falta escolher em qual serviço você usa o aparelho "${nome}".`, E.sv);
+    }
+  });
+
+  // Serviços
+  if (!servicos.some((s) => txt(s.proc))) falta("Falta cadastrar pelo menos um serviço.", E.sv);
+  servicos.forEach((s, i) => {
+    const proc = txt(s.proc);
+    if (!proc) {
+      falta(`Falta o nome do serviço ${i + 1}.`, E.sv);
+      return;
+    }
+    const vago = servicoVago(proc);
+    if (vago) falta(`"${proc}" é muito geral. ${vago}`, E.sv);
+    else if (!noCatalogo(proc)) aviso(`serviço fora da lista: "${proc}".`);
+    if (embel && SERVICOS_SAUDE.has(proc)) aviso(`salão de embelezamento com serviço de saúde ("${proc}"). Conferir a atividade.`);
+    const vias = strs(s.vias);
+    if (/oz[oô]n/i.test(proc) && vias.some((v) => !VIAS_OZONIO_SEM_ALERTA.has(v))) {
+      aviso(`ozônio por via ${vias.join(", ").toLowerCase()}. Conferir com a Nota Técnica Anvisa nº 41/2026.`);
+    }
+    if (!sozinha) {
+      const quem = strs(s.quem);
+      if (!quem.length) falta(`Falta dizer quem faz "${proc}".`, E.sv);
+      quem.forEach((k) => {
+        const p = k === "eu" ? eu : equipe[Number(k.slice(1))];
+        if (p && SERVICOS_SAUDE.has(proc) && PROFISSOES_SEM_COMPETENCIA.has(txt(p.prof))) {
+          aviso(`"${proc}" feito por ${txt(p.nome) || "pessoa sem nome"}, ${(txt(p.prof) === "Outra" && txt(p.profOutra)) || txt(p.prof) || "sem profissão"}. Conferir a competência.`);
+        }
+      });
+    }
+  });
+
+  // Seu espaço
+  const amb = strs(est.amb);
+  if (!amb.length) falta("Falta marcar os ambientes do espaço.", E.es);
+  if (amb.includes("Sala de atendimento") && !txt(est.salas)) falta("Falta o número de salas de atendimento.", E.es);
+  if (!txt(est.dml)) falta("Falta responder sobre o depósito de material de limpeza (DML).", E.es);
+  else if (txt(est.dml) === "Não tem" && !txt(est.dmlOnde)) falta("Falta dizer onde ficam os produtos de limpeza.", E.es);
+  if (!txt(est.res)) falta("Falta dizer onde ficam os resíduos até a coleta.", E.es);
+  else if (txt(est.res) === "Outro" && !txt(est.resOutro)) falta("Falta descrever onde ficam os resíduos até a coleta.", E.es);
+  // Coleta: obrigatória fora do embelezamento; no salão, só se começou a preencher.
+  const coleta = txt(est.coleta);
+  const coletaCnpj = txt(est.coletaCnpj);
+  if (!embel || coleta || coletaCnpj) {
+    if (sim(est.nsColeta) && !coleta && !coletaCnpj) aviso("a cliente não tem a empresa da coleta de resíduos.");
+    else {
+      if (!coleta) falta("Falta o nome da empresa da coleta de resíduos.", E.es);
+      conferirCnpj(coletaCnpj, sim(est.nsColeta), "da empresa da coleta de resíduos", E.es);
+    }
+  }
+  if (!embel) {
+    if (!txt(est.ester)) falta("Falta responder sobre os materiais que entram na pele.", E.es);
+    if (!txt(est.refri)) falta("Falta responder se tem geladeira ou frigobar para produtos.", E.es);
+    else if (txt(est.refri) === "Sim" && !txt(est.refriO)) falta("Falta dizer o que fica na geladeira.", E.es);
+  }
+
+  // Terceirizados: nome e CNPJ, ou "Não tenho essa informação" (03/12).
+  const terc = lista(r.terc);
+  TERCEIRIZADOS_FIXOS.forEach((serv) => {
+    if (!terc.some((t) => txt(t.serv) === serv)) falta(`Falta a empresa de ${minusculaInicial(serv)}.`, E.es);
+  });
+  terc.forEach((t, i) => {
+    const serv = txt(t.serv);
+    if (!serv) {
+      falta(`Falta escolher o serviço terceirizado ${i + 1}.`, E.es);
+      return;
+    }
+    const de = `de ${minusculaInicial(serv)}`;
+    if (sim(t.ns) && !txt(t.nome) && !txt(t.cnpj)) {
+      aviso(`a cliente não tem a empresa ${de}.`);
+      return;
+    }
+    if (!txt(t.nome)) falta(`Falta o nome da empresa ${de}.`, E.es);
+    conferirCnpj(txt(t.cnpj), sim(t.ns), `da empresa ${de}`, E.es);
+  });
+
+  // Fotos
+  if (obra) {
+    if (!temArquivo("projeto")) falta("Falta o projeto arquitetônico ou 3D.", E.ft);
+  } else {
+    // Fotos num campo só (03/12); rascunho antigo pode ter fotos nas chaves por ambiente.
+    const ANTIGAS = ["salas", "banheiro", "dml", "abrigo", "fachada", "recepcao", "refri"];
+    if (!temArquivo("espaco") && !ANTIGAS.some(temArquivo)) falta("Faltam as fotos do espaço.", E.ft);
+  }
+  if (!temArquivo("logo")) {
+    if (sim(r.semLogo)) aviso("a cliente ainda não tem logo. Combinar no planejamento.");
+    else falta("Falta a logo ou marcar que ainda não tem.", E.ft);
+  }
+
+  // Termos: a assinatura é o aceite (03/12).
+  if (!temArquivo("rubrica")) falta("Falta assinar os termos de contratação.", E.tm);
+  else if (!sim(r.termos)) falta("Falta aceitar os termos de contratação.", E.tm);
+  if (!txt(r.autoriza)) falta("Falta responder à autorização de uso institucional.", E.tm);
+
+  return out;
+}
+
+export const bloqueios = (pendencias: Pendencia[]) => pendencias.filter((p) => p.bloqueia);
+export const paraCliente = (pendencias: Pendencia[]) => pendencias.filter((p) => !p.interno);

@@ -2,7 +2,9 @@
   "name": "formularios",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev -p 3200",
     "build": "next build",
@@ -12,11 +14,15 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "seed": "node --experimental-strip-types scripts/semear.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "check:public-boundary": "node scripts/check-public-boundary.mjs"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.8.0",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.8.0",
+    "@supabase/ssr": "^0.12.4",
+    "@supabase/supabase-js": "^2.120.0",
     "better-sqlite3": "^12.9.0",
     "next": "14.2.35",
     "prisma": "^7.8.0",

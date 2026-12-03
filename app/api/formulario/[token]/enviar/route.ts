@@ -1,0 +1,120 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { refDaResposta, storageFileExists } from "@/lib/armazenamento";
+import { DESTINO_PASTAVISA, entregarFila } from "@/lib/fila";
+import { ENVIADA, limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE } from "@/lib/pasta/acesso";
+import { lerArquivos, type ArquivosFormulario } from "@/lib/pasta/arquivos";
+import { payloadDaPasta } from "@/lib/pasta/evento";
+import { bloqueios, calcularPendencias, paraCliente } from "@/lib/pasta/pendencias";
+import { dadosDaCompra, emProducao, formularioEnviado, formularioTravado, jaEnviado, lerResposta, visaoPublica } from "@/lib/pasta/visao";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type Params = { params: { token: string } };
+
+/** Campos de arquivo que travam o envio. */
+const CHAVES_OBRIGATORIAS = ["espaco", "salas", "banheiro", "dml", "abrigo", "projeto", "logo", "rubrica"];
+
+/**
+ * Envia a resposta salva. O servidor refaz as pendências e recusa o envio sem fotos (ou projeto),
+ * logo, aceite e rubrica, não importa o que a tela diga. Grava o aceite (data e nome de quem
+ * assinou) e põe o envio na fila para o PastaVISA (`Evento`, destino `pastavisa`).
+ */
+export async function POST(req: NextRequest, { params }: Params) {
+  const limite = limitar(req, "enviar");
+  if (limite) return limite;
+  let respostaId: string | undefined;
+  try {
+    const resposta = await respostaPorToken(params.token);
+    if (!resposta) return naoEncontrado();
+    respostaId = resposta.id;
+    if (formularioTravado(resposta)) return emProducao();
+    // Reenviar sem corrigir regravaria a data do aceite só com o link.
+    if (formularioEnviado(resposta)) return jaEnviado();
+
+    const dados = lerResposta(resposta.dados);
+    const arquivos = await arquivosQueChegaram(resposta.id, lerArquivos(resposta.arquivos));
+    const pendencias = calcularPendencias(dados, arquivos, dadosDaCompra(resposta));
+    const travas = bloqueios(pendencias);
+    if (travas.length) {
+      return NextResponse.json(
+        { error: "Ainda falta o que é obrigatório para enviar.", bloqueios: travas.map((p) => p.texto) },
+        { status: 422, headers: SEM_CACHE }
+      );
+    }
+
+    const agora = new Date();
+    const gravou = await prisma.$transaction(async (tx) => {
+      // Grava só se nada mudou desde a conferência acima (dados e arquivos são os mesmos que
+      // passaram pelas pendências), se ainda é rascunho e se a produção não começou.
+      const { count } = await tx.resposta.updateMany({
+        where: {
+          id: resposta.id,
+          estado: PARCIAL,
+          travadaEm: null,
+          versaoDados: resposta.versaoDados,
+          versaoArquivos: resposta.versaoArquivos,
+        },
+        data: {
+          estado: ENVIADA,
+          enviadaEm: agora,
+          pendencias: JSON.parse(JSON.stringify(pendencias)),
+          aceiteEm: agora,
+          // Quem aceita é quem comprou, e a assinatura é a prova.
+          aceiteNome: String(dados.rubNome || resposta.convite.nome || "").trim().slice(0, 200) || null,
+        },
+      });
+      if (!count) return false;
+      const enviada = await tx.resposta.findUnique({ where: { id: resposta.id } });
+      if (!enviada) return false;
+      // Um envio novo substitui o que ainda não foi entregue: o PastaVISA nunca recebe o velho
+      // depois do novo.
+      await tx.evento.updateMany({
+        where: { respostaId: resposta.id, destino: DESTINO_PASTAVISA, situacao: "pendente" },
+        data: { situacao: "substituido" },
+      });
+      await tx.evento.create({
+        data: {
+          tipo: "resposta.enviada",
+          respostaId: resposta.id,
+          destino: DESTINO_PASTAVISA,
+          payload: JSON.parse(JSON.stringify(payloadDaPasta({ ...enviada, convite: resposta.convite }, pendencias, agora))),
+        },
+      });
+      return true;
+    });
+    if (!gravou) {
+      return NextResponse.json({ error: "Suas respostas mudaram enquanto enviava. Clique em Enviar de novo." }, { status: 409, headers: SEM_CACHE });
+    }
+    // Tenta entregar já; se o PastaVISA não responder, o evento fica na fila.
+    void entregarFila().catch((erro) => logFormulario("fila", 500, erro, respostaId));
+    const enviado = await reler(resposta.id);
+    if (!enviado) return naoEncontrado();
+    return NextResponse.json({ ...visaoPublica(enviado), pendencias: paraCliente(pendencias) }, { headers: SEM_CACHE });
+  } catch (erro) {
+    logFormulario("enviar", 500, erro, respostaId);
+    return NextResponse.json({ error: "Não conseguimos enviar agora. Suas respostas continuam salvas." }, { status: 500 });
+  }
+}
+
+/**
+ * Nos campos obrigatórios, só conta arquivo que está mesmo no Storage e dentro da área desta
+ * resposta. O upload direto é anotado na assinatura, antes de o navegador mandar o arquivo; aqui
+ * se confirma que ele chegou.
+ */
+async function arquivosQueChegaram(id: string, arquivos: ArquivosFormulario): Promise<ArquivosFormulario> {
+  const conferidos: ArquivosFormulario = { ...arquivos };
+  await Promise.all(
+    CHAVES_OBRIGATORIAS.map(async (chave) => {
+      for (const arquivo of arquivos[chave] ?? []) {
+        if (refDaResposta(arquivo.ref, id) && (await storageFileExists(arquivo.ref))) {
+          conferidos[chave] = [arquivo];
+          return;
+        }
+      }
+      delete conferidos[chave];
+    })
+  );
+  return conferidos;
+}

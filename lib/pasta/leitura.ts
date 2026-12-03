@@ -1,0 +1,165 @@
+/**
+ * Leitura do formulário para a Ester (painel /formularios). Transforma a
+ * resposta crua da cliente em seções com rótulo e valor, na ordem das etapas.
+ * Tolera rascunho antigo ou incompleto: campo que falta só não aparece.
+ */
+
+import { pedeEntrega, versaoEscolhida } from "./pendencias";
+import type { ArquivosFormulario } from "./arquivos";
+
+type Obj = Record<string, unknown>;
+export type Linha = [rotulo: string, valor: string];
+export type Secao = { titulo: string; linhas: Linha[] };
+export type GrupoDeArquivos = { chave: string; titulo: string; arquivos: Array<{ indice: number; nome: string; tipo: string; tamanho: number; em: string }> };
+
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const lista = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+const txt = (v: unknown): string => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+const textos = (v: unknown): string[] => (Array.isArray(v) ? v.map(txt).filter(Boolean) : []);
+const junta = (...partes: string[]) => partes.filter(Boolean).join(" · ");
+const ouOutra = (valor: string, outra: string) => (valor === "Outra" || valor === "Outro" ? outra || valor : valor);
+
+function linhas(pares: Array<[string, string | false | null | undefined]>): Linha[] {
+  return pares.filter((p): p is Linha => typeof p[1] === "string" && p[1].trim() !== "");
+}
+
+function pessoa(p: Obj): string {
+  const prof = ouOutra(txt(p.prof), txt(p.profOutra));
+  const registro = p.nsNum ? "registro: não tem a informação" : txt(p.num) ? `registro ${txt(p.uf)} ${txt(p.num)}`.replace(/\s+/g, " ") : "";
+  const vinculo = txt(p.vinc) === "PJ" ? `PJ${p.nsCnpj ? " (CNPJ: não tem a informação)" : txt(p.cnpj) ? ` (CNPJ ${txt(p.cnpj)})` : ""}` : txt(p.vinc);
+  return junta(prof, registro, vinculo);
+}
+
+export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): Secao[] {
+  const cad = obj(resposta.cad);
+  const rf = obj(cad.rf);
+  const eu = obj(resposta.eu);
+  const est = obj(resposta.est);
+  const entrega = obj(resposta.entrega);
+  const aparelhos = lista(resposta.aparelhos);
+  const equipe = lista(resposta.equipe);
+  const versao = versaoEscolhida(txt(cad.versao), versaoDaCompra);
+  const sozinha = txt(resposta.papel) === "sozinha";
+  const nomeDe = (k: string) => (k === "eu" ? txt(eu.nome) : txt(equipe[Number(k.slice(1))]?.nome));
+
+  const secoes: Secao[] = [
+    {
+      titulo: "Cadastro",
+      linhas: linhas([
+        ["CNPJ", cad.semCnpj ? "Ainda não tem CNPJ" : txt(cad.cnpj)],
+        ["Razão social", txt(rf.razao)],
+        ["Nome fantasia", txt(rf.fantasia) || txt(cad.fantasia)],
+        ["Endereço", txt(rf.end) || txt(cad.endereco)],
+        ["CNAE", txt(rf.cnae)],
+        ["Sócios", txt(rf.socios)],
+        ["Situação na Receita", txt(rf.situacao)],
+        ["Dados da Receita conferem?", txt(cad.confere) === "nao" ? `Não: ${txt(cad.difer)}` : txt(cad.confere) === "sim" ? "Sim" : ""],
+        ["Atividade", ouOutra(txt(cad.ativ), txt(cad.ativOutra))],
+        ["Situação do espaço", txt(cad.func)],
+        ["Horário", txt(cad.horario)],
+        ["CPF da compra confere?", txt(cad.cpfConfere) === "sim" ? "Sim" : txt(cad.cpfConfere) === "nao" ? "Não, a cliente diz que não é o dela" : ""],
+        ["Versão da pasta", versao],
+        ["Entrega da pasta", pedeEntrega(versao) ? (entrega.mesmo ? "No endereço do estabelecimento" : txt(entrega.endereco)) : ""],
+      ]),
+    },
+    {
+      titulo: "Quem atende",
+      linhas: linhas([
+        ["Quem atende", sozinha ? "Só a responsável" : txt(resposta.papel)],
+        ["Responsável", junta(txt(eu.nome), pessoa(eu))],
+        ...equipe.map((p, i): [string, string] => [`Equipe ${i + 1}`, junta(txt(p.nome), pessoa(p))]),
+      ]),
+    },
+    {
+      titulo: "Aparelhos",
+      linhas: resposta.semAparelhos
+        ? [["Aparelhos", "Não usa aparelhos"]]
+        : linhas(
+            aparelhos.map((a, i): [string, string] => [
+              `Aparelho ${i + 1}`,
+              junta(
+                txt(a.nome),
+                txt(a.marca),
+                txt(a.reg) && `registro ${txt(a.reg)}`,
+                txt(a.empresa),
+                txt(a.situacao),
+                a.sel ? "escolhido na lista da Anvisa" : "digitado pela cliente",
+                txt(a.posse) === "Alugado" ? `alugado de ${a.nsLoc ? "(não tem a informação)" : junta(txt(a.loc), txt(a.locCnpj))}` : "próprio"
+              ),
+            ])
+          ),
+    },
+    {
+      titulo: "Serviços",
+      linhas: linhas([
+        ...lista(resposta.servicos)
+          .filter((s) => txt(s.proc))
+          .map((s): [string, string] => [
+            txt(s.proc),
+            junta(
+              textos(s.area).join(", "),
+              txt(s.regioes),
+              textos(s.vias).map((v) => ouOutra(v, txt(s.viaOutra))).join(", "),
+              txt(s.prod),
+              txt(aparelhos.find((a) => txt(a.id) === txt(s.ap))?.nome),
+              sozinha ? txt(eu.nome) : textos(s.quem).map(nomeDe).filter(Boolean).join(", ")
+            ),
+          ]),
+        ["Serviços que pretende oferecer", txt(resposta.futuros)],
+      ]),
+    },
+    {
+      titulo: "Estrutura",
+      linhas: linhas([
+        ["Ambientes", textos(est.amb).join(", ")],
+        ["Salas de atendimento", txt(est.salas)],
+        ["Descrição da cliente", txt(est.livre)],
+        ["DML", junta(txt(est.dml), txt(est.dmlOnde))],
+        ["Resíduos até a coleta", ouOutra(txt(est.res), txt(est.resOutro))],
+        ["Empresa de coleta", est.nsColeta ? "Não tem a informação" : junta(txt(est.coleta), txt(est.coletaCnpj))],
+        ["Materiais que entram na pele", txt(est.ester)],
+        ["Geladeira para produtos", junta(txt(est.refri), txt(est.refriO))],
+        ...lista(resposta.terc)
+          .filter((t) => txt(t.serv))
+          .map((t): [string, string] => [txt(t.serv), t.ns ? "Não tem a informação" : junta(txt(t.nome), txt(t.cnpj))]),
+      ]),
+    },
+    {
+      titulo: "Termos",
+      linhas: linhas([
+        ["Aceitou os termos", resposta.termos ? "Sim" : "Não"],
+        ["Sem logo", resposta.semLogo ? "Não tem logo" : ""],
+        ["Uso das informações", txt(resposta.autoriza)],
+        ["Observações da cliente", txt(resposta.adicionais)],
+      ]),
+    },
+  ];
+  return secoes.filter((s) => s.linhas.length);
+}
+
+const TITULOS: Record<string, string> = {
+  espaco: "Fotos do espaço",
+  fachada: "Fachada",
+  recepcao: "Recepção",
+  salas: "Salas",
+  banheiro: "Banheiro",
+  dml: "DML",
+  abrigo: "Abrigo de resíduos",
+  refri: "Geladeira",
+  projeto: "Projeto",
+  obra: "Fotos da obra",
+  logo: "Logo",
+  rubrica: "Assinatura",
+  termos: "Termos da própria cliente",
+};
+
+export function gruposDeArquivos(arquivos: ArquivosFormulario, resposta: Obj): GrupoDeArquivos[] {
+  const aparelhos = lista(resposta.aparelhos);
+  return Object.entries(arquivos)
+    .filter(([, l]) => l.length)
+    .map(([chave, l]) => ({
+      chave,
+      titulo: TITULOS[chave] ?? `Etiqueta: ${txt(aparelhos.find((a) => `et${txt(a.id)}` === chave)?.nome) || "aparelho"}`,
+      arquivos: l.map(({ nome, tipo, tamanho, em }, indice) => ({ indice, nome, tipo, tamanho, em })),
+    }));
+}

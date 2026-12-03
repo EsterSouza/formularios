@@ -1,0 +1,181 @@
+/**
+ * Porta de entrada pública da Pasta Personalizada (PV-036 do PastaVISA, trazido para cá em
+ * 03/12/2026). O link é protegido só pelo token, longo e aleatório, e vence em 90 dias (a Ester
+ * gera outro quando precisar). O banco guarda o SHA-256 do token, nunca o token.
+ *
+ * Modelo de dados (ver docs/PLANO.md): a pasta usa as tabelas de todos os formulários.
+ * - `Convite`: token, compra (nome, e-mail, produto = versão, refExterna = id da venda), CPF
+ *   (máscara, HMAC, cifrado) e as tentativas de CPF;
+ * - `Resposta`: dados, arquivos, aceite, estado (parcial ou enviada), trava de produção.
+ * A resposta nasce junto com o convite, para os arquivos terem área (`storage/formularios/<id>/`)
+ * desde o primeiro upload.
+ */
+
+import { NextResponse } from "next/server";
+import type { Convite, Resposta } from "@/app/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { hashToken, novoToken } from "@/lib/token";
+
+/** Slug do formulário e valor de `Formulario.especial`: tela própria, sem definição JSON. */
+export const PASTA = "pasta-personalizada";
+export const DIAS_VALIDADE_LINK = 90;
+/** 32 bytes em base64url dão 43 caracteres. */
+const FORMATO_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
+export const PARCIAL = "parcial";
+export const ENVIADA = "enviada";
+
+export function gerarToken(): { token: string; tokenHash: string } {
+  const token = novoToken();
+  return { token, tokenHash: hashToken(token) };
+}
+
+export function validadeDoLink(agora = new Date()): Date {
+  return new Date(agora.getTime() + DIAS_VALIDADE_LINK * 24 * 60 * 60 * 1000);
+}
+
+/** O registro da pasta: a resposta com o convite dela. */
+export type RespostaPasta = Resposta & { convite: Convite };
+
+/** Cria (uma vez) o formulário da pasta personalizada, assinado pela Ester. */
+export async function formularioDaPasta() {
+  const existente = await prisma.formulario.findUnique({ where: { slug: PASTA } });
+  if (existente) return existente;
+  const ester = await prisma.consultora.upsert({
+    where: { slug: "ester" },
+    update: {},
+    create: { slug: "ester", nome: "Ester Caiafa", titulo: "Consultora sanitária", area: "saude" },
+  });
+  return prisma.formulario.upsert({
+    where: { slug: PASTA },
+    update: {},
+    create: { slug: PASTA, nome: "Pasta Sanitária Personalizada", tipo: "pasta", especial: PASTA, consultoraId: ester.id },
+  });
+}
+
+/**
+ * Cria o convite (link) e a resposta vazia de uma compra. A resposta nasce com o link: os
+ * arquivos já têm área própria no primeiro upload. O token só volta aqui; o banco guarda o hash.
+ */
+export async function criarLink(compra: {
+  nome: string;
+  email?: string | null;
+  versao?: string | null;
+  vendaId?: string | null;
+  origem: string;
+  cpf?: { cpfHash: string; cpfMascara: string; cpfCifrado: string };
+}) {
+  const formulario = await formularioDaPasta();
+  const { token, tokenHash } = gerarToken();
+  const expiraEm = validadeDoLink();
+  const convite = await prisma.convite.create({
+    data: {
+      tokenHash,
+      formularioId: formulario.id,
+      origem: compra.origem,
+      refExterna: compra.vendaId ?? null,
+      nome: compra.nome,
+      email: compra.email ?? null,
+      produto: compra.versao ?? null,
+      ...(compra.cpf ?? {}),
+      expiraEm,
+      resposta: { create: { formularioId: formulario.id, dados: {}, arquivos: {} } },
+    },
+    include: { resposta: { select: { id: true } } },
+  });
+  return { id: convite.resposta!.id, token, expiraEm };
+}
+
+/** A resposta da pasta pelo id (painel), com o convite. */
+export async function respostaPorId(id: string): Promise<RespostaPasta | null> {
+  const r = await prisma.resposta.findUnique({ where: { id }, include: { convite: true, formulario: { select: { especial: true } } } });
+  if (!r || !r.convite || r.formulario.especial !== PASTA) return null;
+  const { formulario: _f, convite, ...resposta } = r;
+  void _f;
+  return { ...resposta, convite };
+}
+
+/**
+ * Devolve a resposta do token, ou null para token mal formado, desconhecido, vencido, revogado
+ * ou de outro formulário. Todos os casos respondem igual para quem está do lado de fora.
+ */
+export async function respostaPorToken(token: string): Promise<RespostaPasta | null> {
+  if (!FORMATO_TOKEN.test(token)) return null;
+  const c = await prisma.convite.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: { resposta: true, formulario: { select: { especial: true, ativo: true } } },
+  });
+  if (!c || !c.resposta || c.revogadoEm || !c.expiraEm || c.expiraEm.getTime() <= Date.now()) return null;
+  if (c.formulario.especial !== PASTA || !c.formulario.ativo) return null;
+  const { resposta, formulario: _f, ...convite } = c;
+  void _f;
+  return { ...resposta, convite };
+}
+
+/** Relê a resposta (depois de gravar) com o convite. */
+export async function reler(id: string): Promise<RespostaPasta | null> {
+  const r = await prisma.resposta.findUnique({ where: { id }, include: { convite: true } });
+  return r && r.convite ? { ...r, convite: r.convite } : null;
+}
+
+export const SEM_CACHE = { "Cache-Control": "no-store" };
+
+export const naoEncontrado = () => NextResponse.json({ error: "Link inválido ou vencido." }, { status: 404, headers: SEM_CACHE });
+
+/* ------------------------------------------------------------------ *
+ * Limite de pedidos por IP
+ * ------------------------------------------------------------------ */
+
+// Por instância da função: segura rajada e robô de um IP só. Um limite global por IP fica para o
+// firewall da Vercel.
+const LIMITES = {
+  abrir: { pedidos: 30, janelaMs: 60_000 },
+  salvar: { pedidos: 60, janelaMs: 60_000 },
+  arquivo: { pedidos: 40, janelaMs: 60_000 },
+  enviar: { pedidos: 10, janelaMs: 60_000 },
+  // Busca de aparelho enquanto a cliente digita.
+  aparelhos: { pedidos: 60, janelaMs: 60_000 },
+  // Conferência do CPF para corrigir depois de enviar; o limite que vale é o do convite (5 erros).
+  liberar: { pedidos: 10, janelaMs: 60_000 },
+} as const;
+
+export type AcaoFormulario = keyof typeof LIMITES;
+
+const pedidos = new Map<string, number[]>();
+
+function ipDe(req: Request): string {
+  const encaminhado = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return encaminhado || req.headers.get("x-real-ip") || "desconhecido";
+}
+
+/** Devolve a resposta 429 quando o IP passou do limite da ação; senão null. */
+export function limitar(req: Request, acao: AcaoFormulario, agora = Date.now()): NextResponse | null {
+  const { pedidos: maximo, janelaMs } = LIMITES[acao];
+  const chave = `${acao}:${ipDe(req)}`;
+  const recentes = (pedidos.get(chave) ?? []).filter((t) => agora - t < janelaMs);
+  if (recentes.length >= maximo) {
+    pedidos.set(chave, recentes);
+    return NextResponse.json(
+      { error: "Muitas tentativas seguidas. Espere um minuto e tente de novo." },
+      { status: 429, headers: { ...SEM_CACHE, "Retry-After": "60" } }
+    );
+  }
+  recentes.push(agora);
+  pedidos.set(chave, recentes);
+  if (pedidos.size > 5_000) pedidos.clear();
+  return null;
+}
+
+/** Só para teste: zera o contador entre um caso e outro. */
+export function zerarLimites() {
+  pedidos.clear();
+}
+
+/**
+ * Único log das rotas da pasta: rota, status e o id interno. Nunca o token, o CPF, o conteúdo da
+ * resposta nem o nome de arquivo.
+ */
+export function logFormulario(rota: string, status: number, erro?: unknown, respostaId?: string) {
+  const tipo = erro instanceof Error ? erro.name : erro ? typeof erro : undefined;
+  console.error(JSON.stringify({ rota: `formulario/${rota}`, status, respostaId, erro: tipo }));
+}
