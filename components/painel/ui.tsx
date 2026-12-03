@@ -8,6 +8,7 @@ export const TOM_DA_SITUACAO: Record<string, string> = {
   "Em produção": "info",
   "Liberado para corrigir": "atencao",
   Preenchendo: "neutro",
+  "Não abriu": "atencao",
   "Link vencido": "erro",
 };
 

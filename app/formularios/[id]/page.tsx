@@ -18,6 +18,9 @@ type Formulario = {
   criadoEm: string;
   atualizadoEm: string;
   enviadoEm: string | null;
+  abertoEm: string | null;
+  ultimoAcessoEm: string | null;
+  parouEm: string | null;
   expiraEm: string;
   aceiteEm: string | null;
   aceiteNome: string | null;
@@ -72,6 +75,9 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
           <h2>Andamento</h2>
           <dl>
             <Item rotulo="Link criado" valor={dataHora(f.criadoEm)} />
+            <Item rotulo="Abriu pela primeira vez" valor={dataHora(f.abertoEm) || "Ainda não"} />
+            <Item rotulo="Último acesso" valor={dataHora(f.ultimoAcessoEm) || "Ainda não"} />
+            {f.parouEm && <Item rotulo="Parou em" valor={f.parouEm} />}
             <Item rotulo="Última mudança" valor={dataHora(f.atualizadoEm)} />
             <Item rotulo="Enviado" valor={dataHora(f.enviadoEm) || "Ainda não"} />
             <Item rotulo="Aceite dos termos" valor={f.aceiteEm ? `${f.aceiteNome || ""}, ${dataHora(f.aceiteEm)}` : "Ainda não"} />

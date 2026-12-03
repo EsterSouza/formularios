@@ -15,10 +15,26 @@ export async function GET(req: NextRequest, { params }: Params) {
   try {
     const resposta = await respostaPorToken(params.token);
     if (!resposta) return naoEncontrado();
+    await marcarAcesso(resposta.convite.id);
     return NextResponse.json(visaoPublica(resposta), { headers: SEM_CACHE });
   } catch (erro) {
     logFormulario("abrir", 500, erro);
     return NextResponse.json({ error: "Não conseguimos abrir agora. Tente de novo." }, { status: 500 });
+  }
+}
+
+/** Grava a primeira abertura e o último acesso, no máximo uma vez a cada 5 minutos por link. */
+async function marcarAcesso(conviteId: string) {
+  const agora = new Date();
+  try {
+    await prisma.convite.updateMany({ where: { id: conviteId, abertoEm: null }, data: { abertoEm: agora } });
+    await prisma.convite.updateMany({
+      where: { id: conviteId, OR: [{ ultimoAcessoEm: null }, { ultimoAcessoEm: { lt: new Date(agora.getTime() - 5 * 60_000) } }] },
+      data: { ultimoAcessoEm: agora },
+    });
+  } catch (erro) {
+    // O rastreio nunca impede a cliente de abrir o formulário.
+    logFormulario("acesso", 500, erro);
   }
 }
 

@@ -5,7 +5,11 @@ import Link from "next/link";
 import { Aviso, CopiarTexto, dataHora, Selo } from "@/components/painel/ui";
 import { VERSOES_PASTA } from "@/lib/pasta/opcoes";
 
-type Item = { id: string; nome: string | null; email: string | null; versao: string | null; situacao: string; atualizadoEm: string; enviadoEm: string | null };
+type Item = { id: string; nome: string | null; email: string | null; versao: string | null; situacao: string;
+  enviadoEm: string | null;
+  ultimoAcessoEm: string | null;
+  parouEm: string | null;
+};
 
 /** Pasta Personalizada: criar o link de cada compra e acompanhar as respostas. */
 export default function Formularios() {
@@ -43,8 +47,8 @@ export default function Formularios() {
                 <th>Cliente</th>
                 <th>Versão</th>
                 <th>Situação</th>
+                <th>Último acesso</th>
                 <th>Enviado em</th>
-                <th>Última mudança</th>
               </tr>
             </thead>
             <tbody>
@@ -57,9 +61,10 @@ export default function Formularios() {
                   <td>{f.versao}</td>
                   <td>
                     <Selo situacao={f.situacao} />
+                    {f.parouEm && <span className="mudo">Parou em {f.parouEm}</span>}
                   </td>
+                  <td className="mudo">{dataHora(f.ultimoAcessoEm)}</td>
                   <td>{dataHora(f.enviadoEm)}</td>
-                  <td className="mudo">{dataHora(f.atualizadoEm)}</td>
                 </tr>
               ))}
             </tbody>

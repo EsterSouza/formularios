@@ -9,7 +9,17 @@ export function situacao(r: Pick<RespostaPasta, "estado" | "travadaEm" | "enviad
   if (r.travadaEm) return "Em produção";
   if (r.estado === ENVIADA) return "Enviado";
   if (!r.convite.expiraEm || r.convite.expiraEm.getTime() < agora) return "Link vencido";
-  return r.enviadaEm ? "Liberado para corrigir" : "Preenchendo";
+  if (r.enviadaEm) return "Liberado para corrigir";
+  return r.convite.abertoEm ? "Preenchendo" : "Não abriu";
+}
+
+/** Nomes das etapas do formulário, na ordem de `ETAPAS` em `components/pasta/FormularioCliente.tsx`. */
+export const NOMES_ETAPAS = ["Cadastro", "Quem atende", "Aparelhos", "Serviços", "Estrutura", "Fotos", "Termos", "Envio"];
+
+/** Onde a cliente parou: só enquanto preenche (depois de enviar, não interessa). */
+export function ondeParou(r: Pick<RespostaPasta, "estado" | "etapa" | "convite">): string | null {
+  if (r.estado === ENVIADA || !r.convite.abertoEm) return null;
+  return NOMES_ETAPAS[r.etapa] ?? NOMES_ETAPAS[0];
 }
 
 /** Linha da lista: nada da resposta, só o que identifica e a situação. */
@@ -23,6 +33,9 @@ export function itemDaLista(r: RespostaPasta) {
     criadoEm: r.criadaEm,
     atualizadoEm: r.atualizadaEm,
     enviadoEm: r.enviadaEm,
+    abertoEm: r.convite.abertoEm,
+    ultimoAcessoEm: r.convite.ultimoAcessoEm,
+    parouEm: ondeParou(r),
   };
 }
 

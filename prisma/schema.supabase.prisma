@@ -90,6 +90,9 @@ model Convite {
   /// Tentativas erradas de CPF para corrigir depois de enviar; 5 erros travam 24 h
   liberarErros        Int       @default(0)
   liberarBloqueadoAte DateTime?
+  /// Primeira vez que a cliente abriu o link e o acesso mais recente (o painel mostra; a Ester não conta)
+  abertoEm       DateTime?
+  ultimoAcessoEm DateTime?
   criadoEm     DateTime   @default(now())
   resposta     Resposta?
 

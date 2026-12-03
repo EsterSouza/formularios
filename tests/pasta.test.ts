@@ -959,3 +959,30 @@ describe("pasta: link curto", () => {
   });
 });
 
+
+describe("pasta: rastreio do link", () => {
+  const item = async (id: string) => (await (await listar()).json()).formularios.find((f: { id: string }) => f.id === id);
+
+  it("mostra se abriu, o último acesso e onde parou", async () => {
+    const { token, id } = await novoFormulario();
+    expect(await item(id)).toMatchObject({ situacao: "Não abriu", abertoEm: null, ultimoAcessoEm: null, parouEm: null });
+
+    expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(200);
+    const aberto = await item(id);
+    expect(aberto).toMatchObject({ situacao: "Preenchendo", parouEm: "Cadastro" });
+    expect(aberto.abertoEm).toBeTruthy();
+    expect(aberto.ultimoAcessoEm).toBe(aberto.abertoEm);
+
+    expect((await salvar(pedido(`/api/formulario/x`, { method: "PUT", ...json({ resposta: { step: 3 } }) }), p(token))).status).toBe(200);
+    expect((await item(id)).parouEm).toBe("Serviços");
+
+    // Abrir de novo logo em seguida não regrava; depois de 5 minutos, sim. A primeira abertura fica.
+    await abrir(pedido(`/api/formulario/x`), p(token));
+    expect((await item(id)).ultimoAcessoEm).toBe(aberto.ultimoAcessoEm);
+    await mudarConvite(id, { ultimoAcessoEm: new Date(Date.now() - 10 * 60_000) });
+    await abrir(pedido(`/api/formulario/x`), p(token));
+    const depois = await item(id);
+    expect(new Date(depois.ultimoAcessoEm).getTime()).toBeGreaterThan(Date.now() - 60_000);
+    expect(depois.abertoEm).toBe(aberto.abertoEm);
+  });
+});
