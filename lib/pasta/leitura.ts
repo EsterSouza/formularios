@@ -55,7 +55,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
         ["Situação na Receita", txt(rf.situacao)],
         ["Dados da Receita conferem?", txt(cad.confere) === "nao" ? `Não: ${txt(cad.difer)}` : txt(cad.confere) === "sim" ? "Sim" : ""],
         ["Atividade", ouOutra(txt(cad.ativ), txt(cad.ativOutra))],
-        ["Situação do espaço", txt(cad.func)],
+        ["Situação do espaço", txt(cad.func) === "sim" ? "Já atende" : txt(cad.func) === "obra" ? "Em obra ou vai abrir" : txt(cad.func)],
         ["Horário", txt(cad.horario)],
         ["CPF da compra confere?", txt(cad.cpfConfere) === "sim" ? "Sim" : txt(cad.cpfConfere) === "nao" ? "Não, a cliente diz que não é o dela" : ""],
         ["Versão da pasta", versao],
