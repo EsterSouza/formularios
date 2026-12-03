@@ -14,12 +14,24 @@ do PastaVISA (PV-037).
 - Texto não leva largura máxima em caracteres (`max-width` em `ch`).
 - O que falta trava o envio. Onde a pessoa pode não saber, o campo oferece "Não tenho essa
   informação" e a equipe recebe o aviso interno.
-- Formulário novo é definição em JSON (`lib/definicao.ts`), não código novo.
+- Formulário novo é definição em JSON (`lib/definicao.ts`), não código novo. A exceção é a Pasta
+  Personalizada, formulário especial com tela própria (`/formulario/<token>`, `lib/pasta/`,
+  `components/pasta/`), até o motor genérico ter os campos especiais.
+- CPF nunca em claro no banco, no log ou na resposta à cliente (`lib/pasta/cpf.ts`). CPF inteiro só
+  pela rota de administradora.
+- Painel `/formularios` só para `admin` (Supabase Auth do PastaVISA). Rota interna nova chama
+  `requireAdmin`; caminho público novo exige editar `scripts/check-public-boundary.mjs`.
 - Nunca gravar chave, token, senha ou dado de cliente no repositório. Ele está **público** até a
   plataforma ficar pronta (decisão de 03/12/2026); depois vira privado.
 
 ## Rodar
 
-- `npm install`, `npx prisma db push`, `npm run dev` (porta 3200).
-- Exemplo: `POST http://localhost:3200/api/dev/semear` devolve um link de teste (só fora de produção).
-- `npm test`.
+- `npm install`, `npx prisma db push`, `npm run dev` (porta 3200). Copie `.env.example` para `.env`
+  e preencha (Supabase do PastaVISA para o login, `FORMULARIOS_SEGREDO`).
+- Exemplo: `POST http://localhost:3200/api/dev/semear` devolve um link de teste do motor genérico e
+  um da Pasta Personalizada (só fora de produção).
+- `npm test` (usa `prisma/teste.db`, recriado a cada rodada), `npm run lint`, `npx tsc --noEmit`,
+  `npm run check:public-boundary`.
+- Produção em Postgres: `DATABASE_URL=postgresql://...` faz o Prisma usar
+  `prisma/schema.supabase.prisma` (schema `formularios`). Os dois schemas mudam juntos
+  (`tests/schema.test.ts` confere).

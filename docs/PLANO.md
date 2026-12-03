@@ -3,6 +3,44 @@
 Decisão da Ester em 03/12/2026: um projeto separado, "o nosso forms.app", que centraliza todos os
 formulários que vão para clientes e leads, com ligação com o ERP, o PastaVISA e o InspecVISA.
 
+## Decisões de 03/12/2026 (Ester)
+
+- **Os formulários são um app próprio** (este repositório). O serviço da Pasta Sanitária
+  Personalizada (planejamento, geração, entrega) continua no PastaVISA, que **recebe** as respostas
+  por integração. A integração com o ERP vem depois.
+- **Hospedagem:** banco no Supabase do PastaVISA, num schema separado `formularios`
+  (`prisma/schema.supabase.prisma`); projeto na Vercel do Michel; endereço
+  `formularios.treinavisa.com.br`. Local continua em SQLite. Nada disso foi criado ainda.
+- **Login do painel:** Supabase Auth do mesmo projeto do PastaVISA (mesmos usuários). O painel é só
+  de quem tem `app_metadata.role = "admin"`: o middleware barra e cada rota interna confere de novo
+  com `requireAdmin`.
+- **A pasta personalizada entra como "formulário especial", com tela própria** (`/formulario/<token>`,
+  trazida do PV-036/PV-037 do PastaVISA). O motor genérico de definição JSON ainda não faz listas
+  repetíveis com referência cruzada (equipe, aparelhos, serviços que apontam uns para os outros),
+  upload, assinatura, busca na Receita e na Anvisa. O motor genérico continua para os formulários
+  simples (`/f/<token>`). Quando ele ganhar esses campos, a pasta pode virar definição.
+
+### Modelo de dados da pasta (a solução mais simples que mantém uma tabela de respostas)
+
+- `Formulario` ganhou `especial`: `"pasta-personalizada"` marca a tela própria, sem definição JSON
+  (o motor genérico recusa abrir esse convite). A resposta especial fica com `versaoId` vazio.
+- `Convite` guarda o link e a compra: hash do token, nome, e-mail, `produto` (a versão da pasta),
+  `refExterna` (id da venda, único por formulário) e o CPF (máscara, HMAC e cifrado), mais as
+  tentativas de CPF (`liberarErros`, `liberarBloqueadoAte`). Link novo troca o hash no mesmo convite.
+- `Resposta` guarda o que a cliente mandou: `dados` (a resposta no formato do PV-037), `arquivos`
+  (chave, ref do Storage, nome, tipo, tamanho), aceite (`aceiteEm`, `aceiteNome`), estado (`parcial`
+  ou `enviada`), `travadaEm` (produção começou no PastaVISA) e as versões `versaoDados` e
+  `versaoArquivos`, que fazem as gravações condicionais (duas abas, fotos em paralelo, envio só com
+  o que foi conferido). A resposta nasce junto com o link, para os arquivos terem área própria
+  (`storage/formularios/<id da resposta>/`) desde o primeiro upload.
+- A tela da cliente continua recebendo o estado como "rascunho" ou "enviada" (o nome que a tela do
+  PastaVISA usa); no banco é `parcial` ou `enviada`, igual ao motor genérico.
+- Envio grava um `Evento` com destino `pastavisa` no formato do contrato
+  `POST {PASTAVISA_URL}/api/integracao/formularios` (origemId, compra, dados, arquivos com a ref,
+  pendências, aceite; nunca o CPF). `lib/fila.ts` entrega com `Authorization: Bearer
+  {PASTAVISA_INTEGRACAO_CHAVE}`; sem as duas variáveis, só guarda. 200 e 201 entregam; 400, 409 e 413
+  recusam de vez; o resto tenta de novo. Envio novo da mesma resposta substitui o pendente.
+
 ## O que entra
 
 - Pasta Sanitária Personalizada (hoje no PastaVISA como PV-037; vira o primeiro modelo grande).
@@ -58,8 +96,11 @@ de novo, e nada se perde.
 3. **Painel da equipe:** login, lista de respostas, filtro, exportação, abandono por pergunta.
 4. **Campos especiais e arquivos:** foto (Storage), assinatura, CNPJ com Receita, aparelho Anvisa,
    pré-preenchimento por link, UTM e Pixel.
-5. **Migrar a pasta personalizada** do PastaVISA para cá, como definição. O PastaVISA passa a só
-   receber a resposta.
+5. **Migrar a pasta personalizada** do PastaVISA para cá. Feito em 03/12, local: tela da cliente,
+   painel (lista, criar link, respostas por etapa, arquivos, CPF da etiqueta, liberar, link novo,
+   trocar CPF) e fila para o PastaVISA, como formulário especial. Falta publicar, ligar a entrega e
+   o aviso de produção do PastaVISA (`travadaEm`). Virar definição JSON fica para quando o motor
+   tiver os campos especiais.
 6. **Triagens da vistoria e da consultoria, formulários da Ana Roberta, NPS automático** depois da entrega,
    lembrete de formulário parado.
 
@@ -67,9 +108,9 @@ de novo, e nada se perde.
 
 - Repositório: criado público em 03/12/2026 a pedido da Ester ("para não gastar com as horas");
   fica privado quando terminar. Por ser público, nada de chave, dado de cliente ou documento interno.
-- Projeto na Vercel (conta do Michel?) e o endereço
-  (ex.: formularios.treinavisa.com.br).
-- Banco de produção: um projeto Supabase novo (custo mensal) ou um esquema separado num que já existe.
+- Publicar (decidido em 03/12, ainda não feito): projeto na Vercel do Michel,
+  `formularios.treinavisa.com.br`, schema `formularios` no Supabase do PastaVISA, variáveis
+  `FORMULARIOS_SEGREDO`, `PASTAVISA_URL` e `PASTAVISA_INTEGRACAO_CHAVE`.
 - Se a Ana Roberta terá uma cor de destaque (só estética) e foto.
 - As perguntas de cada triagem.
 
