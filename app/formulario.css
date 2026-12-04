@@ -212,3 +212,37 @@
 .fp .assina b{border-left:4px solid var(--destaque,var(--azul));padding-left:10px}
 .fp .assina span{padding-left:14px}
 @media (max-width:420px){.fp .escala{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* ---------- cor da marca em blocos (04/12, pedido da Ester) ----------
+   Só os dois azuis do TreinaVISA: #0B1F3A no topo, #244A9B no título da etapa e no que está
+   escolhido. Rosa não entra aqui (a Ana Roberta usa os mesmos formulários). */
+.fp{--sol-azul:#244A9B;--sol-marinho:#0B1F3A}
+.fp .brand{background:var(--sol-marinho);color:#C9DAF8;border-radius:14px;padding:14px 20px;margin-top:16px}
+.fp .brand b,.fp .brand .marca{color:#fff}
+.fp .brand>span:last-child{color:#fff;font:600 15px var(--font-sora),Sora,Arial,sans-serif}
+.fp .assina span{color:#C9DAF8}
+.fp .assina b{border-left-color:var(--destaque,#7FA6EE)}
+.fp .head{background:var(--sol-azul);color:#fff;border-radius:14px;padding:22px 24px;margin-top:16px}
+.fp .head h2{color:#fff}
+.fp .head p{color:rgba(255,255,255,.9)}
+.fp .head .saved{color:#BFEFD2}
+.fp .head .saved.err{color:#FFD5CF}
+.fp .card{overflow:hidden}
+.fp .card>h3:first-child{margin:calc(var(--pad) * -1) calc(var(--pad) * -1) 12px;padding:14px var(--pad);background:var(--azulbg);color:var(--azul);border-bottom:1px solid var(--line)}
+.fp .choice:has(input:checked){background:var(--sol-azul);border-color:var(--sol-azul);color:#fff}
+.fp .choice:has(input:checked) small{color:rgba(255,255,255,.85)}
+.fp .choice:has(input:checked) input{accent-color:#fff}
+.fp .chips label:has(input:checked){background:var(--sol-azul);border-color:var(--sol-azul);color:#fff}
+.fp .chips label:has(input:checked) input{accent-color:#fff}
+.fp .btn{transition:filter .15s ease-out,transform .12s ease-out}
+.fp .btn:hover:not(:disabled){transform:translateY(-1px)}
+.fp .btn:active:not(:disabled){transform:translateY(1px)}
+.fp .stepper button.cur::before{background:var(--sol-azul)}
+@media (min-width:1024px){
+  .fp .brand{padding:18px 24px;margin-top:24px;margin-bottom:24px}
+  .fp .head{padding:28px 32px;margin-top:0}
+  .fp .stepper{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+  .fp .stepper button.cur{background:var(--sol-azul);color:#fff;box-shadow:none}
+  .fp .stepper button.cur .n{background:#fff;border-color:#fff;color:var(--sol-azul)}
+  .fp .stepper button.done .n{background:var(--sol-azul);border-color:var(--sol-azul)}
+}
