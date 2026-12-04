@@ -32,6 +32,9 @@ export const TIPOS = [
   "aceite",
 ] as const;
 
+export const DADOS_DA_RECEITA = ["razao", "fantasia", "endereco", "municipio"] as const;
+export type DadoDaReceita = (typeof DADOS_DA_RECEITA)[number];
+
 const campoBase = z.object({
   id: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, "id só com letras, números e _"),
   tipo: z.enum(TIPOS),
@@ -49,6 +52,11 @@ const campoBase = z.object({
   maximo: z.number().int().min(2).max(10).optional(),
   /** Texto longo do aceite (termos). */
   termo: z.string().optional(),
+  /**
+   * CNPJ: ao digitar os 14 números, busca na Receita Federal e preenche outros campos.
+   * Chave: id do campo que recebe; valor: o dado da Receita.
+   */
+  receita: z.record(z.string(), z.enum(DADOS_DA_RECEITA)).optional(),
   mostrarSe: condicaoSchema.optional(),
 });
 

@@ -94,6 +94,8 @@
           "id": "cnpj",
           "tipo": "cnpj",
           "rotulo": "CNPJ",
+          "dica": "Digite o CNPJ e puxaremos a razão social e o nome fantasia da Receita Federal. Confira antes de seguir.",
+          "receita": { "razao": "razao", "fantasia": "fantasia" },
           "obrigatorio": true,
           "naoSei": true
         },

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import type { Campo, Dados, Valor } from "@/lib/definicao";
-import { calcularPendencias, campoVisivel, erroDeFormato, etapasVisiveis, paraQuemResponde } from "@/lib/regras";
+import type { Campo, Dados, DadoDaReceita, Valor } from "@/lib/definicao";
+import { calcularPendencias, campoVisivel, cnpjValido, erroDeFormato, etapasVisiveis, paraQuemResponde } from "@/lib/regras";
 import type { Visao } from "@/lib/acesso";
 
 /**
@@ -24,6 +24,8 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
   const emCurso = useRef<Promise<void> | null>(null);
   const parado = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [receita, setReceita] = useState<Record<string, { texto: string; tom: "w" | "i" }>>({});
+  const consultado = useRef<Record<string, string>>({});
 
   const visiveis = etapasVisiveis(def, dados);
   const envioIndice = def.etapas.length; // a etapa "Confira e envie" vem depois de todas
@@ -84,6 +86,38 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
       return n;
     });
   }
+  /** CNPJ com os 14 números: busca na Receita Federal e preenche os campos ligados a ele. */
+  async function buscarReceita(c: Campo, valor: string) {
+    const d = valor.replace(/\D/g, "");
+    if (!c.receita || d.length !== 14 || !cnpjValido(d) || consultado.current[c.id] === d) return;
+    consultado.current[c.id] = d;
+    const aviso = (texto: string, tom: "w" | "i" = "w") => setReceita((r) => ({ ...r, [c.id]: { texto, tom } }));
+    aviso("Buscando na Receita Federal…", "i");
+    const j = await consultarReceita(d).catch((e: Error) => e);
+    if (consultado.current[c.id] !== d) return; // a pessoa mudou o CNPJ no meio
+    if (j instanceof Error) {
+      delete consultado.current[c.id];
+      return aviso(j.message === "nf" ? "Este CNPJ não foi encontrado na Receita Federal. Confira os números." : "Não conseguimos consultar a Receita Federal agora. Preencha os dados abaixo.");
+    }
+    setReceita((r) => {
+      const { [c.id]: _, ...resto } = r;
+      void _;
+      return resto;
+    });
+    setDados((dd) => {
+      const n: Dados = { ...dd };
+      const naoSei = new Set(dd._naoSei ?? []);
+      for (const [alvo, dado] of Object.entries(c.receita!)) {
+        if (!j[dado]) continue;
+        n[alvo] = j[dado];
+        naoSei.delete(alvo);
+      }
+      n._naoSei = [...naoSei];
+      agendar(n, etapa);
+      return n;
+    });
+  }
+
   function marcarNaoSei(id: string, marcado: boolean) {
     setDados((d) => {
       const lista = new Set(d._naoSei ?? []);
@@ -221,7 +255,11 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
                   valor={dados[c.id]}
                   naoSei={(dados._naoSei ?? []).includes(c.id)}
                   outro={dados._outro?.[c.id] ?? ""}
-                  onChange={(v) => mudar(c.id, v)}
+                  aviso={receita[c.id]}
+                  onChange={(v) => {
+                    mudar(c.id, v);
+                    if (typeof v === "string") void buscarReceita(c, v);
+                  }}
                   onNaoSei={(m) => marcarNaoSei(c.id, m)}
                   onOutro={(t) => mudarOutro(c.id, t)}
                 />
@@ -314,6 +352,29 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
   );
 }
 
+/** Dados da Receita Federal pela BrasilAPI, que às vezes falha na primeira chamada: tenta duas vezes. */
+async function consultarReceita(cnpj: string): Promise<Record<DadoDaReceita, string>> {
+  const uma = async () => {
+    const ctl = new AbortController();
+    const espera = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`, { signal: ctl.signal });
+      if (!res.ok) throw new Error(res.status === 404 ? "nf" : "x");
+      return await res.json();
+    } finally {
+      clearTimeout(espera);
+    }
+  };
+  const j = await uma().catch((e) => (e instanceof Error && e.message === "nf" ? Promise.reject(e) : uma()));
+  const t = (v: unknown) => (v ? String(v).trim() : "");
+  return {
+    razao: t(j.razao_social),
+    fantasia: t(j.nome_fantasia),
+    endereco: [j.logradouro, j.numero, j.complemento, j.bairro, j.municipio && `${j.municipio}/${j.uf}`, j.cep].map(t).filter(Boolean).join(", "),
+    municipio: j.municipio ? `${t(j.municipio)}, ${t(j.uf)}` : "",
+  };
+}
+
 const Req = () => <span className="req"> *</span>;
 
 /** O aviso de CNPJ ou CPF inválido só aparece depois de digitar todos os números. */
@@ -337,6 +398,7 @@ function CampoTela({
   valor,
   naoSei,
   outro,
+  aviso,
   onChange,
   onNaoSei,
   onOutro,
@@ -345,6 +407,7 @@ function CampoTela({
   valor: Valor;
   naoSei: boolean;
   outro: string;
+  aviso?: { texto: string; tom: "w" | "i" };
   onChange: (v: Valor) => void;
   onNaoSei: (m: boolean) => void;
   onOutro: (t: string) => void;
@@ -448,6 +511,7 @@ function CampoTela({
       {c.dica && <span className="hint">{c.dica}</span>}
       {corpo}
       {formato && !naoSei && completo(c, texto) && <p className="note w">{formato}</p>}
+      {aviso && !naoSei && !formato && <p className={`note ${aviso.tom}`}>{aviso.texto}</p>}
       {c.naoSei && (
         <label className="choice nao-sei">
           <input type="checkbox" checked={naoSei} onChange={(ev) => onNaoSei(ev.target.checked)} />
