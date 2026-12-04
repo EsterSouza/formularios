@@ -22,6 +22,7 @@ import {
   servicoVago,
   versaoDaCompra,
 } from "./opcoes";
+import { ATIVIDADE_ILPI, faltasDaIlpi } from "./ilpi";
 
 export interface Pendencia {
   texto: string;
@@ -81,6 +82,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   const sozinha = papel === "sozinha";
   const obra = txt(cad.func) === "obra";
   const embel = txt(cad.ativ) === ATIVIDADE_EMBELEZAMENTO;
+  const ilpi = txt(cad.ativ) === ATIVIDADE_ILPI;
 
   const out: Pendencia[] = [];
   /** O que a cliente precisa completar para enviar. */
@@ -141,7 +143,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     else if (txt(eu.prof) === "Outra" && !txt(eu.profOutra)) falta("Falta escrever qual é a sua profissão.", E.eq);
     else if (CONSELHO[txt(eu.prof)] && (!txt(eu.num) || !txt(eu.uf))) falta(`Falta o número e a UF do seu ${CONSELHO[txt(eu.prof)]}.`, E.eq);
   }
-  if ((papel === "equipe" || papel === "admin") && !equipe.some((p) => txt(p.nome))) falta("Falta cadastrar quem atende.", E.eq);
+  if ((papel === "equipe" || papel === "admin") && !equipe.some((p) => txt(p.nome))) falta(ilpi ? "Falta cadastrar a equipe da casa." : "Falta cadastrar quem atende.", E.eq);
   equipe.forEach((p, i) => {
     const nome = txt(p.nome);
     const de = nome ? ` de "${nome}"` : ` da pessoa ${i + 1}`;
@@ -155,9 +157,17 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
       if (sim(p.nsNum)) aviso(`a cliente não tem o número do ${CONSELHO[prof]}${de}.`);
       else falta(`Falta o número e a UF do ${CONSELHO[prof]}${de}.`, E.eq);
     }
+    // ILPI (04/12): carga horária e turno de cada pessoa montam o plano de trabalho e as escalas.
+    if (ilpi) {
+      if (!txt(p.carga)) falta(`Falta a carga horária${de}.`, E.eq);
+      if (!txt(p.turno)) falta(`Falta o turno ou a escala${de}.`, E.eq);
+    }
   });
 
+  // ILPI (04/12): no lugar de aparelhos e serviços, as perguntas da casa.
+  if (ilpi) faltasDaIlpi(obj(r.ilpi), temArquivo).forEach((f) => falta(f.texto, E[f.etapa]));
   // Aparelhos: cadastrar ou dizer que não usa (03/12).
+  if (!ilpi) {
   if (!aparelhos.length && !sim(r.semAparelhos)) falta("Falta cadastrar os aparelhos ou marcar que não usa.", E.ap);
   aparelhos.forEach((a, i) => {
     const nome = txt(a.nome) || txt(a.reg) || `Aparelho ${i + 1}`;
@@ -200,6 +210,8 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     }
   });
 
+  }
+
   // Seu espaço
   const amb = strs(est.amb);
   if (!amb.length) falta("Falta marcar os ambientes do espaço.", E.es);
@@ -220,7 +232,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   }
   if (!embel) {
     if (!txt(est.ester)) falta("Falta responder sobre os materiais que entram na pele.", E.es);
-    if (!txt(est.refri)) falta("Falta responder se tem geladeira ou frigobar para produtos.", E.es);
+    if (!txt(est.refri)) falta(ilpi ? "Falta responder se tem geladeira só para medicamentos." : "Falta responder se tem geladeira ou frigobar para produtos.", E.es);
     else if (txt(est.refri) === "Sim" && !txt(est.refriO)) falta("Falta dizer o que fica na geladeira.", E.es);
   }
 

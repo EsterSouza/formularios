@@ -87,6 +87,8 @@ export const PROFISSOES = [
 export const CONSELHO: Record<string, string> = {
   Biomédica: "CRBM", Enfermeira: "COREN", "Técnica de enfermagem": "COREN", Farmacêutica: "CRF",
   Fisioterapeuta: "CREFITO", Médica: "CRM", "Cirurgiã-dentista": "CRO", Nutricionista: "CRN",
+  // Equipe de nível superior da ILPI (04/12).
+  Psicóloga: "CRP", "Assistente social": "CRESS", "Terapeuta ocupacional": "CREFITO",
 };
 
 /** Terceirizados que toda pasta pede: aparecem sempre e não podem ser removidos (03/12). */

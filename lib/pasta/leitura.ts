@@ -6,6 +6,7 @@
 
 import { pedeEntrega, versaoEscolhida } from "./pendencias";
 import type { ArquivosFormulario } from "./arquivos";
+import { ARQUIVOS_ILPI, ATIVIDADE_ILPI, secoesDaIlpi } from "./ilpi";
 
 type Obj = Record<string, unknown>;
 export type Linha = [rotulo: string, valor: string];
@@ -27,7 +28,8 @@ function pessoa(p: Obj): string {
   const prof = ouOutra(txt(p.prof), txt(p.profOutra));
   const registro = p.nsNum ? "registro: não tem a informação" : txt(p.num) ? `registro ${txt(p.uf)} ${txt(p.num)}`.replace(/\s+/g, " ") : "";
   const vinculo = txt(p.vinc) === "PJ" ? `PJ${p.nsCnpj ? " (CNPJ: não tem a informação)" : txt(p.cnpj) ? ` (CNPJ ${txt(p.cnpj)})` : ""}` : txt(p.vinc);
-  return junta(prof, registro, vinculo);
+  // ILPI (04/12): cargo na casa, carga horária e turno, para o plano de trabalho e as escalas.
+  return junta(txt(p.cargo), prof, registro, vinculo, txt(p.carga), txt(p.turno));
 }
 
 export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): Secao[] {
@@ -41,6 +43,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
   const versao = versaoEscolhida(txt(cad.versao), versaoDaCompra);
   const sozinha = txt(resposta.papel) === "sozinha";
   const nomeDe = (k: string) => (k === "eu" ? txt(eu.nome) : txt(equipe[Number(k.slice(1))]?.nome));
+  const ilpi = txt(cad.ativ) === ATIVIDADE_ILPI;
 
   const secoes: Secao[] = [
     {
@@ -71,6 +74,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
         ...equipe.map((p, i): [string, string] => [`Equipe ${i + 1}`, junta(txt(p.nome), pessoa(p))]),
       ]),
     },
+    ...(ilpi ? secoesDaIlpi(obj(resposta.ilpi)) : []),
     {
       titulo: "Aparelhos",
       linhas: resposta.semAparelhos
@@ -109,6 +113,10 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
         ["Serviços que pretende oferecer", txt(resposta.futuros)],
       ]),
     },
+  ];
+  // ILPI não tem as etapas de aparelhos e serviços: as perguntas dela ficam no lugar.
+  if (ilpi) secoes.splice(secoes.findIndex((s) => s.titulo === "Aparelhos"), 2);
+  secoes.push(
     {
       titulo: "Estrutura",
       linhas: linhas([
@@ -133,8 +141,8 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
         ["Uso das informações", txt(resposta.autoriza)],
         ["Observações da cliente", txt(resposta.adicionais)],
       ]),
-    },
-  ];
+    }
+  );
   return secoes.filter((s) => s.linhas.length);
 }
 
@@ -152,6 +160,9 @@ const TITULOS: Record<string, string> = {
   logo: "Logo",
   rubrica: "Assinatura",
   termos: "Termos da própria cliente",
+  ...ARQUIVOS_ILPI,
+  ilpiPlanta: "Planta da casa",
+  ilpiCronograma: "Cronograma de atividades",
 };
 
 export function gruposDeArquivos(arquivos: ArquivosFormulario, resposta: Obj): GrupoDeArquivos[] {

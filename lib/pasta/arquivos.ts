@@ -6,6 +6,7 @@
  */
 
 import { safeStorageFileName } from "@/lib/armazenamento";
+import { ARQUIVOS_ILPI } from "@/lib/pasta/ilpi";
 
 export interface ArquivoFormulario {
   ref: string;
@@ -38,6 +39,11 @@ const CHAVES_FIXAS: Record<string, RegExp> = {
   logo: /^(image\/(jpeg|png|webp|svg\+xml)|application\/pdf)$/,
   rubrica: /^image\/png$/,
   termos: TERMO_PROPRIO,
+  // ILPI (04/12): documentos da casa e o anexo de cada assunto aceitam foto, PDF e Word;
+  // planta e cronograma, foto ou PDF.
+  ...Object.fromEntries(Object.keys(ARQUIVOS_ILPI).map((chave) => [chave, TERMO_PROPRIO])),
+  ilpiPlanta: IMAGEM_OU_PDF,
+  ilpiCronograma: IMAGEM_OU_PDF,
 };
 
 const CHAVE_ETIQUETA = /^et[a-z0-9]{1,12}$/;
