@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { definicaoSchema, type Dados, type Definicao } from "./definicao";
-import { calcularPendencias, limparDados, paraQuemResponde } from "./regras";
+import { calcularPendencias, comArquivos, limparDados, paraQuemResponde } from "./regras";
+import { lerArquivos } from "./pasta/arquivos";
 import { prisma } from "./prisma";
 import { FORMATO_CODIGO, hashToken, tokenComFormato } from "./token";
 
@@ -46,7 +47,8 @@ export type Aberto = NonNullable<Awaited<ReturnType<typeof abrirConvite>>>;
 /** O que a tela de quem responde recebe. Sem avisos internos. */
 export function visao(a: Aberto) {
   const r = a.convite.resposta;
-  const dados: Dados = r ? limparDados(a.definicao, r.dados) : limparDados(a.definicao, a.convite.preenchido ?? {});
+  const limpos = r ? limparDados(a.definicao, r.dados) : limparDados(a.definicao, a.convite.preenchido ?? {});
+  const dados: Dados = comArquivos(a.definicao, limpos, lerArquivos(r?.arquivos));
   const consultora = a.convite.formulario.consultora;
   return {
     consultora: consultora ? { nome: consultora.nome, titulo: consultora.titulo, destaque: consultora.destaque } : null,

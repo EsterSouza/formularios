@@ -14,6 +14,8 @@ import { prisma } from "@/lib/prisma";
 import { POST as comecar } from "@/app/api/triagem/[link]/route";
 import { GET as abrir, PUT as salvar } from "@/app/api/f/[token]/route";
 import { POST as enviar } from "@/app/api/f/[token]/enviar/route";
+import { DELETE as apagarArquivo, POST as subirArquivo } from "@/app/api/f/[token]/arquivo/route";
+import { GET as abrirArquivo } from "@/app/api/formularios/r/[id]/arquivo/route";
 import { GET as inicio } from "@/app/api/formularios/inicio/route";
 import { GET as lista } from "@/app/api/formularios/f/[slug]/route";
 import { GET as ficha } from "@/app/api/formularios/r/[id]/route";
@@ -45,9 +47,9 @@ const RESPOSTA_360 = {
   telefone: "(21) 99999-9999",
   cargo: "Proprietário(a) ou sócio(a)",
   atividade: "Clínica ou centro de estética",
-  funciona: "Sim",
+  situacao: "Já funciono",
+  _naoSei: ["cnpj", "razao", "plantaAtual"],
   municipio: "Niterói, RJ",
-  _naoSei: ["cnpj", "razao"],
   servicos: "Limpeza de pele",
   profissionais: "Biomedicina",
   invasivos: "Não",
@@ -120,7 +122,8 @@ describe("triagem: painel", () => {
     const f = await (await ficha(new Request(`${BASE}/x`), { params: { id: porEmail["dona@clinica.test"].id } })).json();
     const titulos = f.secoes.map((s: { titulo: string }) => s.titulo);
     expect(titulos).toContain("Como o seu negócio funciona hoje");
-    expect(titulos).not.toContain("Como o seu negócio vai funcionar");
+    expect(titulos).not.toContain("Como o novo local vai funcionar");
+    expect(titulos).not.toContain("A intimação que você recebeu");
     const empresa = f.secoes.find((s: { titulo: string }) => s.titulo === "Dados da empresa");
     expect(empresa.linhas).toContainEqual(["CNPJ", "Não tem essa informação"]);
     // Pergunta de ILPI não aparece para estética.
@@ -131,5 +134,47 @@ describe("triagem: painel", () => {
     expect((await inicio()).status).toBe(403);
     expect((await lista(new Request(`${BASE}/x`), { params: { slug: "diagnostico-inicial" } })).status).toBe(403);
     expect((await ficha(new Request(`${BASE}/x`), { params: { id: porEmail["dona@clinica.test"].id } })).status).toBe(403);
+  });
+});
+
+describe("triagem: arquivos", () => {
+  const anexo = (chave: string, nome = "intimacao.pdf", tipo = "application/pdf") => {
+    const corpo = new FormData();
+    corpo.append("chave", chave);
+    corpo.append("arquivo", new File([new Uint8Array([37, 80, 68, 70])], nome, { type: tipo }));
+    return new NextRequest(`${BASE}/x`, { method: "POST", body: corpo, headers: { "x-forwarded-for": `10.2.0.${++ip % 250}` } });
+  };
+
+  it("intimação: o arquivo chega antes do primeiro rascunho, conta na pendência e abre na ficha", async () => {
+    const { codigo } = await novaTriagem("vistoria");
+    const base = { ...RESPOSTA_360, situacao: "Recebi intimação da Vigilância Sanitária", intimacaoData: "2026-12-01", _naoSei: ["cnpj", "razao", "plantaAtual", "intimacaoPrazo"] };
+    // Campo que não é de arquivo e tipo fora da lista são recusados.
+    expect((await subirArquivo(anexo("nome"), t(codigo!))).status).toBe(400);
+    expect((await subirArquivo(anexo("intimacaoArquivo", "x.exe", "application/x-msdownload"), t(codigo!))).status).toBe(400);
+    expect((await subirArquivo(anexo("intimacaoArquivo"), t(codigo!))).status).toBe(200);
+    // A tela que leu versão 0 ainda salva: a resposta criada pelo arquivo não conta como conflito.
+    expect((await salvar(pedido(`/api/f/x`, { method: "PUT", body: JSON.stringify({ dados: { ...base, intimacaoArquivo: ["falso.pdf"] }, etapa: 3, versaoDados: 0 }) }), t(codigo!))).status).toBe(200);
+    const visao = await (await abrir(pedido(`/api/f/x`), t(codigo!))).json();
+    expect(visao.dados.intimacaoArquivo).toEqual(["intimacao.pdf"]);
+    expect((await enviar(pedido(`/api/f/x/enviar`, { method: "POST" }), t(codigo!))).status).toBe(200);
+
+    const convite = await prisma.convite.findFirstOrThrow({ where: { email: "dona@clinica.test" } });
+    const f = await (await ficha(new Request(`${BASE}/x`), { params: { id: convite.id } })).json();
+    const intimacao = f.secoes.find((s: { titulo: string }) => s.titulo === "A intimação que você recebeu");
+    const linha = intimacao.linhas.find((l: unknown[]) => l[0] === "Foto ou PDF da intimação");
+    expect(linha[2]).toHaveLength(1);
+    const url = new URL(linha[2][0].url, BASE);
+    const res = await abrirArquivo(new NextRequest(url), { params: { id: convite.id } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/pdf");
+
+    // Apagar reabre o envio e a pendência volta.
+    expect((await apagarArquivo(new NextRequest(`${BASE}/x`, { method: "DELETE", body: JSON.stringify({ chave: "intimacaoArquivo", indice: 0, nome: "intimacao.pdf" }) }), t(codigo!))).status).toBe(200);
+    const depois = await (await abrir(pedido(`/api/f/x`), t(codigo!))).json();
+    expect(depois.estado).toBe("parcial");
+    expect(depois.pendencias.map((p: { texto: string }) => p.texto)).toContain("Falta responder: foto ou PDF da intimação.");
+
+    admin.negar = true;
+    expect((await abrirArquivo(new NextRequest(url), { params: { id: convite.id } })).status).toBe(403);
   });
 });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { abrirConvite, limitar, marcarAcesso, naoEncontrado, SEM_CACHE, visao } from "@/lib/acesso";
-import { calcularPendencias, limparDados } from "@/lib/regras";
+import { calcularPendencias, comArquivos, limparDados } from "@/lib/regras";
+import { lerArquivos } from "@/lib/pasta/arquivos";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -38,7 +39,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const dados = limparDados(aberto.definicao, corpo.dados);
   const etapa = Math.max(0, Math.min(aberto.definicao.etapas.length - 1, Number(corpo.etapa) || 0));
   const lida = Number(corpo.versaoDados) || 0;
-  const pendencias = calcularPendencias(aberto.definicao, dados);
+  const pendencias = calcularPendencias(aberto.definicao, comArquivos(aberto.definicao, dados, lerArquivos(aberto.convite.resposta?.arquivos)));
   const conflito = () =>
     NextResponse.json(
       { conflito: true, error: "Este formulário foi alterado em outra aba ou aparelho. Recarregue a página para continuar." },

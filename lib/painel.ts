@@ -7,7 +7,8 @@ import { definicaoSchema, type Campo, type Valor } from "./definicao";
 import { CATALOGO, garantirTriagem } from "./catalogo";
 import { prisma } from "./prisma";
 import { PASTA } from "./pasta/acesso";
-import { calcularPendencias, campoVisivel, etapasVisiveis, limparDados } from "./regras";
+import { calcularPendencias, campoVisivel, comArquivos, etapasVisiveis, limparDados } from "./regras";
+import { lerArquivos } from "./pasta/arquivos";
 
 type ConviteComResposta = Convite & { resposta: Resposta | null };
 
@@ -80,6 +81,9 @@ export function valorEmTexto(campo: Campo, v: Valor, outro?: string): string {
   return String(v);
 }
 
+/** Pergunta, resposta em texto e, nos campos de arquivo, os links para abrir. */
+type Linha = [string, string] | [string, string, Array<{ nome: string; url: string }>];
+
 /** Ficha de uma triagem: respostas por etapa, na versão em que a cliente respondeu. */
 export async function fichaDoConvite(id: string) {
   const c = await prisma.convite.findUnique({ where: { id }, include: { resposta: true, formulario: true } });
@@ -90,16 +94,20 @@ export async function fichaDoConvite(id: string) {
     : await ultimaVersao(c.formularioId);
   if (!versao) return null;
   const def = definicaoSchema.parse(versao.definicao);
-  const dados = limparDados(def, c.resposta?.dados ?? c.preenchido ?? {});
+  const dados = comArquivos(def, limparDados(def, c.resposta?.dados ?? c.preenchido ?? {}), lerArquivos(c.resposta?.arquivos));
   const naoSei = new Set(dados._naoSei ?? []);
   const secoes = etapasVisiveis(def, dados).map(({ etapa }) => ({
     titulo: etapa.titulo,
     linhas: etapa.campos
       .filter((campo) => campoVisivel(campo, dados))
-      .map((campo): [string, string] => [
-        campo.rotulo,
-        naoSei.has(campo.id) ? "Não tem essa informação" : valorEmTexto(campo, dados[campo.id], dados._outro?.[campo.id]),
-      ]),
+      .map((campo): Linha => {
+        if (naoSei.has(campo.id)) return [campo.rotulo, "Não tem essa informação"];
+        if (campo.tipo !== "arquivo") return [campo.rotulo, valorEmTexto(campo, dados[campo.id], dados._outro?.[campo.id])];
+        // Arquivo abre pela rota do painel, pela chave e pela posição; o caminho nunca sai daqui.
+        const nomes = Array.isArray(dados[campo.id]) ? (dados[campo.id] as string[]) : [];
+        const links = nomes.map((nome, i) => ({ nome, url: `/api/formularios/r/${c.id}/arquivo?chave=${encodeURIComponent(campo.id)}&i=${i}` }));
+        return [campo.rotulo, nomes.length ? "" : "Não mandou", links];
+      }),
   }));
   return {
     id: c.id,

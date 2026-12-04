@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { abrirConvite, limitar, naoEncontrado, SEM_CACHE, visao } from "@/lib/acesso";
-import { bloqueios, calcularPendencias, limparDados } from "@/lib/regras";
+import { bloqueios, calcularPendencias, comArquivos, limparDados } from "@/lib/regras";
+import { lerArquivos } from "@/lib/pasta/arquivos";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   const resposta = aberto.convite.resposta;
   if (!resposta) return NextResponse.json({ error: "Responda o formulário antes de enviar." }, { status: 422 });
 
-  const dados = limparDados(aberto.definicao, resposta.dados);
+  const dados = comArquivos(aberto.definicao, limparDados(aberto.definicao, resposta.dados), lerArquivos(resposta.arquivos));
   const pendencias = calcularPendencias(aberto.definicao, dados);
   const travas = bloqueios(pendencias);
   if (travas.length) {

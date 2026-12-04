@@ -65,14 +65,17 @@
           "obrigatorio": true
         },
         {
-          "id": "funciona",
+          "id": "situacao",
           "tipo": "escolha",
-          "rotulo": "O local já está funcionando?",
+          "rotulo": "Qual é a sua situação hoje?",
+          "dica": "Recebeu intimação? Escolha essa opção, mesmo que o local já funcione.",
+          "obrigatorio": true,
           "opcoes": [
-            "Sim",
-            "Não"
-          ],
-          "obrigatorio": true
+            "Ainda vou abrir",
+            "Já funciono",
+            "Já funciono e vou abrir uma filial",
+            "Recebi intimação da Vigilância Sanitária"
+          ]
         },
         {
           "id": "municipio",
@@ -95,7 +98,10 @@
           "tipo": "cnpj",
           "rotulo": "CNPJ",
           "dica": "Digite o CNPJ e puxaremos a razão social e o nome fantasia da Receita Federal. Confira antes de seguir.",
-          "receita": { "razao": "razao", "fantasia": "fantasia" },
+          "receita": {
+            "razao": "razao",
+            "fantasia": "fantasia"
+          },
           "obrigatorio": true,
           "naoSei": true
         },
@@ -147,13 +153,55 @@
       ]
     },
     {
+      "id": "intimacao",
+      "nome": "Intimação",
+      "titulo": "A intimação que você recebeu",
+      "descricao": "Mande a intimação inteira, com todas as páginas. Com ela, a consultora vê o que a Vigilância pediu e o prazo.",
+      "mostrarSe": {
+        "campo": "situacao",
+        "igual": [
+          "Recebi intimação da Vigilância Sanitária"
+        ]
+      },
+      "campos": [
+        {
+          "id": "intimacaoArquivo",
+          "tipo": "arquivo",
+          "rotulo": "Foto ou PDF da intimação",
+          "dica": "Pode mandar várias fotos, uma por página.",
+          "obrigatorio": true
+        },
+        {
+          "id": "intimacaoData",
+          "tipo": "data",
+          "rotulo": "Data em que recebeu a intimação",
+          "obrigatorio": true
+        },
+        {
+          "id": "intimacaoPrazo",
+          "tipo": "data",
+          "rotulo": "Prazo para cumprir",
+          "dica": "Está escrito na intimação. Não achou? Marque que não tem.",
+          "obrigatorio": true,
+          "naoSei": true
+        },
+        {
+          "id": "intimacaoNota",
+          "tipo": "textoLongo",
+          "rotulo": "Quer explicar algo sobre a intimação?"
+        }
+      ]
+    },
+    {
       "id": "hoje",
       "nome": "Como funciona",
       "titulo": "Como o seu negócio funciona hoje",
       "mostrarSe": {
-        "campo": "funciona",
+        "campo": "situacao",
         "igual": [
-          "Sim"
+          "Já funciono",
+          "Já funciono e vou abrir uma filial",
+          "Recebi intimação da Vigilância Sanitária"
         ]
       },
       "campos": [
@@ -336,17 +384,26 @@
           "rotulo": "Descreva o local",
           "dica": "Conte quantos setores tem e como é a estrutura.",
           "obrigatorio": true
+        },
+        {
+          "id": "plantaAtual",
+          "tipo": "arquivo",
+          "rotulo": "Planta baixa do local",
+          "dica": "Mande em PDF ou foto. Não tem? Marque que não tem.",
+          "obrigatorio": true,
+          "naoSei": true
         }
       ]
     },
     {
       "id": "projeto",
       "nome": "Seu projeto",
-      "titulo": "Como o seu negócio vai funcionar",
+      "titulo": "Como o novo local vai funcionar",
       "mostrarSe": {
-        "campo": "funciona",
+        "campo": "situacao",
         "igual": [
-          "Não"
+          "Ainda vou abrir",
+          "Já funciono e vou abrir uma filial"
         ]
       },
       "campos": [
@@ -410,10 +467,19 @@
           "id": "localFuturo",
           "tipo": "textoLongo",
           "rotulo": "Descreva o futuro local",
-          "dica": "Conte os setores, os móveis, a estrutura e os aparelhos que pretende ter. Se tiver a planta do local, mande para a consultora no WhatsApp.",
+          "dica": "Conte os setores, os móveis, a estrutura e os aparelhos que pretende ter.",
           "obrigatorio": true
+        },
+        {
+          "id": "plantaFutura",
+          "tipo": "arquivo",
+          "rotulo": "Planta ou projeto do novo local",
+          "dica": "Mande em PDF ou foto. Ainda não tem? Marque que não tem.",
+          "obrigatorio": true,
+          "naoSei": true
         }
-      ]
+      ],
+      "descricao": "Vai abrir uma filial? Responda sobre a filial."
     },
     {
       "id": "objetivos",

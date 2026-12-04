@@ -26,6 +26,7 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [receita, setReceita] = useState<Record<string, { texto: string; tom: "w" | "i" }>>({});
   const consultado = useRef<Record<string, string>>({});
+  const [subindo, setSubindo] = useState<Record<string, string>>({});
 
   const visiveis = etapasVisiveis(def, dados);
   const envioIndice = def.etapas.length; // a etapa "Confira e envie" vem depois de todas
@@ -116,6 +117,74 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
       agendar(n, etapa);
       return n;
     });
+  }
+
+  /** Lista de nomes do campo de arquivo, na mesma ordem que o servidor guarda. */
+  const nomesDe = (d: Dados, id: string) => (Array.isArray(d[id]) ? (d[id] as string[]) : []);
+
+  async function subirUm(chave: string, arquivo: File) {
+    const tipo = tipoDe(arquivo);
+    if (arquivo.size > LIMITE_ANEXO) throw new Error("passa de 50 MB");
+    if (arquivo.size <= LIMITE_NA_ROTA) {
+      const corpo = new FormData();
+      corpo.append("chave", chave);
+      corpo.append("arquivo", new File([arquivo], arquivo.name, { type: tipo }));
+      const res = await fetch(`${api}/arquivo`, { method: "POST", body: corpo });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "não chegou");
+      return;
+    }
+    const res = await fetch(`${api}/arquivo`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chave, nome: arquivo.name, tipo, tamanho: arquivo.size }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || "não chegou");
+    if (d.mode !== "direct") throw new Error("grande demais; mande um de até 4 MB");
+    const { createClient } = await import("@supabase/supabase-js");
+    const supabase = createClient(d.supabaseUrl, d.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { error } = await supabase.storage.from(d.bucket).uploadToSignedUrl(d.path, d.token, arquivo, { contentType: tipo || undefined });
+    if (error) {
+      // O registro já foi anotado na assinatura: tira, para não contar arquivo que não chegou.
+      await fetch(`${api}/arquivo`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chave, indice: d.indice, nome: arquivo.name.slice(-120) }),
+      }).catch(() => null);
+      throw new Error("não terminou de subir; tente de novo");
+    }
+  }
+
+  async function subirArquivos(c: Campo, lista: FileList | null) {
+    const arquivos = Array.from(lista || []);
+    if (!arquivos.length) return;
+    const falhas: string[] = [];
+    for (let i = 0; i < arquivos.length; i++) {
+      setSubindo((s) => ({ ...s, [c.id]: arquivos.length > 1 ? `Enviando ${i + 1} de ${arquivos.length}…` : "Enviando…" }));
+      try {
+        await subirUm(c.id, arquivos[i]);
+        setDados((d) => ({ ...d, [c.id]: [...nomesDe(d, c.id), arquivos[i].name.slice(-120)] }));
+        setEstado((e) => ({ ...e, estado: "parcial" }));
+      } catch (e) {
+        falhas.push(`${arquivos[i].name}: ${e instanceof Error ? e.message : "falhou"}`);
+      }
+    }
+    setSubindo((s) => ({ ...s, [c.id]: falhas.length ? `Não foi: ${falhas.join("; ")}.` : "" }));
+  }
+
+  async function apagarArquivo(c: Campo, indice: number, nome: string) {
+    setSubindo((s) => ({ ...s, [c.id]: "Apagando…" }));
+    const res = await fetch(`${api}/arquivo`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chave: c.id, indice, nome }),
+    }).catch(() => null);
+    if (!res || (!res.ok && res.status !== 404)) {
+      return setSubindo((s) => ({ ...s, [c.id]: "Não foi: não conseguimos apagar. Tente de novo." }));
+    }
+    setDados((d) => ({ ...d, [c.id]: nomesDe(d, c.id).filter((_, i) => i !== indice) }));
+    setEstado((e) => ({ ...e, estado: "parcial" }));
+    setSubindo((s) => ({ ...s, [c.id]: "" }));
   }
 
   function marcarNaoSei(id: string, marcado: boolean) {
@@ -256,6 +325,9 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
                   naoSei={(dados._naoSei ?? []).includes(c.id)}
                   outro={dados._outro?.[c.id] ?? ""}
                   aviso={receita[c.id]}
+                  subindo={subindo[c.id]}
+                  onArquivos={(lista) => void subirArquivos(c, lista)}
+                  onApagar={(i, nome) => void apagarArquivo(c, i, nome)}
                   onChange={(v) => {
                     mudar(c.id, v);
                     if (typeof v === "string") void buscarReceita(c, v);
@@ -352,6 +424,23 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
   );
 }
 
+/** Pela rota, a Vercel recusa corpo acima de ~4,5 MB; maior sobe direto para o Storage. */
+const LIMITE_NA_ROTA = 4 * 1024 * 1024;
+const LIMITE_ANEXO = 50 * 1024 * 1024;
+const EXTENSOES: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+/** Alguns celulares mandam foto HEIC sem tipo: vale a extensão. */
+const tipoDe = (a: File) => a.type || EXTENSOES[a.name.split(".").pop()?.toLowerCase() ?? ""] || "";
+
 /** Dados da Receita Federal pela BrasilAPI, que às vezes falha na primeira chamada: tenta duas vezes. */
 async function consultarReceita(cnpj: string): Promise<Record<DadoDaReceita, string>> {
   const uma = async () => {
@@ -399,6 +488,9 @@ function CampoTela({
   naoSei,
   outro,
   aviso,
+  subindo,
+  onArquivos,
+  onApagar,
   onChange,
   onNaoSei,
   onOutro,
@@ -408,6 +500,9 @@ function CampoTela({
   naoSei: boolean;
   outro: string;
   aviso?: { texto: string; tom: "w" | "i" };
+  subindo?: string;
+  onArquivos: (lista: FileList | null) => void;
+  onApagar: (indice: number, nome: string) => void;
   onChange: (v: Valor) => void;
   onNaoSei: (m: boolean) => void;
   onOutro: (t: string) => void;
@@ -486,6 +581,28 @@ function CampoTela({
             <span>Nada provável</span>
             <span>Muito provável</span>
           </div>
+        )}
+      </>
+    );
+  } else if (c.tipo === "arquivo") {
+    const nomes = Array.isArray(valor) ? (valor as string[]) : [];
+    corpo = (
+      <>
+        <label className="file">
+          <input type="file" accept="application/pdf,image/*,.doc,.docx" multiple aria-labelledby={`${id}-lb`} onChange={(ev) => { onArquivos(ev.target.files); ev.target.value = ""; }} />
+          <span className="btn s">{nomes.length ? "Mandar mais arquivos" : "Escolher arquivo"}</span>
+          <span className="hint" style={{ margin: 0 }}>PDF, foto ou Word, até 50 MB cada.</span>
+        </label>
+        {subindo && <p className={`hint${subindo.startsWith("Não foi") ? " err" : ""}`} role="status">{subindo}</p>}
+        {nomes.length > 0 && (
+          <ul className="anexos">
+            {nomes.map((nome, i) => (
+              <li key={`${i}-${nome}`}>
+                <span>{nome}</span>
+                <button className="link" type="button" onClick={() => onApagar(i, nome)}>Apagar</button>
+              </li>
+            ))}
+          </ul>
         )}
       </>
     );

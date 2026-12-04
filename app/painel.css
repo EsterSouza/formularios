@@ -81,11 +81,30 @@
 .painel .baixar{display:grid;gap:8px;margin-top:12px}
 .painel .baixar .botoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-/* Página inicial: um cartão por formulário */
-.painel .cartoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.painel .cartao{display:grid;gap:14px;align-content:start}
-.painel .cartao h2 a{text-decoration:none;color:var(--tinta)}
-.painel .cartao h2 a:hover{color:var(--azul)}
-.painel .cartao .numeros{display:flex;gap:20px;color:var(--mudo)}
-.painel .cartao .numeros b{font:600 22px var(--font-sora),Sora,Arial,sans-serif;color:var(--tinta);margin-right:4px}
-.painel .cartao .botao{justify-self:start;text-decoration:none}
+/* Página inicial: uma faixa horizontal por formulário (04/12, pedido da Ester) */
+.painel .inicio-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.painel .inicio-topo .soma{display:flex;gap:28px;color:var(--mudo);font-size:15px}
+.painel .inicio-topo .soma b{display:block;font:600 26px/1.1 var(--font-sora),Sora,Arial,sans-serif;color:var(--tinta)}
+.painel .faixas{display:grid;gap:16px}
+.painel .faixa{--acento:var(--azul);display:grid;grid-template-columns:minmax(0,1.15fr) 220px minmax(0,1.35fr);background:var(--cartao);border:1px solid var(--linha);border-left:5px solid var(--acento);border-radius:14px;overflow:hidden}
+.painel .faixa:nth-child(2n){--acento:#E2408C}
+.painel .faixa>*{padding:24px 28px}
+.painel .faixa>*+*{border-left:1px solid var(--linha)}
+.painel .faixa .info{display:grid;gap:8px;align-content:start}
+.painel .faixa .para{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--acento)}
+.painel .faixa h2{font-size:21px}
+.painel .faixa h2 a{text-decoration:none;color:var(--tinta)}
+.painel .faixa h2 a:hover{color:var(--azul)}
+.painel .faixa .info .botao{justify-self:start;text-decoration:none;margin-top:8px}
+.painel .faixa .numeros{display:grid;align-content:center;gap:18px;background:var(--fundo);margin:0}
+.painel .faixa .numeros dt{font-size:14px;color:var(--mudo)}
+.painel .faixa .numeros dd{margin:0;font:600 30px/1.1 var(--font-sora),Sora,Arial,sans-serif;color:var(--tinta)}
+.painel .faixa .numeros .aberto dd{color:var(--acento)}
+.painel .faixa .links{display:grid;gap:14px;align-content:center}
+.painel .faixa .links h3{margin:0;font-size:14px;font-weight:600;color:var(--mudo)}
+.painel .faixa .link-fixo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px}
+.painel .faixa .link-fixo span{grid-column:1/-1;font-size:14px;color:var(--mudo)}
+.painel .faixa .link-fixo code{display:block;padding:10px 12px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
+@media (max-width:980px){.painel .faixa{grid-template-columns:1fr}.painel .faixa>*+*{border-left:0;border-top:1px solid var(--linha)}.painel .faixa .numeros{grid-auto-flow:column;justify-content:start;gap:40px}}
+/* Ficha da triagem: arquivos que a cliente mandou */
+.painel ul.anexos{list-style:none;margin:0;padding:0;display:grid;gap:4px}

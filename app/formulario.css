@@ -51,7 +51,7 @@
 .fp .lb{display:block;font-weight:700;font-size:var(--rotulo);margin-bottom:6px}
 .fp .req{color:var(--azul);font-weight:700}
 .fp .hint{display:block;color:var(--mut);font-size:var(--dica);margin:0 0 10px}
-.fp input[type=text],.fp input[type=email],.fp input[type=number],.fp select,.fp textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:var(--campo)}
+.fp input[type=text],.fp input[type=email],.fp input[type=tel],.fp input[type=date],.fp input[type=number],.fp select,.fp textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:var(--campo)}
 .fp textarea{min-height:110px;resize:vertical;line-height:1.5}
 .fp input::placeholder,.fp textarea::placeholder{color:light-dark(#6B7F9E,#8DA1C2)}
 .fp input:focus,.fp select:focus,.fp textarea:focus{outline:3px solid light-dark(#C9DAF8,#2D4F8A);border-color:var(--azul)}
@@ -98,6 +98,11 @@
 .fp .file:focus-within{outline:3px solid light-dark(#C9DAF8,#2D4F8A)}
 .fp .file .btn{display:inline-flex;align-items:center;min-height:var(--campo);padding:10px 18px;pointer-events:none}
 .fp .hint.err{color:var(--err)}
+/* Motor genérico: lista simples de arquivos enviados, com "Apagar" (04/12). */
+.fp .anexos{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.fp .anexos li{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:10px;padding:4px 14px;background:var(--card)}
+.fp .anexos li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fp .anexos .link{flex-shrink:0}
 /* Arquivos enviados: miniatura, nome e "Apagar" em cada um (03/12). */
 .fp .arqs{list-style:none;padding:0;margin:4px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
 .fp .arqs li{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}

@@ -133,6 +133,8 @@ export function limparDados(def: Definicao, bruto: unknown): Dados {
     for (const c of etapa.campos) {
       const v = entrada[c.id];
       if (v === undefined || v === null) continue;
+      // Arquivo nunca vem de quem responde: o servidor monta a lista pelo que chegou no Storage.
+      if (c.tipo === "arquivo") continue;
       if (c.tipo === "multipla") {
         if (Array.isArray(v)) dados[c.id] = v.filter((x): x is string => typeof x === "string" && !!c.opcoes?.includes(x));
       } else if (c.tipo === "nps" || c.tipo === "nota" || c.tipo === "numero") {
@@ -157,4 +159,18 @@ export function limparDados(def: Definicao, bruto: unknown): Dados {
     );
   }
   return dados;
+}
+
+/** Os arquivos que chegaram entram nos dados como lista de nomes, para pendência e ficha. */
+export function comArquivos(def: Definicao, dados: Dados, arquivos: Record<string, { nome: string }[]>): Dados {
+  const n: Dados = { ...dados };
+  for (const etapa of def.etapas) {
+    for (const c of etapa.campos) {
+      if (c.tipo !== "arquivo") continue;
+      const lista = Object.hasOwn(arquivos, c.id) ? arquivos[c.id] : [];
+      if (lista?.length) n[c.id] = lista.map((a) => a.nome);
+      else delete n[c.id];
+    }
+  }
+  return n;
 }

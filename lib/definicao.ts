@@ -30,6 +30,7 @@ export const TIPOS = [
   "nps",
   "nota",
   "aceite",
+  "arquivo",
 ] as const;
 
 export const DADOS_DA_RECEITA = ["razao", "fantasia", "endereco", "municipio"] as const;

@@ -16,7 +16,7 @@ type Ficha = {
   enviadoEm: string | null;
   expiraEm: string | null;
   versao: number;
-  secoes: Array<{ titulo: string; linhas: Array<[string, string]> }>;
+  secoes: Array<{ titulo: string; linhas: Array<[string, string, Array<{ nome: string; url: string }>?]> }>;
   pendencias: Array<{ texto: string; bloqueia: boolean; interno?: boolean }>;
 };
 
@@ -77,8 +77,8 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
         <section key={s.titulo} className="card">
           <h2>{s.titulo}</h2>
           <dl className="largo">
-            {s.linhas.map(([rotulo, valor], i) => (
-              <Item key={`${rotulo}-${i}`} rotulo={rotulo} valor={valor} />
+            {s.linhas.map(([rotulo, valor, arquivos], i) => (
+              <Item key={`${rotulo}-${i}`} rotulo={rotulo} valor={valor} arquivos={arquivos} />
             ))}
           </dl>
         </section>
@@ -87,11 +87,23 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
   );
 }
 
-function Item({ rotulo, valor }: { rotulo: string; valor: string }) {
+function Item({ rotulo, valor, arquivos }: { rotulo: string; valor: string; arquivos?: Array<{ nome: string; url: string }> }) {
   return (
     <>
       <dt>{rotulo}</dt>
-      <dd>{valor}</dd>
+      <dd>
+        {arquivos?.length ? (
+          <ul className="anexos">
+            {arquivos.map((a) => (
+              <li key={a.url}>
+                <a href={a.url} target="_blank" rel="noopener noreferrer">{a.nome}</a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          valor
+        )}
+      </dd>
     </>
   );
 }

@@ -26,6 +26,8 @@ export type ItemDoCatalogo = {
   nome: string;
   /** Uma frase para o cartão da página inicial. */
   resumo: string;
+  /** Quem recebe o link, em poucas palavras. */
+  para: string;
   links: LinkFixo[];
   /** Lista das respostas no painel. */
   painel: string;
@@ -40,13 +42,15 @@ export const CATALOGO: ItemDoCatalogo[] = [
     slug: PASTA,
     nome: "Pasta Sanitária Personalizada",
     resumo: "Dados do negócio, equipe, aparelhos, serviços, estrutura, fotos e termos.",
+    para: "Quem comprou a pasta personalizada",
     links: [{ caminho: "/pasta", rotulo: "Link fixo" }],
     painel: "/formularios/pasta",
   },
   {
     slug: DIAGNOSTICO,
     nome: "Diagnóstico inicial",
-    resumo: "A triagem de quem comprou a vistoria ou a Consultoria 360: o negócio, os dados do contrato e os objetivos.",
+    resumo: "O negócio, a situação com a Vigilância, os dados do contrato, a planta e os objetivos.",
+    para: "Quem comprou a vistoria ou a Consultoria 360",
     links: [
       { caminho: "/triagem/vistoria", rotulo: "Vistoria", produto: "Vistoria" },
       { caminho: "/triagem/consultoria-360", rotulo: "Consultoria 360", produto: "Consultoria 360" },
