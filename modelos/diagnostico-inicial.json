@@ -1,0 +1,457 @@
+{
+  "titulo": "Diagnóstico inicial",
+  "agradecimento": "Recebido. Avise a consultora no WhatsApp que você terminou: (21) 99339-7315.",
+  "etapas": [
+    {
+      "id": "voce",
+      "nome": "Você",
+      "titulo": "Quem fala com a consultora",
+      "descricao": "Preencha na ordem. As próximas perguntas mudam conforme as suas respostas.",
+      "campos": [
+        {
+          "id": "nome",
+          "tipo": "texto",
+          "rotulo": "Nome do responsável",
+          "dica": "Quem vai falar com a consultora.",
+          "obrigatorio": true
+        },
+        {
+          "id": "email",
+          "tipo": "email",
+          "rotulo": "E-mail",
+          "dica": "Nele chegam todos os avisos da consultora.",
+          "obrigatorio": true
+        },
+        {
+          "id": "telefone",
+          "tipo": "telefone",
+          "rotulo": "Telefone do responsável",
+          "dica": "Digite um número com WhatsApp.",
+          "exemplo": "(21) 99999-9999",
+          "obrigatorio": true
+        },
+        {
+          "id": "cargo",
+          "tipo": "escolha",
+          "rotulo": "Seu cargo principal",
+          "opcoes": [
+            "Proprietário(a) ou sócio(a)",
+            "Gestor(a) da unidade",
+            "Responsável técnico",
+            "Administrador(a) ou contador(a)",
+            "Outro"
+          ],
+          "outro": true,
+          "obrigatorio": true
+        }
+      ]
+    },
+    {
+      "id": "negocio",
+      "nome": "Negócio",
+      "titulo": "Seu negócio",
+      "campos": [
+        {
+          "id": "atividade",
+          "tipo": "escolha",
+          "rotulo": "Qual é a sua atividade principal?",
+          "dica": "Se a sua atividade não está na lista, fale com a consultora antes de seguir.",
+          "opcoes": [
+            "Instituição de Longa Permanência para Idosos (ILPI)",
+            "Clínica ou centro de estética",
+            "Clínica, consultório ou serviço de saúde",
+            "Estúdio de embelezamento"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "funciona",
+          "tipo": "escolha",
+          "rotulo": "O local já está funcionando?",
+          "opcoes": [
+            "Sim",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "municipio",
+          "tipo": "texto",
+          "rotulo": "Município e estado",
+          "dica": "Usamos para achar as normas da sua cidade e do seu estado.",
+          "exemplo": "Niterói, RJ",
+          "obrigatorio": true
+        }
+      ]
+    },
+    {
+      "id": "empresa",
+      "nome": "Empresa",
+      "titulo": "Dados da empresa",
+      "descricao": "Usamos estes dados no contrato. Se a empresa ainda não existe, marque que não tem a informação.",
+      "campos": [
+        {
+          "id": "cnpj",
+          "tipo": "cnpj",
+          "rotulo": "CNPJ",
+          "obrigatorio": true,
+          "naoSei": true
+        },
+        {
+          "id": "razao",
+          "tipo": "texto",
+          "rotulo": "Razão social",
+          "obrigatorio": true,
+          "naoSei": true
+        },
+        {
+          "id": "fantasia",
+          "tipo": "texto",
+          "rotulo": "Nome fantasia"
+        },
+        {
+          "id": "inscricao",
+          "tipo": "texto",
+          "rotulo": "Inscrição municipal"
+        },
+        {
+          "id": "repNome",
+          "tipo": "texto",
+          "rotulo": "Nome completo do representante legal"
+        },
+        {
+          "id": "repRg",
+          "tipo": "texto",
+          "rotulo": "RG e órgão expedidor do representante legal",
+          "exemplo": "00.000.000-0 DETRAN RJ"
+        },
+        {
+          "id": "repCpf",
+          "tipo": "cpf",
+          "rotulo": "CPF do representante legal"
+        },
+        {
+          "id": "repEstadoCivil",
+          "tipo": "escolha",
+          "rotulo": "Estado civil do representante legal",
+          "opcoes": [
+            "Solteiro(a)",
+            "Casado(a)",
+            "União estável",
+            "Divorciado(a)",
+            "Viúvo(a)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hoje",
+      "nome": "Como funciona",
+      "titulo": "Como o seu negócio funciona hoje",
+      "mostrarSe": {
+        "campo": "funciona",
+        "igual": [
+          "Sim"
+        ]
+      },
+      "campos": [
+        {
+          "id": "ilpiCapacidade",
+          "tipo": "numero",
+          "rotulo": "Capacidade máxima da ILPI",
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Instituição de Longa Permanência para Idosos (ILPI)"
+            ]
+          }
+        },
+        {
+          "id": "ilpiResidentes",
+          "tipo": "numero",
+          "rotulo": "Quantos residentes a ILPI tem hoje?",
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Instituição de Longa Permanência para Idosos (ILPI)"
+            ]
+          }
+        },
+        {
+          "id": "ilpiGraus",
+          "tipo": "multipla",
+          "rotulo": "Atende idosos com quais graus de dependência?",
+          "dica": "Marque todos que valem.",
+          "opcoes": [
+            "Grau I",
+            "Grau II",
+            "Grau III"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Instituição de Longa Permanência para Idosos (ILPI)"
+            ]
+          }
+        },
+        {
+          "id": "servicos",
+          "tipo": "textoLongo",
+          "rotulo": "Quais serviços e procedimentos são feitos no local?",
+          "dica": "Liste pelo nome ou pela técnica.",
+          "obrigatorio": true
+        },
+        {
+          "id": "profissionais",
+          "tipo": "textoLongo",
+          "rotulo": "Qual a formação dos profissionais que trabalham no local?",
+          "dica": "Separe cada formação por vírgula.",
+          "exemplo": "Biomedicina, enfermagem, fisioterapia",
+          "obrigatorio": true
+        },
+        {
+          "id": "especialidades",
+          "tipo": "textoLongo",
+          "rotulo": "Qual a especialidade dos atendimentos?",
+          "dica": "Separe cada especialidade por vírgula.",
+          "exemplo": "Medicina, fisioterapia, nutrição, enfermagem",
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Clínica, consultório ou serviço de saúde"
+            ]
+          }
+        },
+        {
+          "id": "invasivos",
+          "tipo": "escolha",
+          "rotulo": "Há procedimentos invasivos, cirúrgicos ou não cirúrgicos?",
+          "opcoes": [
+            "Sim",
+            "Não"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Clínica ou centro de estética",
+              "Clínica, consultório ou serviço de saúde",
+              "Estúdio de embelezamento"
+            ]
+          }
+        },
+        {
+          "id": "esterilizacao",
+          "tipo": "escolha",
+          "rotulo": "Tem esterilização no local?",
+          "opcoes": [
+            "Sim",
+            "Sim, mas terceirizo esse serviço",
+            "Não, porque não preciso",
+            "Não"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Clínica ou centro de estética",
+              "Clínica, consultório ou serviço de saúde",
+              "Estúdio de embelezamento"
+            ]
+          }
+        },
+        {
+          "id": "alvara",
+          "tipo": "escolha",
+          "rotulo": "Tem alvará sanitário vigente?",
+          "opcoes": [
+            "Sim",
+            "Não",
+            "Em processo de obtenção"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "rt",
+          "tipo": "escolha",
+          "rotulo": "Tem responsável técnico habilitado?",
+          "opcoes": [
+            "Sim",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "documentos",
+          "tipo": "escolha",
+          "rotulo": "Tem os documentos para funcionar (POPs, manuais, planos, escalas, planilhas)?",
+          "opcoes": [
+            "Sim",
+            "Não",
+            "Em elaboração"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "fiscalizacao",
+          "tipo": "escolha",
+          "rotulo": "Já recebeu alguma fiscalização?",
+          "opcoes": [
+            "Sim",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "fiscalizacaoData",
+          "tipo": "data",
+          "rotulo": "Data da última fiscalização",
+          "naoSei": true,
+          "mostrarSe": {
+            "campo": "fiscalizacao",
+            "igual": [
+              "Sim"
+            ]
+          }
+        },
+        {
+          "id": "fiscalizacaoNc",
+          "tipo": "textoLongo",
+          "rotulo": "Quais foram as principais não conformidades apontadas na última fiscalização?",
+          "mostrarSe": {
+            "campo": "fiscalizacao",
+            "igual": [
+              "Sim"
+            ]
+          }
+        },
+        {
+          "id": "local",
+          "tipo": "textoLongo",
+          "rotulo": "Descreva o local",
+          "dica": "Conte quantos setores tem e como é a estrutura.",
+          "obrigatorio": true
+        }
+      ]
+    },
+    {
+      "id": "projeto",
+      "nome": "Seu projeto",
+      "titulo": "Como o seu negócio vai funcionar",
+      "mostrarSe": {
+        "campo": "funciona",
+        "igual": [
+          "Não"
+        ]
+      },
+      "campos": [
+        {
+          "id": "constituicao",
+          "tipo": "escolha",
+          "rotulo": "Como você vai trabalhar?",
+          "opcoes": [
+            "Como autônoma, pessoa física",
+            "Com empresa, CNPJ"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "fase",
+          "tipo": "escolha",
+          "rotulo": "Em que fase você está?",
+          "opcoes": [
+            "Ainda estou planejando o primeiro passo",
+            "Estou avaliando os locais",
+            "Estou reformando o local escolhido",
+            "Estou resolvendo a papelada com o contador",
+            "Estou para inaugurar"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "complementares",
+          "tipo": "multipla",
+          "rotulo": "Quais destes serviços você já contratou?",
+          "opcoes": [
+            "Contabilidade",
+            "Arquitetura ou engenharia",
+            "Assessoria jurídica",
+            "Outros consultores",
+            "Nenhum"
+          ]
+        },
+        {
+          "id": "servicosFuturos",
+          "tipo": "textoLongo",
+          "rotulo": "Quais serviços você vai oferecer no local?",
+          "dica": "Liste todos pelo nome ou pela técnica.",
+          "obrigatorio": true
+        },
+        {
+          "id": "categorias",
+          "tipo": "textoLongo",
+          "rotulo": "Quais categorias profissionais vão trabalhar no local?",
+          "dica": "Liste todas da área da saúde e da beleza.",
+          "obrigatorio": true
+        },
+        {
+          "id": "invasivosFuturos",
+          "tipo": "textoLongo",
+          "rotulo": "Vai ter procedimentos invasivos, cirúrgicos ou não cirúrgicos? Quais?",
+          "dica": "Se não vai ter, escreva \"Não se aplica\".",
+          "obrigatorio": true
+        },
+        {
+          "id": "localFuturo",
+          "tipo": "textoLongo",
+          "rotulo": "Descreva o futuro local",
+          "dica": "Conte os setores, os móveis, a estrutura e os aparelhos que pretende ter. Se tiver a planta do local, mande para a consultora no WhatsApp.",
+          "obrigatorio": true
+        }
+      ]
+    },
+    {
+      "id": "objetivos",
+      "nome": "Objetivos",
+      "titulo": "O que você espera do nosso trabalho",
+      "campos": [
+        {
+          "id": "objetivos",
+          "tipo": "multipla",
+          "rotulo": "Quais são os seus principais objetivos com o nosso trabalho?",
+          "dica": "Marque todos que valem.",
+          "opcoes": [
+            "Resolver problemas de estrutura, rotina de trabalho ou documentos",
+            "Abrir empresa nova ou filial",
+            "Cumprir termos ou intimações de fiscalizações anteriores",
+            "Resolver problemas no alvará ou na licença",
+            "Tirar dúvidas sobre as normas sanitárias",
+            "Melhorar o serviço",
+            "Outro"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "objetivoOutro",
+          "tipo": "texto",
+          "rotulo": "Qual é o outro objetivo?",
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "objetivos",
+            "igual": [
+              "Outro"
+            ]
+          }
+        },
+        {
+          "id": "adicionais",
+          "tipo": "textoLongo",
+          "rotulo": "Quer contar mais alguma coisa à consultora?"
+        }
+      ]
+    }
+  ]
+}

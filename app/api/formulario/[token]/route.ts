@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { marcarAcesso } from "@/lib/acesso";
 import { limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE, type RespostaPasta } from "@/lib/pasta/acesso";
 import { emProducao, formularioEnviado, formularioTravado, jaEnviado, lerResposta, TAMANHO_MAXIMO_RESPOSTA, visaoPublica } from "@/lib/pasta/visao";
 
@@ -23,20 +24,6 @@ export async function GET(req: NextRequest, { params }: Params) {
   }
 }
 
-/** Grava a primeira abertura e o último acesso, no máximo uma vez a cada 5 minutos por link. */
-async function marcarAcesso(conviteId: string) {
-  const agora = new Date();
-  try {
-    await prisma.convite.updateMany({ where: { id: conviteId, abertoEm: null }, data: { abertoEm: agora } });
-    await prisma.convite.updateMany({
-      where: { id: conviteId, OR: [{ ultimoAcessoEm: null }, { ultimoAcessoEm: { lt: new Date(agora.getTime() - 5 * 60_000) } }] },
-      data: { ultimoAcessoEm: agora },
-    });
-  } catch (erro) {
-    // O rastreio nunca impede a cliente de abrir o formulário.
-    logFormulario("acesso", 500, erro);
-  }
-}
 
 /**
  * Salva o rascunho: substitui a resposta inteira. Depois de enviado, só grava de novo quem

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { definicaoSchema, type Dados, type Definicao } from "./definicao";
 import { calcularPendencias, limparDados, paraQuemResponde } from "./regras";
 import { prisma } from "./prisma";
-import { hashToken, tokenComFormato } from "./token";
+import { FORMATO_CODIGO, hashToken, tokenComFormato } from "./token";
 
 export const SEM_CACHE = { "Cache-Control": "no-store" };
 
@@ -22,9 +22,11 @@ export const naoEncontrado = () => NextResponse.json({ error: "Este link não ab
 
 /** Convite válido pelo token, com o formulário, a marca e a versão que vale para ele. */
 export async function abrirConvite(token: string) {
-  if (!tokenComFormato(token)) return null;
+  // Código curto (link fixo das triagens, 04/12/2026) ou token longo dos convites antigos.
+  const normal = FORMATO_CODIGO.test(token.toLowerCase()) ? token.toLowerCase() : tokenComFormato(token) ? token : null;
+  if (!normal) return null;
   const convite = await prisma.convite.findUnique({
-    where: { tokenHash: hashToken(token) },
+    where: { tokenHash: hashToken(normal) },
     include: { formulario: { include: { consultora: true, versoes: { orderBy: { numero: "desc" }, take: 1 } } }, resposta: true },
   });
   if (!convite || convite.revogadoEm || (convite.expiraEm && convite.expiraEm < new Date())) return null;
@@ -59,3 +61,18 @@ export function visao(a: Aberto) {
   };
 }
 export type Visao = ReturnType<typeof visao>;
+
+/** Grava a primeira abertura e o último acesso, no máximo uma vez a cada 5 minutos por link. */
+export async function marcarAcesso(conviteId: string) {
+  const agora = new Date();
+  try {
+    await prisma.convite.updateMany({ where: { id: conviteId, abertoEm: null }, data: { abertoEm: agora } });
+    await prisma.convite.updateMany({
+      where: { id: conviteId, OR: [{ ultimoAcessoEm: null }, { ultimoAcessoEm: { lt: new Date(agora.getTime() - 5 * 60_000) } }] },
+      data: { ultimoAcessoEm: agora },
+    });
+  } catch (erro) {
+    // O rastreio nunca impede a cliente de abrir o formulário.
+    console.error(JSON.stringify({ rota: "acesso", status: 500, erro: erro instanceof Error ? erro.name : typeof erro }));
+  }
+}

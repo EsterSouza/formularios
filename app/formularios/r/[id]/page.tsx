@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Aviso, dataHora, Selo } from "@/components/painel/ui";
+
+type Ficha = {
+  formulario: { nome: string; painel: string };
+  nome: string | null;
+  email: string | null;
+  produto: string | null;
+  situacao: string;
+  criadoEm: string;
+  abertoEm: string | null;
+  ultimoAcessoEm: string | null;
+  enviadoEm: string | null;
+  expiraEm: string | null;
+  versao: number;
+  secoes: Array<{ titulo: string; linhas: Array<[string, string]> }>;
+  pendencias: Array<{ texto: string; bloqueia: boolean; interno?: boolean }>;
+};
+
+/** Ficha de uma triagem: as respostas por etapa. */
+export default function FichaDaTriagem({ params }: { params: { id: string } }) {
+  const [f, setF] = useState<Ficha | null>(null);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    fetch(`/api/formularios/r/${params.id}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then(setF)
+      .catch(() => setErro("Não deu para carregar este formulário."));
+  }, [params.id]);
+
+  if (erro) return <Aviso tom="erro">{erro}</Aviso>;
+  if (!f) return <p className="mudo">Carregando…</p>;
+
+  return (
+    <>
+      <Link href={f.formulario.painel}>Voltar para a lista</Link>
+      <div>
+        <div className="cabeca">
+          <h1>{f.nome || "Sem nome"}</h1>
+          <Selo situacao={f.situacao} />
+        </div>
+        <p className="descricao">
+          {[f.formulario.nome, f.produto, f.email].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      <div className="grade3">
+        <section className="card">
+          <h2>Andamento</h2>
+          <dl>
+            <Item rotulo="Começou" valor={dataHora(f.criadoEm)} />
+            <Item rotulo="Último acesso" valor={dataHora(f.ultimoAcessoEm) || "Ainda não"} />
+            <Item rotulo="Enviado" valor={dataHora(f.enviadoEm) || "Ainda não"} />
+            <Item rotulo="Link vale até" valor={dataHora(f.expiraEm)} />
+          </dl>
+        </section>
+        <section className="card" style={{ gridColumn: "span 2" }}>
+          <h2>O que ficou sem resposta</h2>
+          {f.pendencias.length ? (
+            <ul className="pendencias">
+              {f.pendencias.map((p, i) => (
+                <li key={i}>
+                  <i className={p.bloqueia ? "erro" : "atencao"} />
+                  <span>{p.texto}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mudo">Nada. Está tudo respondido.</p>
+          )}
+        </section>
+      </div>
+      {f.secoes.map((s) => (
+        <section key={s.titulo} className="card">
+          <h2>{s.titulo}</h2>
+          <dl className="largo">
+            {s.linhas.map(([rotulo, valor], i) => (
+              <Item key={`${rotulo}-${i}`} rotulo={rotulo} valor={valor} />
+            ))}
+          </dl>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Item({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <>
+      <dt>{rotulo}</dt>
+      <dd>{valor}</dd>
+    </>
+  );
+}

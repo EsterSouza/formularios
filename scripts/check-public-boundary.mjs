@@ -49,6 +49,9 @@ const PUBLICO = [
   "/api/formulario",
   // Link fixo: só POST, com limite (conferido em 3).
   "/api/pasta",
+  // Link fixo das triagens: tela e um POST com limite por IP e teto do dia.
+  "/triagem",
+  "/api/triagem",
   // Só fora de produção; a rota responde 404 em produção (conferido em 2).
   "/api/dev",
 ];
@@ -129,6 +132,26 @@ const PUBLICO = [
   else ok(`pasta pública: ${rotas.length} rotas com token e limite, sem listar nem apagar`);
 }
 
+// 3b. Link fixo das triagens: uma rota só, só POST, com limite por IP.
+{
+  const problemas = [];
+  const esperada = path.join("app", "api", "triagem", "[link]", "route.ts");
+  const rotas = walk(path.join("app", "api", "triagem"), (n) => n === "route.ts");
+  rotas.filter((f) => f !== esperada).forEach((f) => problemas.push(`rota pública não declarada: ${f}`));
+  if (!rotas.includes(esperada)) problemas.push(`${esperada} não existe`);
+  else {
+    const src = ler(esperada);
+    const metodos = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+    if (metodos.join() !== "POST") problemas.push(`${esperada}: só POST é previsto (tem ${metodos.join(", ")})`);
+    if (!/limitar\(req, "triagem"/.test(src)) problemas.push(`${esperada}: sem limite de pedidos`);
+    for (const m of src.matchAll(/prisma\.(\w+)\.(\w+)/g)) {
+      if (/^(findMany|groupBy|aggregate|deleteMany|delete|update|updateMany)$/.test(m[2])) problemas.push(`${esperada}: ${m[0]} (lista, muda ou apaga)`);
+    }
+  }
+  if (problemas.length) falha("link fixo da triagem fora da regra", problemas.join("; "));
+  else ok("link fixo da triagem: só cria, com limite");
+}
+
 // 4. Vocabulário do que a cliente lê: sem IA, template, prompt, modelo de linguagem, travessão.
 {
   const PROIBIDO = [
@@ -144,6 +167,10 @@ const PUBLICO = [
     ...walk("app/formulario", fonte),
     ...walk("app/pasta", fonte),
     ...walk("app/f", fonte),
+    ...walk("app/triagem", fonte),
+    ...walk("app/api/triagem", fonte),
+    ...walk("modelos", (n) => n.endsWith(".json")),
+    "components/ComecarTriagem.tsx",
     ...walk("components/pasta", fonte),
     "components/Formulario.tsx",
     "lib/pasta/pendencias.ts",

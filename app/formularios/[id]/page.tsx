@@ -63,7 +63,7 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
 
   return (
     <>
-      <Link href="/formularios">Voltar para a lista</Link>
+      <Link href="/formularios/pasta">Voltar para a lista</Link>
       <div>
         <div className="cabeca">
           <h1>{f.nome || "Sem nome"}</h1>

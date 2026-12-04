@@ -1,0 +1,120 @@
+/**
+ * O painel dos formulários do motor genérico (triagens): página inicial, lista e ficha. A pasta
+ * personalizada tem o painel dela (lib/pasta/interna.ts).
+ */
+import type { Convite, Resposta } from "@/app/generated/prisma/client";
+import { definicaoSchema, type Campo, type Valor } from "./definicao";
+import { CATALOGO, garantirTriagem } from "./catalogo";
+import { prisma } from "./prisma";
+import { PASTA } from "./pasta/acesso";
+import { calcularPendencias, campoVisivel, etapasVisiveis, limparDados } from "./regras";
+
+type ConviteComResposta = Convite & { resposta: Resposta | null };
+
+/** Situação em palavras, igual à da pasta. */
+export function situacaoDoConvite(c: ConviteComResposta, agora = Date.now()): string {
+  if (c.resposta?.estado === "enviada") return "Enviado";
+  if (c.revogadoEm || (c.expiraEm && c.expiraEm.getTime() < agora)) return "Link vencido";
+  return c.abertoEm || c.resposta ? "Preenchendo" : "Não abriu";
+}
+
+/** Último acesso: a abertura mais recente ou o último rascunho salvo, o que vier depois. */
+function ultimoAcesso(c: ConviteComResposta): Date | null {
+  const salvo = c.resposta?.atualizadaEm ?? null;
+  const aberto = c.ultimoAcessoEm;
+  if (!salvo || !aberto) return salvo ?? aberto;
+  return salvo > aberto ? salvo : aberto;
+}
+
+/** Cartões da página inicial, com os números de cada formulário. */
+export async function resumoDoCatalogo() {
+  return Promise.all(
+    CATALOGO.map(async (item) => {
+      const formulario = item.modelo ? await garantirTriagem(item) : await prisma.formulario.findUnique({ where: { slug: PASTA } });
+      if (!formulario) return { ...semModelo(item), total: 0, enviados: 0, preenchendo: 0 };
+      const [total, enviados] = await Promise.all([
+        prisma.convite.count({ where: { formularioId: formulario.id } }),
+        prisma.resposta.count({ where: { formularioId: formulario.id, estado: "enviada" } }),
+      ]);
+      return { ...semModelo(item), total, enviados, preenchendo: Math.max(0, total - enviados) };
+    })
+  );
+}
+const semModelo = ({ modelo: _m, ...resto }: (typeof CATALOGO)[number]) => (void _m, resto);
+
+/** Lista de um formulário do motor genérico: só quem é e em que pé está. */
+export async function listaDoFormulario(slug: string) {
+  const item = CATALOGO.find((i) => i.slug === slug && i.modelo);
+  if (!item) return null;
+  const formulario = await garantirTriagem(item);
+  const convites = await prisma.convite.findMany({
+    where: { formularioId: formulario.id },
+    include: { resposta: true },
+    orderBy: { criadoEm: "desc" },
+    take: 500,
+  });
+  const definicao = definicaoSchema.parse((await ultimaVersao(formulario.id))?.definicao);
+  return {
+    ...semModelo(item),
+    itens: convites.map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      email: c.email,
+      produto: c.produto,
+      situacao: situacaoDoConvite(c),
+      parouEm: c.resposta && c.resposta.estado !== "enviada" ? definicao.etapas[c.resposta.etapa]?.nome ?? null : null,
+      ultimoAcessoEm: ultimoAcesso(c),
+      enviadoEm: c.resposta?.enviadaEm ?? null,
+    })),
+  };
+}
+
+const ultimaVersao = (formularioId: string) => prisma.formularioVersao.findFirst({ where: { formularioId }, orderBy: { numero: "desc" } });
+
+/** Valor em texto para a ficha. */
+export function valorEmTexto(campo: Campo, v: Valor, outro?: string): string {
+  if (v === undefined || v === null || v === "") return "";
+  if (Array.isArray(v)) return v.map((x) => (x === "Outro" && outro ? `Outro: ${outro}` : x)).join(", ");
+  if (typeof v === "boolean") return v ? "Sim" : "Não";
+  if (campo.tipo === "escolha" && v === "Outro" && outro) return `Outro: ${outro}`;
+  return String(v);
+}
+
+/** Ficha de uma triagem: respostas por etapa, na versão em que a cliente respondeu. */
+export async function fichaDoConvite(id: string) {
+  const c = await prisma.convite.findUnique({ where: { id }, include: { resposta: true, formulario: true } });
+  if (!c || c.formulario.especial) return null;
+  const item = CATALOGO.find((i) => i.slug === c.formulario.slug);
+  const versao = c.resposta?.versaoId
+    ? await prisma.formularioVersao.findUnique({ where: { id: c.resposta.versaoId } })
+    : await ultimaVersao(c.formularioId);
+  if (!versao) return null;
+  const def = definicaoSchema.parse(versao.definicao);
+  const dados = limparDados(def, c.resposta?.dados ?? c.preenchido ?? {});
+  const naoSei = new Set(dados._naoSei ?? []);
+  const secoes = etapasVisiveis(def, dados).map(({ etapa }) => ({
+    titulo: etapa.titulo,
+    linhas: etapa.campos
+      .filter((campo) => campoVisivel(campo, dados))
+      .map((campo): [string, string] => [
+        campo.rotulo,
+        naoSei.has(campo.id) ? "Não tem essa informação" : valorEmTexto(campo, dados[campo.id], dados._outro?.[campo.id]),
+      ]),
+  }));
+  return {
+    id: c.id,
+    formulario: { slug: c.formulario.slug, nome: c.formulario.nome, painel: item?.painel ?? "/formularios" },
+    nome: c.nome,
+    email: c.email,
+    produto: c.produto,
+    situacao: situacaoDoConvite({ ...c, resposta: c.resposta }),
+    criadoEm: c.criadoEm,
+    abertoEm: c.abertoEm,
+    ultimoAcessoEm: ultimoAcesso({ ...c, resposta: c.resposta }),
+    enviadoEm: c.resposta?.enviadaEm ?? null,
+    expiraEm: c.expiraEm,
+    versao: versao.numero,
+    secoes,
+    pendencias: calcularPendencias(def, dados),
+  };
+}

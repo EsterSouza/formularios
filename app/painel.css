@@ -80,3 +80,12 @@
 
 .painel .baixar{display:grid;gap:8px;margin-top:12px}
 .painel .baixar .botoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Página inicial: um cartão por formulário */
+.painel .cartoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.painel .cartao{display:grid;gap:14px;align-content:start}
+.painel .cartao h2 a{text-decoration:none;color:var(--tinta)}
+.painel .cartao h2 a:hover{color:var(--azul)}
+.painel .cartao .numeros{display:flex;gap:20px;color:var(--mudo)}
+.painel .cartao .numeros b{font:600 22px var(--font-sora),Sora,Arial,sans-serif;color:var(--tinta);margin-right:4px}
+.painel .cartao .botao{justify-self:start;text-decoration:none}

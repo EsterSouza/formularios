@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { abrirConvite, limitar, naoEncontrado, SEM_CACHE, visao } from "@/lib/acesso";
+import { abrirConvite, limitar, marcarAcesso, naoEncontrado, SEM_CACHE, visao } from "@/lib/acesso";
 import { calcularPendencias, limparDados } from "@/lib/regras";
 import { prisma } from "@/lib/prisma";
 
@@ -13,6 +13,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   if (limite) return limite;
   const aberto = await abrirConvite(params.token);
   if (!aberto) return naoEncontrado();
+  await marcarAcesso(aberto.convite.id);
   return NextResponse.json(visao(aberto), { headers: SEM_CACHE });
 }
 
