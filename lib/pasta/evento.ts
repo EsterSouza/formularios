@@ -1,7 +1,20 @@
-import { lerArquivos } from "./arquivos";
+import { lerArquivos, type ArquivosFormulario } from "./arquivos";
 import { PASTA, type RespostaPasta } from "./acesso";
+import { gruposDeArquivos, secoesDaResposta } from "./leitura";
 import type { Pendencia } from "./pendencias";
 import { emailDaCliente, lerResposta } from "./visao";
+
+/**
+ * A resposta já legível, como o painel mostra (PV-038, 04/12/2026): o PastaVISA monta com ela o
+ * PDF que vai para o planejamento, sem precisar conhecer as perguntas deste formulário.
+ * `arquivos` dá o título de cada campo de arquivo ("logo" → "Logo").
+ */
+export function leituraDaPasta(dados: Record<string, unknown>, arquivos: ArquivosFormulario, versaoDaCompra: string | null) {
+  return {
+    secoes: secoesDaResposta(dados, versaoDaCompra),
+    arquivos: Object.fromEntries(gruposDeArquivos(arquivos, dados).map((g) => [g.chave, g.titulo])),
+  };
+}
 
 /**
  * O que o PastaVISA recebe quando a pasta é enviada (contrato de
@@ -11,12 +24,14 @@ import { emailDaCliente, lerResposta } from "./visao";
  */
 export function payloadDaPasta(r: RespostaPasta, pendencias: Pendencia[], enviadaEm: Date) {
   const arquivos = lerArquivos(r.arquivos);
+  const dados = lerResposta(r.dados);
   return {
     origemId: r.id,
     formulario: PASTA,
     enviadaEm: enviadaEm.toISOString(),
     compra: { nome: r.convite.nome, email: emailDaCliente(r), versao: r.convite.produto, vendaId: r.convite.refExterna },
-    dados: lerResposta(r.dados),
+    dados,
+    leitura: leituraDaPasta(dados, arquivos, r.convite.produto),
     arquivos: Object.fromEntries(
       Object.entries(arquivos).map(([chave, lista]) => [chave, lista.map(({ nome, tipo, tamanho, ref }) => ({ nome, tipo, tamanho, ref }))])
     ),
