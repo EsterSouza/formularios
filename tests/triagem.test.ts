@@ -93,7 +93,7 @@ describe("triagem: link fixo", () => {
     // O mesmo e-mail pode começar a triagem do outro serviço.
     expect((await novaTriagem("consultoria-360")).res.status).toBe(201);
     const servicos = await prisma.convite.findMany({ select: { produto: true }, orderBy: { produto: "asc" } });
-    expect(servicos.map((c) => c.produto)).toEqual(["Consultoria 360", "Vistoria"]);
+    expect(servicos.map((c) => c.produto)).toEqual(["Consultoria 360º", "Vistoria"]);
   });
 });
 

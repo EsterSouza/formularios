@@ -50,10 +50,10 @@ export const CATALOGO: ItemDoCatalogo[] = [
     slug: DIAGNOSTICO,
     nome: "Diagnóstico inicial",
     resumo: "O negócio, a situação com a Vigilância, os dados do contrato, a planta e os objetivos.",
-    para: "Quem comprou a vistoria ou a Consultoria 360",
+    para: "Quem comprou a vistoria ou a Consultoria 360º",
     links: [
       { caminho: "/triagem/vistoria", rotulo: "Vistoria", produto: "Vistoria" },
-      { caminho: "/triagem/consultoria-360", rotulo: "Consultoria 360", produto: "Consultoria 360" },
+      { caminho: "/triagem/consultoria-360", rotulo: "Consultoria 360º", produto: "Consultoria 360º" },
     ],
     painel: `/formularios/f/${DIAGNOSTICO}`,
     modelo: diagnosticoInicial,
