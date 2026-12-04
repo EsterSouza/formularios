@@ -32,11 +32,11 @@ export default function Formularios() {
 
   return (
     <>
-      <Link href="/formularios">Voltar para o início</Link>
-      <div>
+      <header className="cabecalho">
+        <Link href="/formularios">Voltar para o início</Link>
         <h1>Pasta Personalizada</h1>
         <p className="descricao">Crie o link de cada compra e leia o que a cliente enviou.</p>
-      </div>
+      </header>
       <NovoLink onCriado={carregar} />
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       {!itens && !erro && <p className="mudo">Carregando…</p>}

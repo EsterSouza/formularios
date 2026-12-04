@@ -37,8 +37,8 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
 
   return (
     <>
-      <Link href={f.formulario.painel}>Voltar para a lista</Link>
-      <div>
+      <header className="cabecalho rosa">
+        <Link href={f.formulario.painel}>Voltar para a lista</Link>
         <div className="cabeca">
           <h1>{f.nome || "Sem nome"}</h1>
           <Selo situacao={f.situacao} />
@@ -46,7 +46,7 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
         <p className="descricao">
           {[f.formulario.nome, f.produto, f.email].filter(Boolean).join(" · ")}
         </p>
-      </div>
+      </header>
       <div className="grade3">
         <section className="card">
           <h2>Andamento</h2>

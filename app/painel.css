@@ -1,7 +1,7 @@
 /* Painel da equipe (login e /formularios). Marca TreinaVISA: azul #244A9B e marinho #0B1F3A.
    Texto ocupa a largura do cartão: nada de largura máxima em caracteres. */
 
-.painel{--azul:#244A9B;--marinho:#0B1F3A;--fundo:#F3F7FD;--cartao:#FFFFFF;--linha:#D5E0F0;--tinta:#0B1F3A;--mudo:#4A5D7E;
+.painel{--acento:#244A9B;--acento-claro:#EAF1FC;--azul:#244A9B;--marinho:#0B1F3A;--fundo:#F3F7FD;--cartao:#FFFFFF;--linha:#D5E0F0;--tinta:#0B1F3A;--mudo:#4A5D7E;
   --ok:#1E7A46;--okbg:#E9F7EF;--erro:#B42318;--errobg:#FDEEEC;--atencao:#8A5A00;--atencaobg:#FFF6E0;--info:#244A9B;--infobg:#EAF1FC;
   min-height:100vh;background:var(--fundo);color:var(--tinta);font:16px/1.5 var(--font-source-sans-3),"Source Sans 3",Segoe UI,Arial,sans-serif}
 .painel *{box-sizing:border-box}
@@ -116,3 +116,28 @@
 @media (prefers-reduced-motion:reduce){.painel .faixa,.painel .faixa .ver,.painel .faixa .link-fixo button{transition:none}}
 /* Ficha da triagem: arquivos que a cliente mandou */
 .painel ul.anexos{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+
+/* Visual com cor da marca em todo o painel (04/12). A pasta usa o azul, as triagens o rosa. */
+.painel main:has(.cabecalho.rosa){--acento:#C2306F;--acento-claro:#FCEAF3}
+.painel .cabecalho{display:grid;gap:8px;background:var(--acento);color:#fff;border-radius:16px;padding:22px 32px 26px}
+.painel .cabecalho>a{justify-self:start;color:rgba(255,255,255,.85);font-size:14px;font-weight:600}
+.painel .cabecalho>a:hover{color:#fff}
+.painel .cabecalho h1{color:#fff;font-size:30px}
+.painel .cabecalho .descricao{color:rgba(255,255,255,.88);margin:0}
+.painel .cabecalho .selo{border-color:transparent}
+.painel .cabecalho .botao.secundario{border-color:#fff}
+.painel .card{border-radius:14px;overflow:hidden}
+.painel .card>h2:first-child{margin:-20px -20px 0;padding:14px 20px;background:var(--acento-claro);color:var(--acento);font-size:17px;border-bottom:1px solid var(--linha)}
+.painel .card>h2:first-child+*{margin-top:16px}
+.painel .botao{background:var(--acento);border-color:var(--acento);transition:transform .12s ease-out,filter .12s}
+.painel .botao.secundario{background:#fff;color:var(--acento)}
+.painel .botao:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+.painel .botao:active:not(:disabled){transform:translateY(1px)}
+.painel th{background:var(--acento-claro);color:var(--acento);font-weight:700;font-size:14px;padding:10px 12px}
+.painel td{padding:12px}
+.painel tbody tr:hover td{background:#F8FAFE}
+.painel .card:has(>table){padding:0}
+.painel .card>table th:first-child,.painel .card>table td:first-child{padding-left:20px}
+.painel .copiar code{background:var(--acento-claro);padding:10px 12px;font-size:15px}
+.painel input:focus,.painel select:focus{border-color:var(--acento)}
+@media (prefers-reduced-motion:reduce){.painel .botao{transition:none}}

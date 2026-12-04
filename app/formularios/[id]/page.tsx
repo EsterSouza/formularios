@@ -63,8 +63,8 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
 
   return (
     <>
-      <Link href="/formularios/pasta">Voltar para a lista</Link>
-      <div>
+      <header className="cabecalho">
+        <Link href="/formularios/pasta">Voltar para a lista</Link>
         <div className="cabeca">
           <h1>{f.nome || "Sem nome"}</h1>
           <Selo situacao={f.situacao} />
@@ -72,7 +72,7 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
         </div>
         <p className="descricao">{[f.email, f.versao].filter(Boolean).join(" · ")}</p>
         <BaixarEnvio api={api} f={f} />
-      </div>
+      </header>
 
       <div className="grade3">
         <section className="card">

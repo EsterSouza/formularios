@@ -23,15 +23,16 @@ export default function ListaDaTriagem({ params }: { params: { slug: string } })
 
   return (
     <>
-      <Link href="/formularios">Voltar para o início</Link>
+      {!lista && <Link href="/formularios">Voltar para o início</Link>}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       {!lista && !erro && <p className="mudo">Carregando…</p>}
       {lista && (
         <>
-          <div>
+          <header className="cabecalho rosa">
+            <Link href="/formularios">Voltar para o início</Link>
             <h1>{lista.nome}</h1>
             <p className="descricao">{lista.resumo}</p>
-          </div>
+          </header>
           <section className="card">
             <h2>Links fixos para a cliente</h2>
             <p className="mudo">Mande o link do serviço que ela comprou. A cliente digita nome e e-mail e o formulário dela abre na hora.</p>
