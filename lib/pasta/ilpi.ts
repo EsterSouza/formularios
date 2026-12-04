@@ -33,6 +33,8 @@ export type CampoIlpi = {
   obrigatorio?: boolean;
   /** Só aparece quando o outro campo tem (ou contém) um destes valores. */
   mostrarSe?: { campo: string; igual: string[] };
+  /** Continua obrigatória mesmo com o anexo do assunto. */
+  sempre?: boolean;
   /** Anexo que substitui a resposta escrita: com ele, a pergunta deixa de ser obrigatória. */
   ouArquivo?: ArquivoIlpi;
 };
@@ -48,8 +50,8 @@ export type ArquivoIlpi = {
 };
 /**
  * `complemento`: foto ou arquivo que a cliente manda no lugar de escrever (04/12/2026, pedido da
- * Ester: nem toda cliente tem meia hora para o roteiro). Com ele, as perguntas longas do bloco
- * deixam de ser obrigatórias; as curtas e as de marcar continuam.
+ * Ester: nem toda cliente tem meia hora para o roteiro). Com ele, nada do bloco que se escreve
+ * (texto, número) continua obrigatório, salvo o campo marcado `sempre`; as de marcar continuam.
  */
 export type BlocoIlpi = { titulo: string; ajuda?: string; campos: CampoIlpi[]; arquivos?: ArquivoIlpi[]; complemento?: ArquivoIlpi };
 
@@ -72,8 +74,19 @@ export const ROTULOS_ILPI: Record<EtapaIlpi, { n: string; t: string; d: string }
 export const EQUIPE_ILPI = {
   t: "Equipe da casa",
   d: "Cadastre todas as pessoas que trabalham na casa, com cargo, carga horária e turno. Elas entram no plano de trabalho, no organograma e nas escalas.",
-  ajuda:
-    "Inclua a equipe de nível superior (médico, enfermeira, nutricionista, psicóloga, fisioterapeuta, assistente social, terapeuta ocupacional), técnicos de enfermagem, cuidadores, cozinha, limpeza, lavanderia e administração. Vale para quem é contratado, autônomo ou de empresa terceirizada.",
+  /** Quem cadastrar, por nível (04/12, pedido da Ester: dar ênfase à equipe multiprofissional). */
+  grupos: [
+    { nivel: "Nível superior", quem: "Médico, enfermeiro, nutricionista, fisioterapeuta, psicólogo, assistente social, terapeuta ocupacional." },
+    { nivel: "Nível médio", quem: "Técnicos de enfermagem, cuidadores de idosos, administrativo." },
+    { nivel: "Nível fundamental", quem: "Cozinha, auxiliar de serviços gerais, limpeza, lavanderia, manutenção." },
+  ],
+  ajuda: "E qualquer outra pessoa que trabalha na casa: contratada, autônoma, voluntária ou de empresa terceirizada.",
+  /** Lista da equipe em arquivo: com ela, não precisa cadastrar uma por uma. */
+  lista: {
+    chave: "ilpiEquipe",
+    rotulo: "Prefere mandar a lista da equipe?",
+    dica: "Planilha de funcionários, escala ou foto da lista, com nome, cargo, conselho, vínculo, carga horária e turno. Com o arquivo, você não precisa cadastrar uma por uma.",
+  },
 };
 
 const PROCEDIMENTOS = [
@@ -97,7 +110,7 @@ const COZINHA_NA_CASA = ["Na cozinha da casa", "Parte na casa, parte de fora"];
 const complemento = (chave: string, exemplos: string): ArquivoIlpi => ({
   chave,
   rotulo: "Prefere mandar foto ou arquivo?",
-  dica: `Envie no lugar das respostas longas deste assunto. Ex.: ${exemplos} Pode ser modelo em branco ou com os dados pessoais cobertos.`,
+  dica: `Com o arquivo, você não precisa escrever as respostas deste assunto. Ex.: ${exemplos} Pode ser modelo em branco ou com os dados pessoais cobertos.`,
 });
 
 const PLANTA_SIM = "Tenho e vou enviar";
@@ -354,7 +367,11 @@ export const PERGUNTAS_ILPI: Record<EtapaIlpi, BlocoIlpi[]> = {
       titulo: "Gestão",
       campos: [
         { id: "responsavelLegal", tipo: "texto", rotulo: "Responsável legal da casa", dica: "Quem assina os contratos pela instituição.", obrigatorio: true },
-        { id: "rt", tipo: "texto", rotulo: "Responsável técnico da casa", dica: "Nome, profissão e número no conselho. Precisa ter curso superior.", obrigatorio: true },
+        // Responsável técnico (04/12, pedido da Ester): nome completo, profissão e registro no
+        // conselho, sempre obrigatórios, mesmo com documentos anexados.
+        { id: "rtNome", tipo: "texto", rotulo: "Nome completo do responsável técnico", dica: "Precisa ter curso superior.", obrigatorio: true, sempre: true },
+        { id: "rtProfissao", tipo: "texto", rotulo: "Profissão do responsável técnico", exemplo: "Enfermeira", obrigatorio: true, sempre: true },
+        { id: "rtConselho", tipo: "texto", rotulo: "Conselho e número de registro do responsável técnico", exemplo: "COREN-RJ 123456", obrigatorio: true, sempre: true },
         {
           id: "organograma",
           tipo: "textoLongo",
@@ -398,7 +415,8 @@ const respondido = (c: CampoIlpi, dados: Dados): boolean => {
 /** A pergunta deixa de ser obrigatória quando o anexo que a substitui já subiu. */
 export function dispensado(c: CampoIlpi, bloco: BlocoIlpi, temArquivo: (chave: string) => boolean): boolean {
   if (c.ouArquivo && temArquivo(c.ouArquivo.chave)) return true;
-  return c.tipo === "textoLongo" && !!bloco.complemento && temArquivo(bloco.complemento.chave);
+  const escrita = c.tipo === "texto" || c.tipo === "textoLongo" || c.tipo === "numero";
+  return escrita && !c.sempre && !!bloco.complemento && temArquivo(bloco.complemento.chave);
 }
 
 /**
@@ -462,7 +480,9 @@ export const PROFISSOES_ILPI = [
   "Cozinheira",
   "Auxiliar de cozinha",
   "Auxiliar de limpeza",
+  "Auxiliar de serviços gerais",
   "Lavadeira",
+  "Manutenção",
   "Administrativo",
   "Gestora ou diretora",
 ];

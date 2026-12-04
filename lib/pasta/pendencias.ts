@@ -143,8 +143,10 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     else if (txt(eu.prof) === "Outra" && !txt(eu.profOutra)) falta("Falta escrever qual é a sua profissão.", E.eq);
     else if (CONSELHO[txt(eu.prof)] && (!txt(eu.num) || !txt(eu.uf))) falta(`Falta o número e a UF do seu ${CONSELHO[txt(eu.prof)]}.`, E.eq);
   }
-  if ((papel === "equipe" || papel === "admin") && !equipe.some((p) => txt(p.nome))) falta(ilpi ? "Falta cadastrar a equipe da casa." : "Falta cadastrar quem atende.", E.eq);
-  equipe.forEach((p, i) => {
+  // ILPI (04/12): a lista da equipe em arquivo dispensa o cadastro de uma por uma.
+  const listaDaEquipe = ilpi && temArquivo("ilpiEquipe");
+  if ((papel === "equipe" || papel === "admin") && !listaDaEquipe && !equipe.some((p) => txt(p.nome))) falta(ilpi ? "Falta cadastrar a equipe da casa." : "Falta cadastrar quem atende.", E.eq);
+  (listaDaEquipe ? [] : equipe).forEach((p, i) => {
     const nome = txt(p.nome);
     const de = nome ? ` de "${nome}"` : ` da pessoa ${i + 1}`;
     if (!nome) falta(`Falta o nome da pessoa ${i + 1} da equipe.`, E.eq);

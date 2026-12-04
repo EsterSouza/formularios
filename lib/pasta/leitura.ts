@@ -162,6 +162,7 @@ const TITULOS: Record<string, string> = {
   termos: "Termos da própria cliente",
   ...ARQUIVOS_ILPI,
   ilpiPlanta: "Planta da casa",
+  ilpiEquipe: "Lista da equipe",
   ilpiCronograma: "Cronograma de atividades",
 };
 

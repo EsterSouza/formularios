@@ -44,6 +44,9 @@ const CHAVES_FIXAS: Record<string, RegExp> = {
   ...Object.fromEntries(Object.keys(ARQUIVOS_ILPI).map((chave) => [chave, TERMO_PROPRIO])),
   ilpiPlanta: IMAGEM_OU_PDF,
   ilpiCronograma: IMAGEM_OU_PDF,
+  // Lista da equipe: também planilha (Excel e CSV).
+  ilpiEquipe:
+    /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|application\/vnd\.ms-excel|text\/csv)$/,
 };
 
 const CHAVE_ETIQUETA = /^et[a-z0-9]{1,12}$/;

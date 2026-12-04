@@ -85,16 +85,42 @@ describe("ILPI: pendências", () => {
     expect(faltasDaIlpi({ ...base, agua: "Outro", aguaOutro: "Poço artesiano com cloração" }, () => true)).toEqual([]);
   });
 
-  it("foto ou arquivo do assunto dispensa as respostas longas, não as curtas", () => {
+  it("foto ou arquivo do assunto dispensa tudo o que se escreve; o que se marca continua", () => {
     const base = RESPOSTA_ILPI.ilpi;
     const textos = (d: Record<string, unknown>, arq: string[]) => faltasDaIlpi(d, (c) => arq.includes(c)).map((f) => f.texto);
-    const semRescisao = { ...base, rescisao: "" };
-    expect(textos(semRescisao, ["ilpiPlanta"])).toEqual(["Falta responder: O que leva a casa a encerrar o contrato."]);
-    expect(textos(semRescisao, ["ilpiPlanta", "ilpiContrato"])).toEqual([]);
-    // Valor da mensalidade é curto: continua cobrado mesmo com o contrato anexado.
-    expect(textos({ ...semRescisao, mensalidade: "" }, ["ilpiPlanta", "ilpiContrato"])).toEqual(["Falta responder: Valor da mensalidade."]);
+    const semEscrita = { ...base, rescisao: "", mensalidade: "", vencimento: "" };
+    expect(textos(semEscrita, ["ilpiPlanta"])).toHaveLength(3);
+    expect(textos(semEscrita, ["ilpiPlanta", "ilpiContrato"])).toEqual([]);
+    // Pergunta de marcar leva segundos: continua cobrada.
+    expect(textos({ ...semEscrita, insumos: "" }, ["ilpiPlanta", "ilpiContrato"])).toEqual([
+      "Falta responder: Fraldas, remédios e produtos de higiene entram na mensalidade.",
+    ]);
+    // Número também é escrita: a ficha de admissão dispensa a contagem de quartos.
+    expect(textos({ ...base, quartos: "" }, ["ilpiPlanta", "ilpiResidentes"])).toEqual([]);
     // O anexo de um assunto não dispensa outro.
-    expect(textos(semRescisao, ["ilpiPlanta", "ilpiCozinha"])).toHaveLength(1);
+    expect(textos(semEscrita, ["ilpiPlanta", "ilpiCozinha"])).toHaveLength(3);
+  });
+
+  it("responsável técnico: nome completo, profissão e conselho, mesmo com os documentos da casa", () => {
+    const base = RESPOSTA_ILPI.ilpi;
+    const semRt = { ...base, rtNome: "", rtProfissao: "", rtConselho: "", metas: "" };
+    expect(faltasDaIlpi(semRt, (c) => ["ilpiPlanta", "ilpiDocs"].includes(c)).map((f) => f.texto)).toEqual([
+      "Falta responder: Nome completo do responsável técnico.",
+      "Falta responder: Profissão do responsável técnico.",
+      "Falta responder: Conselho e número de registro do responsável técnico.",
+    ]);
+  });
+
+  it("lista da equipe em arquivo dispensa o cadastro de uma por uma", () => {
+    const equipe = [{ nome: "", vinc: "", prof: "", carga: "", turno: "" }];
+    const daEquipe = (arq: Record<string, unknown[]>) =>
+      calcularPendencias({ ...RESPOSTA_ILPI, equipe }, arq as never).filter((p) => p.bloqueia && p.etapa === 1).map((p) => p.texto);
+    expect(daEquipe(ARQUIVOS as never)).toContain("Falta cadastrar a equipe da casa.");
+    expect(daEquipe({ ...(ARQUIVOS as object), ilpiEquipe: [{}] } as never)).toEqual([]);
+    const planilha = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    expect(tipoAceito("ilpiEquipe", planilha)).toBe(true);
+    expect(tipoAceito("ilpiEquipe", "text/csv")).toBe(true);
+    expect(tipoAceito("ilpiDocs", planilha)).toBe(false);
   });
 
   it("foto do cronograma substitui as atividades; sistema, lavanderia de fora e taxa de enxoval pedem o detalhe", () => {

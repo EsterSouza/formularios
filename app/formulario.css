@@ -246,3 +246,11 @@
   .fp .stepper button.cur .n{background:#fff;border-color:#fff;color:var(--sol-azul)}
   .fp .stepper button.done .n{background:var(--sol-azul);border-color:var(--sol-azul)}
 }
+
+/* ILPI (04/12): quem cadastrar na equipe, por nível, em faixa da marca. */
+.fp .niveis{display:grid;gap:10px;margin-top:var(--entre)}
+.fp .nivel{display:grid;grid-template-columns:220px 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fp .nivel b{background:#244A9B;color:#fff;font-family:var(--font-sora),Sora,Segoe UI,Arial,sans-serif;font-weight:500;padding:12px 16px;display:flex;align-items:center}
+.fp .nivel span{background:var(--azulbg);padding:12px 16px}
+/* Lista da equipe enviada: o cadastro pessoa a pessoa fica opcional. */
+.fp .sem-req .req{display:none}

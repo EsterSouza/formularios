@@ -847,12 +847,25 @@ export function FormularioCliente({ token }: { token: string }) {
   }
 
   function sEq(): ReactNode {
+    const listaDaEquipe = ilpi && (arquivos[EQUIPE_ILPI.lista.chave]?.length ?? 0) > 0;
     return (
       <>
         {ilpi && (
           <div className="card">
             <h3>Quem cadastrar</h3>
+            <p className="help">Cadastre toda a equipe da casa, não só quem é da saúde.</p>
+            <div className="niveis">
+              {EQUIPE_ILPI.grupos.map((g) => (
+                <div className="nivel" key={g.nivel}>
+                  <b>{g.nivel}</b>
+                  <span>{g.quem}</span>
+                </div>
+              ))}
+            </div>
             <p className="help">{EQUIPE_ILPI.ajuda}</p>
+            <div className="item">
+              {Arquivo({ ...EQUIPE_ILPI.lista, varios: true, aceita: "image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv" })}
+            </div>
           </div>
         )}
         {!ilpi && (
@@ -884,9 +897,15 @@ export function FormularioCliente({ token }: { token: string }) {
           </div>
         )}
         {(r.papel === "equipe" || r.papel === "admin") && (
-          <div className="card">
+          <div className={`card${listaDaEquipe ? " sem-req" : ""}`}>
             <h3>{ilpi ? "Equipe" : r.papel === "admin" ? "Profissionais que atendem" : "Equipe e parceiras"}</h3>
-            <p className="help">{ilpi ? "Uma pessoa por vez. Inclua você, se trabalha na casa." : "Cadastre as funcionárias e parceiras que atendem no espaço."}</p>
+            <p className="help">
+              {listaDaEquipe
+                ? "Você mandou a lista da equipe. Cadastrar aqui é opcional."
+                : ilpi
+                  ? "Uma pessoa por vez. Inclua você, se trabalha na casa."
+                  : "Cadastre as funcionárias e parceiras que atendem no espaço."}
+            </p>
             {r.equipe.map((p, i) => (
               <div className="item" key={i}>
                 <div className="top">
