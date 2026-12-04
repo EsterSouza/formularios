@@ -48,7 +48,7 @@ const RESPOSTA_360 = {
   cargo: "Proprietário(a) ou sócio(a)",
   atividade: "Clínica ou centro de estética",
   situacao: "Já funciono",
-  _naoSei: ["cnpj", "razao", "plantaAtual"],
+  _naoSei: ["cnpj", "razao"],
   municipio: "Niterói, RJ",
   servicos: "Limpeza de pele",
   profissionais: "Biomedicina",
@@ -147,7 +147,7 @@ describe("triagem: arquivos", () => {
 
   it("intimação: o arquivo chega antes do primeiro rascunho, conta na pendência e abre na ficha", async () => {
     const { codigo } = await novaTriagem("vistoria");
-    const base = { ...RESPOSTA_360, situacao: "Recebi intimação da Vigilância Sanitária", intimacaoData: "2026-12-01", _naoSei: ["cnpj", "razao", "plantaAtual", "intimacaoPrazo"] };
+    const base = { ...RESPOSTA_360, situacao: "Recebi intimação da Vigilância Sanitária", intimacaoData: "2026-12-01", _naoSei: ["cnpj", "razao", "intimacaoPrazo"] };
     // Campo que não é de arquivo e tipo fora da lista são recusados.
     expect((await subirArquivo(anexo("nome"), t(codigo!))).status).toBe(400);
     expect((await subirArquivo(anexo("intimacaoArquivo", "x.exe", "application/x-msdownload"), t(codigo!))).status).toBe(400);
@@ -168,11 +168,11 @@ describe("triagem: arquivos", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
 
-    // Apagar reabre o envio e a pendência volta.
+    // Apagar reabre o envio.
     expect((await apagarArquivo(new NextRequest(`${BASE}/x`, { method: "DELETE", body: JSON.stringify({ chave: "intimacaoArquivo", indice: 0, nome: "intimacao.pdf" }) }), t(codigo!))).status).toBe(200);
     const depois = await (await abrir(pedido(`/api/f/x`), t(codigo!))).json();
     expect(depois.estado).toBe("parcial");
-    expect(depois.pendencias.map((p: { texto: string }) => p.texto)).toContain("Falta responder: foto ou PDF da intimação.");
+    expect(depois.dados.intimacaoArquivo).toBeUndefined();
 
     admin.negar = true;
     expect((await abrirArquivo(new NextRequest(url), { params: { id: convite.id } })).status).toBe(403);

@@ -168,8 +168,7 @@
           "id": "intimacaoArquivo",
           "tipo": "arquivo",
           "rotulo": "Foto ou PDF da intimação",
-          "dica": "Pode mandar várias fotos, uma por página.",
-          "obrigatorio": true
+          "dica": "Pode mandar várias fotos, uma por página."
         },
         {
           "id": "intimacaoData",
@@ -389,9 +388,7 @@
           "id": "plantaAtual",
           "tipo": "arquivo",
           "rotulo": "Planta baixa do local",
-          "dica": "Mande em PDF ou foto. Não tem? Marque que não tem.",
-          "obrigatorio": true,
-          "naoSei": true
+          "dica": "Mande em PDF ou foto, se tiver."
         }
       ]
     },
@@ -474,9 +471,7 @@
           "id": "plantaFutura",
           "tipo": "arquivo",
           "rotulo": "Planta ou projeto do novo local",
-          "dica": "Mande em PDF ou foto. Ainda não tem? Marque que não tem.",
-          "obrigatorio": true,
-          "naoSei": true
+          "dica": "Mande em PDF ou foto, se já tiver."
         }
       ],
       "descricao": "Vai abrir uma filial? Responda sobre a filial."
