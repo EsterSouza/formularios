@@ -67,6 +67,8 @@ export function visaoPublica(r: RespostaPasta) {
       cpf: rascunho ? r.convite.cpfMascara : null,
       temCpf: !!r.convite.cpfHash,
       temEmail: !!r.convite.email,
+      // Link fixo: nome e e-mail foram digitados por ela, não vieram da compra.
+      fixo: r.convite.origem === "link-fixo",
     },
     liberacao: { comCpf: !!r.convite.cpfHash, livreAte: edicaoLivreAte(r), bloqueadoAte: bloqueadoAte(r) },
     resposta: { ...resposta, _v: r.versaoDados },

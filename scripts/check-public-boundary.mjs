@@ -47,6 +47,8 @@ const PUBLICO = [
   "/formulario",
   "/pasta",
   "/api/formulario",
+  // Link fixo: só POST, com limite (conferido em 3).
+  "/api/pasta",
   // Só fora de produção; a rota responde 404 em produção (conferido em 2).
   "/api/dev",
 ];
@@ -104,7 +106,19 @@ const PUBLICO = [
       if (!/respostaPorToken\(params\.token\)/.test(corpo)) problemas.push(`${file} ${nome}: não confere o token`);
     }
   }
-  for (const file of [...rotas, ...walk("lib/pasta", fonte)]) {
+  // Link fixo: só cria, com limite; contar e procurar ficam em lib/pasta/fixo.ts.
+  const fixo = path.join("app", "api", "pasta", "route.ts");
+  if (!fs.existsSync(path.join(root, fixo))) problemas.push(`${fixo} não existe`);
+  else {
+    const src = ler(fixo);
+    const metodos = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+    if (metodos.join() !== "POST") problemas.push(`${fixo}: só POST é previsto (tem ${metodos.join(", ")})`);
+    if (!/limitar\(req, "comecar"\)/.test(src)) problemas.push(`${fixo}: sem limite de pedidos`);
+    if (/prisma\./.test(src)) problemas.push(`${fixo}: banco direto na rota`);
+  }
+  const extras = walk(path.join("app", "api", "pasta"), (n) => n === "route.ts").filter((f) => f !== fixo);
+  extras.forEach((f) => problemas.push(`rota pública não declarada: ${f}`));
+  for (const file of [...rotas, fixo, ...walk("lib/pasta", fonte)].filter((f) => fs.existsSync(path.join(root, f)))) {
     const src = ler(file);
     for (const m of src.matchAll(/prisma\.(\w+)\.(\w+)/g)) {
       if (rotas.includes(file) && /^(findMany|groupBy|aggregate|count|deleteMany|delete)$/.test(m[2])) problemas.push(`${file}: ${m[0]} (lista, conta ou apaga)`);
@@ -126,6 +140,7 @@ const PUBLICO = [
   ];
   const arquivos = [
     ...walk("app/api/formulario", fonte),
+    ...walk("app/api/pasta", fonte),
     ...walk("app/formulario", fonte),
     ...walk("app/pasta", fonte),
     ...walk("app/f", fonte),

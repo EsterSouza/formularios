@@ -1,0 +1,113 @@
+/**
+ * Link fixo da Pasta Personalizada (03/12/2026, decisão da Ester): um endereço só,
+ * formularios.treinavisa.com.br/pasta, igual para todas as clientes. A cliente digita nome, e-mail
+ * e CPF ou CNPJ e o formulário dela nasce na hora.
+ *
+ * Regras:
+ * - um formulário por CPF ou CNPJ (repetir pede para falar no WhatsApp);
+ * - limite por IP (`comecar` em acesso.ts) e um teto de formulários novos por dia;
+ * - o formulário se liga sozinho à venda paga do ERP quando o e-mail bate com uma venda só;
+ * - sem venda ligada, o envio fica parado ("aguardando_venda") até a Ester confirmar o pagamento
+ *   no painel: a pasta só entra em produção depois disso.
+ */
+
+import { prisma } from "@/lib/prisma";
+import { PASTA, type RespostaPasta } from "./acesso";
+import { hashesCpf, soDigitos } from "./cpf";
+
+export const ORIGEM_FIXO = "link-fixo";
+/** Formulários novos pelo link fixo em 24 horas; passou disso, a cliente fala no WhatsApp. */
+export const TETO_DO_DIA = 30;
+/** Evento de envio parado até a venda ser ligada ou confirmada. */
+export const AGUARDANDO_VENDA = "aguardando_venda";
+
+export const semVenda = (r: Pick<RespostaPasta, "convite">) => r.convite.origem === ORIGEM_FIXO && !r.convite.refExterna;
+
+export async function passouDoTeto(agora = new Date()): Promise<boolean> {
+  const desde = new Date(agora.getTime() - 24 * 60 * 60 * 1000);
+  const n = await prisma.convite.count({ where: { origem: ORIGEM_FIXO, criadoEm: { gt: desde } } });
+  return n >= TETO_DO_DIA;
+}
+
+/** Já existe formulário (não revogado) da pasta com este CPF, fora o convite `exceto`. */
+export async function cpfJaUsado(cpf: string, exceto?: string): Promise<boolean> {
+  const c = await prisma.convite.findFirst({
+    where: { cpfHash: { in: hashesCpf(cpf) }, revogadoEm: null, formulario: { especial: PASTA }, ...(exceto ? { id: { not: exceto } } : {}) },
+    select: { id: true },
+  });
+  return !!c;
+}
+
+/** O mesmo, pelo HMAC já gravado (no envio, quando o CPF em claro não está mais aqui). */
+export async function hashCpfJaUsado(cpfHash: string, exceto: string): Promise<boolean> {
+  const c = await prisma.convite.findFirst({
+    where: { cpfHash, revogadoEm: null, formulario: { especial: PASTA }, id: { not: exceto } },
+    select: { id: true },
+  });
+  return !!c;
+}
+
+/** Já existe formulário (não revogado) da pasta com este CNPJ, fora a resposta `exceto`. */
+export async function cnpjJaUsado(cnpj: unknown, exceto?: string): Promise<boolean> {
+  const d = soDigitos(cnpj);
+  if (d.length !== 14) return false;
+  const respostas = await prisma.resposta.findMany({
+    where: { formulario: { especial: PASTA }, convite: { is: { revogadoEm: null } }, ...(exceto ? { id: { not: exceto } } : {}) },
+    select: { dados: true },
+  });
+  return respostas.some((r) => soDigitos((r.dados as { cad?: { cnpj?: unknown } } | null)?.cad?.cnpj) === d);
+}
+
+/* ------------------------------------------------------------------ *
+ * Venda do ERP
+ * ------------------------------------------------------------------ */
+
+type Venda = { id: string; status: string; email: string; versao: string };
+
+function erp() {
+  const url = process.env.ERP_URL?.trim().replace(/\/$/, "");
+  const chave = process.env.ERP_CHAVE?.trim();
+  return url && chave ? { url, headers: { Authorization: `Bearer ${chave}` } } : null;
+}
+
+/** Avisa o ERP que a venda já tem formulário (sai da fila de "sem link"). Falha não atrapalha. */
+export async function marcarNoErp(vendaId: string, fetcher: typeof fetch = fetch): Promise<void> {
+  const e = erp();
+  if (!e) return;
+  await fetcher(`${e.url}/api/integracao/pastas/${encodeURIComponent(vendaId)}/enviado`, {
+    method: "POST",
+    headers: e.headers,
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  }).catch(() => undefined);
+}
+
+/**
+ * Liga o convite à venda paga do ERP cujo e-mail é o da cliente. Só liga com uma venda só: duas
+ * vendas no mesmo e-mail a Ester resolve no painel. Sem `ERP_URL` e `ERP_CHAVE`, não faz nada.
+ * Devolve true se ligou.
+ */
+export async function ligarVenda(conviteId: string, email: string | null | undefined, fetcher: typeof fetch = fetch): Promise<boolean> {
+  const e = erp();
+  const alvo = email?.trim().toLowerCase();
+  if (!e || !alvo) return false;
+  try {
+    const res = await fetcher(`${e.url}/api/integracao/pastas`, { headers: e.headers, signal: AbortSignal.timeout(10_000), cache: "no-store" });
+    if (!res.ok) return false;
+    const { itens } = (await res.json()) as { itens?: Venda[] };
+    const vendas = (itens ?? []).filter((v) => v.status === "paga" && v.email?.trim().toLowerCase() === alvo);
+    if (vendas.length !== 1) return false;
+    const venda = vendas[0];
+    const atual = await prisma.convite.findUnique({ where: { id: conviteId }, select: { produto: true } });
+    // A mesma venda em dois convites: o índice único recusa e o segundo fica para a Ester.
+    const { count } = await prisma.convite.updateMany({
+      where: { id: conviteId, refExterna: null },
+      data: { refExterna: venda.id, produto: atual?.produto || venda.versao || null },
+    });
+    if (!count) return false;
+    await marcarNoErp(venda.id, fetcher);
+    return true;
+  } catch {
+    return false;
+  }
+}

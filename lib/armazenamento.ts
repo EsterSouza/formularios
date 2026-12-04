@@ -92,6 +92,21 @@ export async function readStorageBuffer(ref: string): Promise<Buffer> {
   return fs.readFileSync(local);
 }
 
+/**
+ * Links de leitura que vencem em poucos minutos, para o navegador da Ester baixar direto do
+ * Storage sem passar pela função (que recusa resposta grande). Na ordem das refs; ref local (sem
+ * Supabase) volta null e o chamador usa a rota de arquivo.
+ */
+export async function signedStorageDownloads(refs: string[], segundos = 600): Promise<Array<string | null>> {
+  const partes = refs.map((ref) => (ref.includes(`/${AREA}`) ? partesSupabase(ref) : null));
+  const caminhos = partes.flatMap((s) => (s && s.bucket === bucket() ? [s.caminho] : []));
+  if (!caminhos.length) return refs.map(() => null);
+  const { data, error } = await supabase().storage.from(bucket()).createSignedUrls(caminhos, segundos);
+  if (error || !data) throw new Error("Falha ao preparar os links de leitura no Supabase Storage");
+  const porCaminho = new Map(data.map((d) => [d.path, d.error ? null : d.signedUrl]));
+  return partes.map((s) => (s && s.bucket === bucket() ? porCaminho.get(s.caminho) ?? null : null));
+}
+
 export async function storageFileExists(ref: string): Promise<boolean> {
   try {
     const s = partesSupabase(ref);

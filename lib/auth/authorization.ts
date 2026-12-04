@@ -37,6 +37,8 @@ export function isPublicPath(pathname: string): boolean {
     // Link curto da pasta (03/12/2026); /formulario segue valendo para os links já enviados.
     matchesPrefix(pathname, "/pasta") ||
     matchesPrefix(pathname, "/api/formulario") ||
+    // Link fixo da pasta (03/12/2026): cria o formulário pelo CPF ou CNPJ, com limite por IP e por dia.
+    pathname === "/api/pasta" ||
     // Só fora de produção: a própria rota responde 404 em produção.
     matchesPrefix(pathname, "/api/dev")
   );

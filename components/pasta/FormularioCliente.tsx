@@ -79,7 +79,7 @@ type Pendencia = { texto: string; bloqueia: boolean; etapa?: number };
 interface Visao {
   estado: string;
   travado: boolean;
-  compra: { nome: string | null; versao: string | null; cpf: string | null; temCpf?: boolean; temEmail?: boolean };
+  compra: { nome: string | null; versao: string | null; cpf: string | null; temCpf?: boolean; temEmail?: boolean; fixo?: boolean };
   liberacao: { comCpf: boolean; livreAte: string | null; bloqueadoAte: string | null };
   resposta: Partial<Resposta>;
   arquivos: Record<string, ArquivoVisto[]>;
@@ -296,6 +296,15 @@ export function FormularioCliente({ token }: { token: string }) {
       })
       .catch((e) => setErroAbrir(e.message === "vencido" ? "vencido" : "falha"));
   }, [api]);
+
+  /** Link fixo com CNPJ: os dados da Receita abrem sozinhos, uma vez, ao abrir o formulário. */
+  const buscouCnpj = useRef(false);
+  useEffect(() => {
+    if (!visao || buscouCnpj.current || r.cad.semCnpj || r.cad.rf || r.cad.cnpj.replace(/\D/g, "").length !== 14) return;
+    buscouCnpj.current = true;
+    void buscarCnpj();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visao]);
 
   /** Grava o que mudou. Devolve true se não ficou nada por gravar. */
   const salvarAgora = useCallback(async (): Promise<boolean> => {
@@ -667,7 +676,7 @@ export function FormularioCliente({ token }: { token: string }) {
         <div className="card">
           <h3>Seu CNPJ</h3>
           <p className="help">
-            Olá{compraNome ? `, ${compraNome}` : ""}.{visao!.compra.temEmail === false ? "" : " Seu nome e e-mail já vieram da sua compra."}
+            Olá{compraNome ? `, ${compraNome}` : ""}.{visao!.compra.temEmail === false || visao!.compra.fixo ? "" : " Seu nome e e-mail já vieram da sua compra."}
           </p>
           {visao!.compra.temEmail === false && (
             <div className="q">
@@ -679,7 +688,7 @@ export function FormularioCliente({ token }: { token: string }) {
           {visao!.compra.temCpf === false && (
             <div className="q">
               <label className="lb" htmlFor="cpf-compra">CPF de quem comprou<Req /></label>
-              <span className="hint">Digite o CPF. Usamos para confirmar que é você e para enviar sua pasta.</span>
+              <span className="hint">Digite o CPF. Usamos para confirmar que é você{pedeEntrega(versao) ? " e na etiqueta de envio da sua pasta" : ""}.</span>
               <div className="row">
                 <input id="cpf-compra" type="text" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="000.000.000-00" value={cpfNovo} onChange={(e) => { setCpfNovo(e.target.value); setCpfMsg(""); }} />
                 <button className="btn s" type="button" disabled={salvandoCpf || cpfNovo.replace(/\D/g, "").length !== 11} onClick={() => void salvarCpf()}>
@@ -693,7 +702,7 @@ export function FormularioCliente({ token }: { token: string }) {
             <div className="q">
               <span className="lb">CPF de quem comprou<Req /></span>
               <span className="hint">
-                <b>{visao!.compra.cpf}</b>. Mostramos só parte do número. Usamos o CPF para confirmar que é você e para enviar sua pasta.
+                <b>{visao!.compra.cpf}</b>. Mostramos só parte do número. Usamos o CPF para confirmar que é você{pedeEntrega(versao) ? " e na etiqueta de envio da sua pasta" : ""}.
               </span>
               <Radios nome="cpfConfere" valor={c.cpfConfere} opcoes={[["sim", "Está certo"], ["nao", "Não é o meu CPF"]]} onChange={(v) => mudar((n) => { n.cad.cpfConfere = v; })} />
               {c.cpfConfere === "nao" && <p className="note i">Sem problema. A Ester confere com você antes de começar.</p>}

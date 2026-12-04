@@ -108,6 +108,13 @@ export function hashCpf(valor: unknown, segredo?: string): string {
   return hmac(d, candidatos(segredo)[0]);
 }
 
+/** O HMAC do CPF com cada segredo aceito: acha o convite gravado com qualquer um deles. */
+export function hashesCpf(valor: unknown): string[] {
+  const d = soDigitos(valor);
+  if (d.length !== 11) throw new Error("CPF incompleto");
+  return candidatos().map((s) => hmac(d, s));
+}
+
 /** Compara em tempo constante, com cada segredo aceito. CPF mal formado nunca confere. */
 export function cpfConfere(digitado: unknown, hashGuardado: string | null | undefined, segredo?: string): boolean {
   if (!hashGuardado || !cpfValido(digitado)) return false;

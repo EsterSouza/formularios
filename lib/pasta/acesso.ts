@@ -71,6 +71,8 @@ export async function criarLink(compra: {
   vendaId?: string | null;
   origem: string;
   cpf?: { cpfHash: string; cpfMascara: string; cpfCifrado: string };
+  /** Resposta que já nasce preenchida (link fixo: o CNPJ que a cliente digitou). */
+  dados?: Record<string, unknown>;
 }) {
   const formulario = await formularioDaPasta();
   const { token, tokenHash } = gerarToken();
@@ -86,11 +88,11 @@ export async function criarLink(compra: {
       produto: compra.versao ?? null,
       ...(compra.cpf ?? {}),
       expiraEm,
-      resposta: { create: { formularioId: formulario.id, dados: {}, arquivos: {} } },
+      resposta: { create: { formularioId: formulario.id, dados: JSON.parse(JSON.stringify(compra.dados ?? {})), arquivos: {} } },
     },
     include: { resposta: { select: { id: true } } },
   });
-  return { id: convite.resposta!.id, token, expiraEm };
+  return { id: convite.resposta!.id, conviteId: convite.id, token, expiraEm };
 }
 
 /** A resposta da pasta pelo id (painel), com o convite. */
@@ -147,6 +149,8 @@ const LIMITES = {
   liberar: { pedidos: 10, janelaMs: 60_000 },
   // CPF da compra que veio sem: grava uma vez só.
   cpf: { pedidos: 10, janelaMs: 60_000 },
+  // Link fixo (/pasta): cada pedido cria um formulário; o teto do dia fica em lib/pasta/fixo.ts.
+  comecar: { pedidos: 5, janelaMs: 60 * 60_000 },
 } as const;
 
 export type AcaoFormulario = keyof typeof LIMITES;

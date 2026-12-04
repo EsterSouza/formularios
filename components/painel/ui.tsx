@@ -10,6 +10,7 @@ export const TOM_DA_SITUACAO: Record<string, string> = {
   Preenchendo: "neutro",
   "Não abriu": "atencao",
   "Link vencido": "erro",
+  "Sem venda": "atencao",
 };
 
 export const dataHora = (iso: string | null | undefined) =>

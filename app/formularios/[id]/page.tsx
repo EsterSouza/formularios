@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, CopiarTexto, dataHora, Selo } from "@/components/painel/ui";
+import { BaixarEnvio } from "@/components/painel/BaixarEnvio";
 
 type Arquivo = { indice: number; nome: string; tipo: string; tamanho: number; em: string };
 type Formulario = {
@@ -15,6 +16,7 @@ type Formulario = {
   travado: boolean;
   cpfMascara: string | null;
   temCpf: boolean;
+  semVenda: boolean;
   criadoEm: string;
   atualizadoEm: string;
   enviadoEm: string | null;
@@ -66,8 +68,10 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
         <div className="cabeca">
           <h1>{f.nome || "Sem nome"}</h1>
           <Selo situacao={f.situacao} />
+          {f.semVenda && <Selo situacao="Sem venda" />}
         </div>
         <p className="descricao">{[f.email, f.versao].filter(Boolean).join(" · ")}</p>
+        <BaixarEnvio api={api} f={f} />
       </div>
 
       <div className="grade3">
@@ -198,6 +202,8 @@ function Acoes({ api, f, onMudou }: { api: string; f: Formulario; onMudou: () =>
   const [ocupado, setOcupado] = useState(false);
   const [trocando, setTrocando] = useState(false);
   const [novoCpf, setNovoCpf] = useState("");
+  const [confirmando, setConfirmando] = useState(false);
+  const [venda, setVenda] = useState("");
 
   async function pedir(caminho: string, corpo: object, ok: (d: { link?: string }) => { texto: string; link?: string }) {
     setOcupado(true);
@@ -221,7 +227,36 @@ function Acoes({ api, f, onMudou }: { api: string; f: Formulario; onMudou: () =>
   return (
     <section className="card">
       <h2>Ações</h2>
+      {f.semVenda && (
+        <div style={{ marginBottom: 12 }}>
+          <Aviso>
+            <p>Veio pelo link fixo e não achamos a venda pelo e-mail. A pasta só vai para a produção depois que você confirmar o pagamento.</p>
+          </Aviso>
+        </div>
+      )}
       <div className="acoes">
+        {f.semVenda &&
+          (confirmando ? (
+            <form
+              className="acoes"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void pedir("venda", { venda }, () => ({ texto: "Pagamento confirmado." })).then(() => {
+                  setConfirmando(false);
+                  setVenda("");
+                });
+              }}
+            >
+              <input aria-label="Número da venda no ERP (opcional)" placeholder="Número da venda (opcional)" autoComplete="off" value={venda} onChange={(e) => setVenda(e.target.value.slice(0, 100))} />
+              <button type="submit" className="botao" disabled={ocupado}>
+                Confirmar pagamento
+              </button>
+            </form>
+          ) : (
+            <button type="button" className="botao" onClick={() => setConfirmando(true)}>
+              Confirmar pagamento
+            </button>
+          ))}
         {f.estado === "enviada" && !f.travado && (
           <button
             type="button"

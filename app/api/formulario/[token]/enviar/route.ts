@@ -5,6 +5,7 @@ import { DESTINO_PASTAVISA, entregarFila } from "@/lib/fila";
 import { ENVIADA, limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE } from "@/lib/pasta/acesso";
 import { lerArquivos, type ArquivosFormulario } from "@/lib/pasta/arquivos";
 import { payloadDaPasta } from "@/lib/pasta/evento";
+import { AGUARDANDO_VENDA, cnpjJaUsado, hashCpfJaUsado, ligarVenda, ORIGEM_FIXO, semVenda } from "@/lib/pasta/fixo";
 import { bloqueios, calcularPendencias, paraCliente } from "@/lib/pasta/pendencias";
 import { dadosDaCompra, emProducao, formularioEnviado, formularioTravado, jaEnviado, lerResposta, visaoPublica } from "@/lib/pasta/visao";
 
@@ -44,6 +45,28 @@ export async function POST(req: NextRequest, { params }: Params) {
       );
     }
 
+    // Link fixo: um formulário por CPF ou CNPJ, conferido de novo no envio (o CNPJ pode ter mudado
+    // no meio, e dois pedidos ao mesmo tempo passam juntos pela entrada).
+    if (resposta.convite.origem === ORIGEM_FIXO) {
+      const repetido = (await cnpjJaUsado((dados.cad as { cnpj?: unknown } | undefined)?.cnpj, resposta.id))
+        ? "CNPJ"
+        : resposta.convite.cpfHash && (await hashCpfJaUsado(resposta.convite.cpfHash, resposta.convite.id))
+          ? "CPF"
+          : null;
+      if (repetido) {
+        return NextResponse.json(
+          { error: `Já existe um formulário com este ${repetido}. Fale com a gente no WhatsApp (21) 99339-7315.` },
+          { status: 409, headers: SEM_CACHE }
+        );
+      }
+      // Ainda sem venda: tenta achar pelo e-mail antes de decidir se a produção espera.
+      if (semVenda(resposta) && (await ligarVenda(resposta.convite.id, resposta.convite.email))) {
+        resposta.convite = (await reler(resposta.id))?.convite ?? resposta.convite;
+      }
+    }
+    // Sem venda ligada, o envio fica parado até a Ester confirmar o pagamento no painel.
+    const aguardaVenda = semVenda(resposta);
+
     const agora = new Date();
     const gravou = await prisma.$transaction(async (tx) => {
       // Grava só se nada mudou desde a conferência acima (dados e arquivos são os mesmos que
@@ -71,7 +94,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       // Um envio novo substitui o que ainda não foi entregue: o PastaVISA nunca recebe o velho
       // depois do novo.
       await tx.evento.updateMany({
-        where: { respostaId: resposta.id, destino: DESTINO_PASTAVISA, situacao: "pendente" },
+        where: { respostaId: resposta.id, destino: DESTINO_PASTAVISA, situacao: { in: ["pendente", AGUARDANDO_VENDA] } },
         data: { situacao: "substituido" },
       });
       await tx.evento.create({
@@ -79,6 +102,7 @@ export async function POST(req: NextRequest, { params }: Params) {
           tipo: "resposta.enviada",
           respostaId: resposta.id,
           destino: DESTINO_PASTAVISA,
+          ...(aguardaVenda ? { situacao: AGUARDANDO_VENDA } : {}),
           payload: JSON.parse(JSON.stringify(payloadDaPasta({ ...enviada, convite: resposta.convite }, pendencias, agora))),
         },
       });

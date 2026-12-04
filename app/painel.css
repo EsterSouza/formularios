@@ -77,3 +77,6 @@
 .painel .entrar .lado{background:var(--marinho);color:#fff;padding:40px}
 .painel .entrar .lado p{color:#C9DAF8;margin-top:12px}
 .painel .entrar form{padding:40px;display:grid;gap:18px}
+
+.painel .baixar{display:grid;gap:8px;margin-top:12px}
+.painel .baixar .botoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

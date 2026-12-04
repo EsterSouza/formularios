@@ -2,6 +2,7 @@ import { lerArquivos } from "./arquivos";
 import { gruposDeArquivos, secoesDaResposta } from "./leitura";
 import { calcularPendencias } from "./pendencias";
 import { ENVIADA, type RespostaPasta } from "./acesso";
+import { semVenda } from "./fixo";
 import { bloqueadoAte, dadosDaCompra, edicaoLivreAte, emailDaCliente, lerResposta } from "./visao";
 
 /** Situação do formulário em palavras, para a lista e a tela da Ester. */
@@ -47,6 +48,8 @@ export function itemDaLista(r: RespostaPasta) {
     abertoEm: r.convite.abertoEm,
     ultimoAcessoEm: ultimoAcesso(r),
     parouEm: ondeParou(r),
+    // Link fixo sem venda ligada: a produção espera a Ester confirmar o pagamento.
+    semVenda: semVenda(r),
   };
 }
 

@@ -38,6 +38,7 @@ vi.mock("@/lib/armazenamento", async (importOriginal) => {
       if (!storage.existentes.has(ref)) throw new Error("não existe");
       return Buffer.from([1, 2, 3]);
     }),
+    signedStorageDownloads: vi.fn(async (refs: string[]) => refs.map((ref) => (storage.existentes.has(ref) ? `https://supabase.test/assinado/${ref.split("/").pop()}` : null))),
   };
 });
 
@@ -58,6 +59,12 @@ import { zerarLimites } from "@/lib/pasta/acesso";
 import { calcularPendencias } from "@/lib/pasta/pendencias";
 import { deleteFormularioFile as apagarDeVerdade, refDaResposta } from "@/lib/armazenamento";
 import { entregarFila } from "@/lib/fila";
+import { POST as comecarRota } from "@/app/api/pasta/route";
+import { POST as confirmarVenda } from "@/app/api/formularios/[id]/venda/route";
+import { hashToken } from "@/lib/token";
+import { GET as pacote } from "@/app/api/formularios/[id]/pacote/route";
+import { caminhosNoZip, montarPdf, nomeSeguro, textoParaPdf } from "@/lib/pasta/pacote";
+import { PDFDocument } from "pdf-lib";
 
 const BASE = "https://formularios.test";
 let ipSeq = 0;
@@ -996,5 +1003,221 @@ describe("pasta: rastreio do link", () => {
     await mudarConvite(id, { abertoEm: null, ultimoAcessoEm: null });
     expect(await item(id)).toMatchObject({ situacao: "Preenchendo", parouEm: "Quem atende" });
     expect((await item(id)).ultimoAcessoEm).toBeTruthy();
+  });
+});
+
+describe("pasta: link fixo (/pasta)", () => {
+  const CNPJ = "11.222.333/0001-81";
+  const comecar = (corpo: Record<string, unknown>, ip?: string) =>
+    comecarRota(pedido("/api/pasta", { method: "POST", body: JSON.stringify(corpo), headers: { "content-type": "application/json", ...(ip ? { "x-forwarded-for": ip } : {}) } }));
+  const dados = { nome: "Cliente do Link", email: "Cliente@Exemplo.test" };
+  const respostaDo = async (codigo: string) => {
+    const r = await prisma.resposta.findFirst({ where: { convite: { is: { tokenHash: hashToken(codigo) } } }, include: { convite: true } });
+    return { ...r!, convite: r!.convite! };
+  };
+  const mandar = (token: string) => enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(token));
+  const confirmar = (id: string, venda = "") => confirmarVenda(pedido(`/api/formularios/${id}/venda`, { method: "POST", ...json({ venda }) }), { params: { id } });
+  const COM_CPF = { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, cpfConfere: "sim" } };
+
+  it("pelo CPF: cria o formulário com o CPF cifrado; o mesmo CPF não abre outro", async () => {
+    const res = await comecar({ ...dados, documento: "529.982.247-25" });
+    expect(res.status).toBe(201);
+    const { codigo } = await res.json();
+    const r = await respostaDo(codigo);
+    expect(r.convite).toMatchObject({ origem: "link-fixo", nome: "Cliente do Link", email: "cliente@exemplo.test", refExterna: null, cpfHash: hashCpf("52998224725") });
+    expect(JSON.stringify(r)).not.toContain("52998224725");
+    const vista = await (await abrir(pedido(`/api/formulario/x`), p(codigo))).json();
+    expect(vista.compra).toMatchObject({ fixo: true, temCpf: true, temEmail: true });
+
+    const repetido = await comecar({ ...dados, documento: "52998224725" });
+    expect(repetido.status).toBe(409);
+    expect((await repetido.json()).error).toContain("WhatsApp");
+    // Formulário criado pela Ester com o mesmo CPF também conta.
+    await prisma.convite.updateMany({ data: { revogadoEm: new Date() } });
+    expect((await comecar({ ...dados, documento: "529.982.247-25" })).status).toBe(201);
+    expect((await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Outra", cpf: "111.444.777-35" }) }))).status).toBe(201);
+    expect((await comecar({ ...dados, documento: CPF_DA_CLIENTE })).status).toBe(409);
+  });
+
+  it("pelo CNPJ: a resposta já nasce com o CNPJ; o mesmo CNPJ não abre outro e o CPF depois também não repete", async () => {
+    const res = await comecar({ ...dados, documento: CNPJ });
+    expect(res.status).toBe(201);
+    const { codigo } = await res.json();
+    const r = await respostaDo(codigo);
+    expect((r.dados as { cad: { cnpj: string } }).cad.cnpj).toBe("11222333000181");
+    expect(r.convite.cpfHash).toBeNull();
+    expect((await (await abrir(pedido(`/api/formulario/x`), p(codigo))).json()).compra).toMatchObject({ temCpf: false, fixo: true });
+    expect((await comecar({ ...dados, documento: "11222333000181" })).status).toBe(409);
+
+    // O CPF que ela informa depois não pode ser de outro formulário.
+    await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Outra", cpf: CPF_DA_CLIENTE }) }));
+    expect((await informarCpf(codigo)).status).toBe(409);
+    expect((await informarCpf(codigo, "529.982.247-25")).status).toBe(200);
+  });
+
+  it("recusa nome, e-mail ou documento inválido, e limita por IP", async () => {
+    expect((await comecar({ ...dados, nome: "A", documento: CPF_DA_CLIENTE })).status).toBe(400);
+    expect((await comecar({ ...dados, email: "cliente", documento: CPF_DA_CLIENTE })).status).toBe(400);
+    expect((await comecar({ ...dados, documento: "111.111.111-11" })).status).toBe(400);
+    expect((await comecar({ ...dados, documento: "11.222.333/0001-00" })).status).toBe(400);
+    expect((await comecar({ ...dados, documento: "123" })).status).toBe(400);
+    expect(await prisma.convite.count()).toBe(0);
+    const ip = "10.9.9.9";
+    for (let i = 0; i < 5; i++) expect((await comecar({ ...dados, documento: "123" }, ip)).status).toBe(400);
+    expect((await comecar({ ...dados, documento: CPF_DA_CLIENTE }, ip)).status).toBe(429);
+  });
+
+  it("passou do teto do dia, pede para falar no WhatsApp", async () => {
+    const { id: formularioId } = await prisma.formulario.findUniqueOrThrow({ where: { slug: "pasta-personalizada" } }).catch(async () => {
+      await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Semente" }) }));
+      return prisma.formulario.findUniqueOrThrow({ where: { slug: "pasta-personalizada" } });
+    });
+    await prisma.convite.createMany({ data: Array.from({ length: 30 }, (_, i) => ({ tokenHash: `teto-${i}`, formularioId, origem: "link-fixo" })) });
+    const res = await comecar({ ...dados, documento: CPF_DA_CLIENTE });
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toContain("WhatsApp");
+  });
+
+  it("sem venda, o envio fica parado até a Ester confirmar o pagamento", async () => {
+    const { codigo } = await (await comecar({ ...dados, documento: "529.982.247-25" })).json();
+    const { id } = await respostaDo(codigo);
+    await prontoParaEnviar(codigo, COM_CPF);
+    expect((await mandar(codigo)).status).toBe(200);
+    expect((await prisma.evento.findFirstOrThrow({ where: { respostaId: id } })).situacao).toBe("aguardando_venda");
+    expect((await (await abrirInterno(pedido(`/api/formularios/${id}`), { params: { id } })).json()).semVenda).toBe(true);
+
+    vi.stubEnv("PASTAVISA_URL", "https://pastavisa.test");
+    vi.stubEnv("PASTAVISA_INTEGRACAO_CHAVE", "chave-de-teste");
+    const fetcher = vi.fn(async () => new Response("{}", { status: 201 }));
+    await entregarFila(fetcher as unknown as typeof fetch);
+    expect(fetcher).not.toHaveBeenCalled();
+
+    admin.negar = true;
+    expect((await confirmar(id)).status).toBe(403);
+    admin.negar = false;
+    vi.stubEnv("PASTAVISA_URL", "");
+    expect((await confirmar(id)).status).toBe(200);
+    expect((await respostaDo(codigo)).convite.refExterna).toBe(`confirmado-${id}`);
+    expect((await prisma.evento.findFirstOrThrow({ where: { respostaId: id } })).situacao).toBe("pendente");
+    expect((await confirmar(id)).status).toBe(409);
+  });
+
+  it("liga sozinho à venda paga do ERP quando o e-mail bate com uma venda só", async () => {
+    vi.stubEnv("ERP_URL", "https://erp.test/");
+    vi.stubEnv("ERP_CHAVE", "tv_secret_teste");
+    const chamadas: string[] = [];
+    let itens = [
+      { id: "venda-1", status: "paga", email: "cliente@exemplo.test", versao: "Impressa colorida + digital" },
+      { id: "venda-2", status: "reembolsada", email: "cliente@exemplo.test", versao: "Pasta digital" },
+      { id: "venda-3", status: "paga", email: "outra@exemplo.test", versao: "Pasta digital" },
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      chamadas.push(`${init?.method ?? "GET"} ${url}`);
+      return url.endsWith("/api/integracao/pastas") ? Response.json({ itens }) : new Response(null, { status: 204 });
+    }));
+    try {
+      const { codigo } = await (await comecar({ ...dados, documento: "529.982.247-25" })).json();
+      expect((await respostaDo(codigo)).convite).toMatchObject({ refExterna: "venda-1", produto: "Impressa colorida + digital" });
+      expect(chamadas).toContain("POST https://erp.test/api/integracao/pastas/venda-1/enviado");
+
+      // Duas vendas pagas no mesmo e-mail: não adivinha, fica para a Ester.
+      itens = [
+        { id: "venda-4", status: "paga", email: "dupla@exemplo.test", versao: "Pasta digital" },
+        { id: "venda-5", status: "paga", email: "dupla@exemplo.test", versao: "Pasta digital" },
+      ];
+      const outro = await (await comecar({ ...dados, email: "dupla@exemplo.test", documento: CNPJ })).json();
+      expect((await respostaDo(outro.codigo)).convite.refExterna).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("no envio, CNPJ que já está em outro formulário é recusado", async () => {
+    const primeiro = await (await comecar({ ...dados, documento: CNPJ })).json();
+    const segundo = await (await comecar({ ...dados, email: "b@exemplo.test", documento: "529.982.247-25" })).json();
+    // O segundo troca o CNPJ para o do primeiro no meio do formulário.
+    await prontoParaEnviar(segundo.codigo, { ...COM_CPF, cad: { ...COM_CPF.cad, cnpj: "11222333000181" } });
+    const res = await mandar(segundo.codigo);
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("CNPJ");
+    expect(primeiro.codigo).toBeTruthy();
+  });
+});
+
+describe("painel: baixar o envio em PDF e em zip", () => {
+  it("só administradora pede a lista; vem com pasta por campo, link de leitura e sem caminho do Storage", async () => {
+    const { id, token } = await novoFormulario("Clínica: Bela/Pele");
+    await mandarArquivo(token, "espaco", "image/jpeg", "sala.jpg");
+    await mandarArquivo(token, "espaco", "image/jpeg", "recepção?.jpeg");
+    await mandarArquivo(token, "projeto", "application/pdf", "planta");
+    await mandarArquivo(token, "logo", "image/png", "logo.png");
+
+    admin.negar = true;
+    expect((await pacote(pedido(`/api/formularios/${id}/pacote`), { params: { id } })).status).toBe(403);
+    admin.negar = false;
+    expect((await pacote(pedido(`/api/formularios/x/pacote`), { params: { id: "x" } })).status).toBe(404);
+
+    // Referência de outra resposta enfiada no banco não sai na lista.
+    const l = await linha(id);
+    const arquivos = l.arquivos as Record<string, Array<Record<string, unknown>>>;
+    arquivos.logo.push({ ...arquivos.logo[0], ref: "supabase://pasta-visa/storage/formularios/outra/logo/x.png", nome: "intruso.png" });
+    await mudar(id, { arquivos });
+
+    const res = await pacote(pedido(`/api/formularios/${id}/pacote`), { params: { id } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const p = await res.json();
+    expect(p.nome).toBe("Envio - Clínica - Bela_Pele");
+    expect(p.arquivos.map((a: { caminho: string }) => a.caminho)).toEqual([
+      "01 Fotos do espaço/01 sala.jpg",
+      "01 Fotos do espaço/02 recepção_.jpeg",
+      "02 Projeto/01 planta.pdf",
+      "03 Logo/01 logo.png",
+    ]);
+    expect(p.arquivos[0]).toMatchObject({ chave: "espaco", titulo: "Fotos do espaço", indice: 0, tipo: "image/jpeg" });
+    expect(p.arquivos[0].url).toMatch(/^https:\/\/supabase\.test\/assinado\//);
+    const texto = JSON.stringify(p);
+    for (const segredo of ["supabase://", "intruso", token]) expect(texto).not.toContain(segredo);
+  });
+
+  it("sem link assinado (arquivo no computador), o link é a rota de arquivo por posição", async () => {
+    const { id, token } = await novoFormulario();
+    await mandarArquivo(token, "logo");
+    storage.existentes.clear();
+    const p = await (await pacote(pedido(`/api/formularios/${id}/pacote`), { params: { id } })).json();
+    expect(p.arquivos[0].url).toBe(`/api/formularios/${id}/arquivo?chave=logo&i=0`);
+  });
+
+  it("o PDF junta respostas, fotos e o PDF da cliente; foto quebrada, PDF com defeito e emoji não derrubam", async () => {
+    // JPEG de 1 x 1 e um PDF de 2 páginas.
+    const jpeg = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
+    const outro = await PDFDocument.create();
+    outro.addPage();
+    outro.addPage();
+    const bytes = await montarPdf({
+      titulo: "Formulário: Cliente 😀 → teste",
+      geradoEm: "03/12/2026 10:00",
+      resumo: [["CPF da compra", "***.***.*47-**"]],
+      pendencias: [{ texto: "Falta a foto da fachada.", bloqueia: true }],
+      secoes: [{ titulo: "Estrutura", linhas: [["Descrição da cliente", `Sala com maca ✅\n${"palavra".repeat(80)}`]] }],
+      arquivos: [
+        { grupo: "Fotos do espaço", nome: "sala.jpg", tipo: "imagem", jpeg },
+        { grupo: "Fotos do espaço", nome: "quebrada.jpg", tipo: "imagem", jpeg: new Uint8Array([1, 2, 3]) },
+        { grupo: "Projeto", nome: "planta.pdf", tipo: "pdf", bytes: await outro.save() },
+        { grupo: "Projeto", nome: "ruim.pdf", tipo: "pdf", bytes: new Uint8Array([1, 2, 3]) },
+        { grupo: "Termos da própria cliente", nome: "termo.docx", tipo: "outro", motivo: "arquivo do Word, só no zip" },
+      ],
+    });
+    const lido = await PDFDocument.load(bytes);
+    // 1 de respostas com as fotos em mosaico + 1 de aviso do projeto + 2 do projeto + 1 do PDF ruim.
+    expect(lido.getPageCount()).toBe(5);
+    expect(textoParaPdf("Ação → ok 😀 “aspas”")).toBe("Ação  ok  “aspas”");
+  });
+
+  it("nome de pasta e arquivo do zip que o Windows aceita", () => {
+    expect(nomeSeguro('a<b>c:d"e/f\\g|h?i*j. ')).toBe("a_b_c - d_e_f_g_h_i_j");
+    expect(nomeSeguro("...")).toBe("arquivo");
+    const [caminhos] = caminhosNoZip([{ chave: "etx", titulo: "Etiqueta: Laser", arquivos: [{ indice: 0, nome: "foto", tipo: "image/heic", tamanho: 1, em: "" }] }]);
+    expect(caminhos).toEqual(["01 Etiqueta - Laser/01 foto.heic"]);
   });
 });

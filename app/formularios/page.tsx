@@ -9,6 +9,7 @@ type Item = { id: string; nome: string | null; email: string | null; versao: str
   enviadoEm: string | null;
   ultimoAcessoEm: string | null;
   parouEm: string | null;
+  semVenda: boolean;
 };
 
 /** Pasta Personalizada: criar o link de cada compra e acompanhar as respostas. */
@@ -61,6 +62,7 @@ export default function Formularios() {
                   <td>{f.versao}</td>
                   <td>
                     <Selo situacao={f.situacao} />
+                    {f.semVenda && <Selo situacao="Sem venda" />}
                     {f.parouEm && <span className="mudo">Parou em {f.parouEm}</span>}
                   </td>
                   <td className="mudo">{dataHora(f.ultimoAcessoEm)}</td>

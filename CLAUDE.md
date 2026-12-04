@@ -17,6 +17,9 @@ do PastaVISA (PV-037).
 - Formulário novo é definição em JSON (`lib/definicao.ts`), não código novo. A exceção é a Pasta
   Personalizada, formulário especial com tela própria (`/formulario/<token>`, `lib/pasta/`,
   `components/pasta/`), até o motor genérico ter os campos especiais.
+- Link fixo da pasta: `formularios.treinavisa.com.br/pasta`, igual para todas as clientes (decisão
+  de 03/12/2026). Um formulário por CPF ou CNPJ; sem venda ligada, o envio só segue para o PastaVISA
+  depois que a Ester confirma o pagamento. Regras em `lib/pasta/fixo.ts`.
 - CPF nunca em claro no banco, no log ou na resposta à cliente (`lib/pasta/cpf.ts`). CPF inteiro só
   pela rota de administradora.
 - Painel `/formularios` só para `admin` (Supabase Auth do PastaVISA). Rota interna nova chama

@@ -51,6 +51,15 @@ formulários que vão para clientes e leads, com ligação com o ERP, o PastaVIS
 - Marketing: captação de lead, com origem do anúncio.
 - Pesquisa de satisfação, NPS, feedback e avaliação.
 
+- **Link fixo da pasta** (decisão da Ester, 03/12/2026): `formularios.treinavisa.com.br/pasta`, um
+  link só para todas as clientes, no lugar do link por venda. O botão do ERP e a ferramenta do
+  Hamtaro foram descartados: o Hamtaro só manda esse link. A cliente digita nome, e-mail e CPF ou
+  CNPJ (com CNPJ, a Receita abre sozinha); um formulário por CPF ou CNPJ; limite por IP e por dia.
+  O formulário se liga à venda paga pelo e-mail (fila do ERP, card 10310, `ERP_URL` e `ERP_CHAVE`);
+  sem venda, aparece "Sem venda" no painel e o envio espera a Ester confirmar o pagamento.
+- **Painel baixa o envio** (03/12/2026): PDF com as respostas e as fotos dentro, e zip só das fotos
+  (`lib/pasta/pacote.ts`), também para a Ester seguir o trabalho no Claude Cowork.
+
 ## Como funciona
 
 1. **Formulário é configuração, não código.** Cada formulário é um registro no banco com uma
@@ -111,6 +120,8 @@ de novo, e nada se perde.
 - Publicar (decidido em 03/12, ainda não feito): projeto na Vercel do Michel,
   `formularios.treinavisa.com.br`, schema `formularios` no Supabase do PastaVISA, variáveis
   `FORMULARIOS_SEGREDO`, `PASTAVISA_URL` e `PASTAVISA_INTEGRACAO_CHAVE`.
+- Chave do ERP para o link fixo: a conta `formularios@servico.treinavisa.com.br` já existe no ERP;
+  falta a Ester gerar a chave e colar `ERP_URL` e `ERP_CHAVE` na Vercel.
 - Se a Ana Roberta terá uma cor de destaque (só estética) e foto.
 - As perguntas de cada triagem.
 
