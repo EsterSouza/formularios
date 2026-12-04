@@ -51,7 +51,7 @@
 .fp .lb{display:block;font-weight:700;font-size:var(--rotulo);margin-bottom:6px}
 .fp .req{color:var(--azul);font-weight:700}
 .fp .hint{display:block;color:var(--mut);font-size:var(--dica);margin:0 0 10px}
-.fp input[type=text],.fp input[type=email],.fp input[type=tel],.fp input[type=date],.fp input[type=number],.fp select,.fp textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:var(--campo)}
+.fp input[type=text],.fp input[type=email],.fp input[type=tel],.fp input[type=date],.fp input[type=number],.fp select,.fp textarea{width:100%;font-size:16px;line-height:1.4;font-family:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:var(--campo)}
 .fp textarea{min-height:110px;resize:vertical;line-height:1.5}
 .fp input::placeholder,.fp textarea::placeholder{color:light-dark(#6B7F9E,#8DA1C2)}
 .fp input:focus,.fp select:focus,.fp textarea:focus{outline:3px solid light-dark(#C9DAF8,#2D4F8A);border-color:var(--azul)}
@@ -70,18 +70,18 @@
 .fp .chips label:has(input:checked){border-color:var(--azul);background:var(--azulbg);font-weight:600}
 
 /* ---------- botões ---------- */
-.fp .btn{font:700 16px inherit;font-family:inherit;border-radius:10px;padding:12px 20px;cursor:pointer;border:1.5px solid var(--azul);background:var(--card);color:var(--azul);min-height:var(--campo);transition:filter .15s ease-out}
+.fp .btn{font-weight:700;font-size:16px;font-family:inherit;border-radius:10px;padding:12px 20px;cursor:pointer;border:1.5px solid var(--azul);background:var(--card);color:var(--azul);min-height:var(--campo);transition:filter .15s ease-out}
 .fp .btn:hover:not(:disabled){filter:brightness(1.06)}
 /* Só os dois azuis do TreinaVISA (03/12): o formulário serve também à marca da Ana, que não é rosa. */
 .fp .btn.p{background:var(--azul);border-color:var(--azul);color:#fff}
 .fp .btn.s{background:var(--card);border-color:var(--azul);color:var(--azul)}
 .fp .btn:disabled{opacity:.45;cursor:default}
-.fp .link{border:0;background:none;color:var(--azul);font:700 16px inherit;font-family:inherit;cursor:pointer;padding:10px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:44px}
-.fp .del{border:0;background:none;color:var(--err);font:600 15px inherit;font-family:inherit;cursor:pointer;padding:8px;min-height:44px}
+.fp .link{border:0;background:none;color:var(--azul);font-weight:700;font-size:16px;font-family:inherit;cursor:pointer;padding:10px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.fp .del{border:0;background:none;color:var(--err);font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;padding:8px;min-height:44px}
 .fp .item{border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
 .fp .item .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .fp .item .top b{font:500 17px var(--font-sora),Sora,Arial,sans-serif}
-.fp .add{width:100%;margin-top:16px;border:1.5px dashed var(--azul);background:none;color:var(--azul);padding:14px;font:700 16px inherit;font-family:inherit;border-radius:12px;cursor:pointer;min-height:52px}
+.fp .add{width:100%;margin-top:16px;border:1.5px dashed var(--azul);background:none;color:var(--azul);padding:14px;font-weight:700;font-size:16px;font-family:inherit;border-radius:12px;cursor:pointer;min-height:52px}
 .fp .found{background:var(--azulbg);border-radius:10px;padding:16px;margin-top:14px}
 .fp .found dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:15px}
 .fp .found dt{color:var(--mut)}
@@ -127,7 +127,7 @@
 .fp .chk li.pend{background:var(--azulbg);color:var(--ink)}
 .fp .chk li.good{background:var(--okbg);color:var(--ok)}
 .fp .chk li.bad,.fp .chk li.pend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
-.fp .chk .ir{min-height:0;padding:0;font-size:15px;white-space:nowrap}
+.fp .chk .ir{min-height:0;padding:12px 0;margin:-12px 0;font-size:15px;white-space:nowrap}
 .fp .nao-sei{margin-top:10px;min-height:0;padding:10px 14px;border-style:dashed;font-size:15px}
 .fp .lb.sub{font-weight:600;font-size:var(--dica);color:var(--mut)}
 
