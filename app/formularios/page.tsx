@@ -41,7 +41,7 @@ export default function Inicio() {
         </div>
         {cartoes && (
           <div className="soma">
-            <span>
+            <span className="rosa">
               <b>{soma("preenchendo")}</b> em aberto
             </span>
             <span>
@@ -61,21 +61,21 @@ export default function Inicio() {
                 <h2>
                   <Link href={c.painel}>{c.nome}</Link>
                 </h2>
-                <p className="mudo">{c.resumo}</p>
-                <Link className="botao" href={c.painel}>
-                  Ver respostas
-                </Link>
+                <p className="resumo">{c.resumo}</p>
+                <div className="rodape">
+                  <p className="numeros">
+                    <span>
+                      <b>{c.preenchendo}</b> em aberto
+                    </span>
+                    <span>
+                      <b>{c.enviados}</b> enviados
+                    </span>
+                  </p>
+                  <Link className="ver" href={c.painel}>
+                    Ver respostas
+                  </Link>
+                </div>
               </div>
-              <dl className="numeros">
-                <div className="aberto">
-                  <dt>Em aberto</dt>
-                  <dd>{c.preenchendo}</dd>
-                </div>
-                <div>
-                  <dt>Enviados</dt>
-                  <dd>{c.enviados}</dd>
-                </div>
-              </dl>
               <div className="links">
                 <h3>{c.links.length > 1 ? "Links fixos, um por serviço" : "Link fixo"}</h3>
                 {c.links.map((l) => (
@@ -96,7 +96,7 @@ function LinkFixo({ rotulo, url }: { rotulo: string; url: string }) {
     <div className="link-fixo">
       <span>{rotulo}</span>
       <code title={url}>{url.replace(/^https?:\/\//, "")}</code>
-      <button type="button" className="botao secundario" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopiado(true))}>
+      <button type="button" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopiado(true))}>
         {copiado ? "Copiado" : "Copiar"}
       </button>
     </div>
