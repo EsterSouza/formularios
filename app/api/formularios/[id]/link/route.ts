@@ -16,10 +16,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const r = await respostaPorId(params.id);
   if (!r) return NextResponse.json({ error: "Formulário não encontrado." }, { status: 404 });
 
-  const { token, tokenHash } = gerarToken();
+  const { token, tokenHash, tokenCifrado } = gerarToken();
   const convite = await prisma.convite.update({
     where: { id: r.convite.id },
-    data: { tokenHash, expiraEm: validadeDoLink(), revogadoEm: null, liberarErros: 0, liberarBloqueadoAte: null },
+    data: { tokenHash, tokenCifrado, expiraEm: validadeDoLink(), revogadoEm: null, liberarErros: 0, liberarBloqueadoAte: null },
   });
   return NextResponse.json(
     { id: r.id, link: `${req.nextUrl.origin}/pasta/${token}`, expiraEm: convite.expiraEm },

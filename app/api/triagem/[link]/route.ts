@@ -40,10 +40,11 @@ export async function POST(req: NextRequest, { params }: { params: { link: strin
       return erro(`Já existe um formulário com este e-mail. Abra o link que você recebeu ao começar ou ${WHATSAPP.charAt(0).toLowerCase()}${WHATSAPP.slice(1)}`, 409);
     }
 
-    const { token, tokenHash } = gerarToken();
+    const { token, tokenHash, tokenCifrado } = gerarToken();
     await prisma.convite.create({
       data: {
         tokenHash,
+        tokenCifrado,
         formularioId: formulario.id,
         origem: "link-fixo",
         nome,

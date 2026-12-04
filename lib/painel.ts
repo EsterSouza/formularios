@@ -9,6 +9,8 @@ import { prisma } from "./prisma";
 import { PASTA } from "./pasta/acesso";
 import { calcularPendencias, campoVisivel, comArquivos, etapasVisiveis, limparDados } from "./regras";
 import { lerArquivos } from "./pasta/arquivos";
+import { caminhoDoLink } from "./pasta/linkGuardado";
+import { deleteFormularioFile } from "./armazenamento";
 
 type ConviteComResposta = Convite & { resposta: Resposta | null };
 
@@ -121,8 +123,28 @@ export async function fichaDoConvite(id: string) {
     ultimoAcessoEm: ultimoAcesso({ ...c, resposta: c.resposta }),
     enviadoEm: c.resposta?.enviadaEm ?? null,
     expiraEm: c.expiraEm,
+    link: caminhoDoLink(c, "/f/"),
     versao: versao.numero,
     secoes,
     pendencias: calcularPendencias(def, dados),
   };
+}
+
+/**
+ * Apaga um formulário de vez (04/12/2026, pedido da Ester: tirar clientes de teste do painel):
+ * os arquivos no Storage, os envios na fila, a resposta e o link. Os arquivos saem primeiro;
+ * se algum falhar, nada mais é apagado e a Ester tenta de novo. A cópia que já chegou ao
+ * PastaVISA continua lá.
+ */
+export async function apagarConvite(conviteId: string): Promise<boolean> {
+  const c = await prisma.convite.findUnique({ where: { id: conviteId }, include: { resposta: true } });
+  if (!c) return false;
+  const refs = Object.values(lerArquivos(c.resposta?.arquivos)).flat().map((a) => a?.ref);
+  for (const ref of refs) await deleteFormularioFile(ref);
+  const r = c.resposta;
+  await prisma.$transaction([
+    ...(r ? [prisma.evento.deleteMany({ where: { respostaId: r.id } }), prisma.resposta.delete({ where: { id: r.id } })] : []),
+    prisma.convite.delete({ where: { id: c.id } }),
+  ]);
+  return true;
 }

@@ -66,35 +66,47 @@ function chave(segredo: string, rotulo = ROTULO): Buffer {
   return Buffer.from(crypto.hkdfSync("sha256", segredo, Buffer.alloc(0), rotulo, 32));
 }
 
-/** "v1.<iv>.<tag>.<cifrado>", em base64url. IV aleatório a cada vez. */
-export function cifrarCpf(valor: unknown, segredo?: string): string {
-  const d = soDigitos(valor);
-  if (d.length !== 11) throw new Error("CPF incompleto");
+/**
+ * "v1.<iv>.<tag>.<cifrado>", em base64url, com a chave do rótulo. IV aleatório a cada vez.
+ * Serve ao CPF e ao código do link (lib/pasta/linkGuardado.ts), cada um com rótulo próprio.
+ */
+export function cifrarTexto(texto: string, rotulo: string, segredo?: string): string {
   const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv("aes-256-gcm", chave(candidatos(segredo)[0], ROTULO_CIFRA), iv);
-  c.setAAD(Buffer.from(ROTULO_CIFRA));
-  const cifrado = Buffer.concat([c.update(d, "utf8"), c.final()]);
+  const c = crypto.createCipheriv("aes-256-gcm", chave(candidatos(segredo)[0], rotulo), iv);
+  c.setAAD(Buffer.from(rotulo));
+  const cifrado = Buffer.concat([c.update(texto, "utf8"), c.final()]);
   return ["v1", iv, c.getAuthTag(), cifrado].map((p) => (typeof p === "string" ? p : p.toString("base64url"))).join(".");
 }
 
-/** Só dígitos, ou null se adulterado, de outra chave ou mal formado. */
-export function decifrarCpf(guardado: string | null | undefined, segredo?: string): string | null {
+/** O texto, ou null se adulterado, de outra chave, de outro rótulo ou mal formado. */
+export function decifrarTexto(guardado: string | null | undefined, rotulo: string, segredo?: string): string | null {
   const partes = guardado?.split(".");
   if (!partes || partes.length !== 4 || partes[0] !== "v1") return null;
   const [iv, tag, cifrado] = partes.slice(1).map((p) => Buffer.from(p, "base64url"));
   if (iv.length !== 12 || tag.length !== 16) return null;
   for (const s of candidatos(segredo)) {
     try {
-      const d = crypto.createDecipheriv("aes-256-gcm", chave(s, ROTULO_CIFRA), iv, { authTagLength: 16 });
-      d.setAAD(Buffer.from(ROTULO_CIFRA));
+      const d = crypto.createDecipheriv("aes-256-gcm", chave(s, rotulo), iv, { authTagLength: 16 });
+      d.setAAD(Buffer.from(rotulo));
       d.setAuthTag(tag);
-      const cpf = Buffer.concat([d.update(cifrado), d.final()]).toString("utf8");
-      if (cpfValido(cpf)) return cpf;
+      return Buffer.concat([d.update(cifrado), d.final()]).toString("utf8");
     } catch {
       // outra chave, adulterado ou mal formado: tenta o próximo segredo
     }
   }
   return null;
+}
+
+export function cifrarCpf(valor: unknown, segredo?: string): string {
+  const d = soDigitos(valor);
+  if (d.length !== 11) throw new Error("CPF incompleto");
+  return cifrarTexto(d, ROTULO_CIFRA, segredo);
+}
+
+/** Só dígitos, ou null se adulterado, de outra chave ou mal formado. */
+export function decifrarCpf(guardado: string | null | undefined, segredo?: string): string | null {
+  const cpf = decifrarTexto(guardado, ROTULO_CIFRA, segredo);
+  return cpf && cpfValido(cpf) ? cpf : null;
 }
 
 export const formatarCpf = (d: string) => `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;

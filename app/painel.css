@@ -141,3 +141,13 @@
 .painel .copiar code{background:var(--acento-claro);padding:10px 12px;font-size:15px}
 .painel input:focus,.painel select:focus{border-color:var(--acento)}
 @media (prefers-reduced-motion:reduce){.painel .botao{transition:none}}
+
+/* Link da cliente e apagar (04/12/2026) */
+.painel .linha-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.painel a.botao{display:inline-flex;align-items:center;text-decoration:none}
+.painel .link-cliente{border-top:4px solid var(--acento)}
+.painel .link-cliente > .mudo:last-of-type{margin-top:10px}
+.painel .botao.perigo{background:#B42318;border-color:#B42318;color:#fff}
+.painel .apagar .linha-acoes.entre{justify-content:space-between}
+.painel .apagar .linha-acoes .mudo{margin:0}
+.painel .topo .marca{text-decoration:none;font-size:inherit}

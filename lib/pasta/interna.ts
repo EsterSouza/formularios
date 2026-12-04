@@ -3,6 +3,7 @@ import { gruposDeArquivos, secoesDaResposta } from "./leitura";
 import { calcularPendencias } from "./pendencias";
 import { ENVIADA, type RespostaPasta } from "./acesso";
 import { semVenda } from "./fixo";
+import { caminhoDoLink } from "./linkGuardado";
 import { bloqueadoAte, dadosDaCompra, edicaoLivreAte, emailDaCliente, lerResposta } from "./visao";
 
 /** Situação do formulário em palavras, para a lista e a tela da Ester. */
@@ -68,6 +69,7 @@ export function visaoInterna(r: RespostaPasta) {
     cpfMascara: r.convite.cpfMascara,
     temCpf: !!r.convite.cpfCifrado,
     expiraEm: r.convite.expiraEm,
+    link: caminhoDoLink(r.convite, "/pasta/"),
     aceiteEm: r.aceiteEm,
     aceiteNome: r.aceiteNome,
     livreAte: edicaoLivreAte(r),

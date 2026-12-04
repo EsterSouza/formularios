@@ -18,5 +18,7 @@ function criar() {
 }
 
 const global = globalThis as unknown as { prisma?: PrismaClient };
-export const prisma = global.prisma ?? criar();
+// Em dev, depois de `prisma generate` a classe nova chega pelo recarregamento: o cliente antigo
+// guardado não conhece as colunas novas e é trocado sem reiniciar o servidor.
+export const prisma = global.prisma instanceof PrismaClient ? global.prisma : criar();
 if (process.env.NODE_ENV !== "production") global.prisma = prisma;

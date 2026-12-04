@@ -68,6 +68,9 @@ model FormularioVersao {
 model Convite {
   id           String     @id @default(cuid())
   tokenHash    String     @unique
+  /// O código do link cifrado (AES-256-GCM, lib/pasta/linkGuardado.ts), para o painel copiar o
+  /// mesmo link que a pessoa recebeu. Links anteriores a 04/12/2026 não têm: o painel gera outro.
+  tokenCifrado String?
   formularioId String
   formulario   Formulario @relation(fields: [formularioId], references: [id])
   /// erp, pastavisa, inspecvisa, manual

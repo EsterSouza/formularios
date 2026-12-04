@@ -18,7 +18,8 @@ import { DELETE as apagarArquivo, POST as subirArquivo } from "@/app/api/f/[toke
 import { GET as abrirArquivo } from "@/app/api/formularios/r/[id]/arquivo/route";
 import { GET as inicio } from "@/app/api/formularios/inicio/route";
 import { GET as lista } from "@/app/api/formularios/f/[slug]/route";
-import { GET as ficha } from "@/app/api/formularios/r/[id]/route";
+import { DELETE as apagarTriagem, GET as ficha } from "@/app/api/formularios/r/[id]/route";
+import { POST as outroLink } from "@/app/api/formularios/r/[id]/link/route";
 import { CATALOGO } from "@/lib/catalogo";
 import { definicaoSchema } from "@/lib/definicao";
 
@@ -114,7 +115,9 @@ describe("triagem: painel", () => {
     const porEmail = Object.fromEntries(l.itens.map((i: { email: string }) => [i.email, i]));
     expect(porEmail["dona@clinica.test"].situacao).toBe("Enviado");
     expect(porEmail["outra@clinica.test"].situacao).toBe("Não abriu");
+    admin.negar = true; // a cliente abre sem login
     await abrir(pedido(`/api/f/x`), t(outro.codigo!));
+    admin.negar = false;
     const l2 = await (await lista(new Request(`${BASE}/x`), { params: { slug: "diagnostico-inicial" } })).json();
     expect(l2.itens.find((i: { email: string }) => i.email === "outra@clinica.test")).toMatchObject({ situacao: "Preenchendo" });
     expect((await lista(new Request(`${BASE}/x`), { params: { slug: "pasta-personalizada" } })).status).toBe(404);
@@ -176,5 +179,37 @@ describe("triagem: arquivos", () => {
 
     admin.negar = true;
     expect((await abrirArquivo(new NextRequest(url), { params: { id: convite.id } })).status).toBe(403);
+  });
+});
+
+describe("triagem: link guardado e apagar (painel)", () => {
+  const conviteDe = async () => (await prisma.convite.findFirst({ orderBy: { criadoEm: "desc" } }))!;
+  beforeEach(() => {
+    admin.negar = false;
+    vi.stubEnv("FORMULARIOS_SEGREDO", "segredo-so-dos-testes");
+  });
+  const verFicha = async (id: string) => (await ficha(pedido(`/api/formularios/r/${id}`), { params: { id } })).json();
+
+  it("a ficha devolve o link /f/ que a cliente recebeu; outro link derruba o anterior e guarda as respostas", async () => {
+    const { codigo } = await novaTriagem();
+    const c = await conviteDe();
+    expect((await verFicha(c.id)).link).toBe(`/f/${codigo}`);
+    expect((await salvar(pedido(`/api/f/${codigo}`, { method: "PUT", body: JSON.stringify({ dados: { telefone: "(21) 98888-7777" }, versaoDados: 0 }) }), t(codigo!))).status).toBe(200);
+
+    const novo = (await (await outroLink(pedido(`/api/formularios/r/${c.id}/link`, { method: "POST" }), { params: { id: c.id } })).json()).link.split("/f/")[1];
+    expect((await verFicha(c.id)).link).toBe(`/f/${novo}`);
+    expect((await abrir(pedido(`/api/f/${codigo}`), t(codigo!))).status).toBe(404);
+    expect((await (await abrir(pedido(`/api/f/${novo}`), t(novo))).json()).dados).toMatchObject({ telefone: "(21) 98888-7777" });
+  });
+
+  it("apaga a triagem de vez, mesmo antes da primeira resposta", async () => {
+    const { codigo } = await novaTriagem();
+    const c = await conviteDe();
+    admin.negar = true;
+    expect((await apagarTriagem(pedido(`/api/formularios/r/${c.id}`, { method: "DELETE" }), { params: { id: c.id } })).status).toBe(403);
+    admin.negar = false;
+    expect((await apagarTriagem(pedido(`/api/formularios/r/${c.id}`, { method: "DELETE" }), { params: { id: c.id } })).status).toBe(200);
+    expect(await prisma.convite.count()).toBe(0);
+    expect((await abrir(pedido(`/api/f/${codigo}`), t(codigo!))).status).toBe(404);
   });
 });

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, dataHora, Selo } from "@/components/painel/ui";
+import { ApagarFormulario, LinkDaCliente } from "@/components/painel/LinkDaCliente";
 
 type Ficha = {
   formulario: { nome: string; painel: string };
@@ -15,6 +16,7 @@ type Ficha = {
   ultimoAcessoEm: string | null;
   enviadoEm: string | null;
   expiraEm: string | null;
+  link: string | null;
   versao: number;
   secoes: Array<{ titulo: string; linhas: Array<[string, string, Array<{ nome: string; url: string }>?]> }>;
   pendencias: Array<{ texto: string; bloqueia: boolean; interno?: boolean }>;
@@ -25,12 +27,14 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
   const [f, setF] = useState<Ficha | null>(null);
   const [erro, setErro] = useState("");
 
-  useEffect(() => {
-    fetch(`/api/formularios/r/${params.id}`, { cache: "no-store" })
+  const api = `/api/formularios/r/${params.id}`;
+  const carregar = useCallback(() => {
+    fetch(api, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setF)
       .catch(() => setErro("Não deu para carregar este formulário."));
-  }, [params.id]);
+  }, [api]);
+  useEffect(carregar, [carregar]);
 
   if (erro) return <Aviso tom="erro">{erro}</Aviso>;
   if (!f) return <p className="mudo">Carregando…</p>;
@@ -47,6 +51,7 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
           {[f.formulario.nome, f.produto, f.email].filter(Boolean).join(" · ")}
         </p>
       </header>
+      <LinkDaCliente link={f.link} api={api} onMudou={carregar} />
       <div className="grade3">
         <section className="card">
           <h2>Andamento</h2>
@@ -83,6 +88,7 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
           </dl>
         </section>
       ))}
+      <ApagarFormulario api={api} nome={f.nome || "este formulário"} voltar={f.formulario.painel} />
     </>
   );
 }

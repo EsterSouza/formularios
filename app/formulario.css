@@ -254,3 +254,5 @@
 .fp .nivel span{background:var(--azulbg);padding:12px 16px}
 /* Lista da equipe enviada: o cadastro pessoa a pessoa fica opcional. */
 .fp .sem-req .req{display:none}
+/* Celular: o nível fica em cima da lista, em faixa cheia. */
+@media (max-width:600px){.fp .nivel{grid-template-columns:1fr}.fp .nivel b{padding:10px 14px}}

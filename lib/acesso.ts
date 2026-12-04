@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/authorization";
 import { NextResponse } from "next/server";
 import { definicaoSchema, type Dados, type Definicao } from "./definicao";
 import { calcularPendencias, comArquivos, limparDados, paraQuemResponde } from "./regras";
@@ -64,10 +65,14 @@ export function visao(a: Aberto) {
 }
 export type Visao = ReturnType<typeof visao>;
 
-/** Grava a primeira abertura e o último acesso, no máximo uma vez a cada 5 minutos por link. */
+/**
+ * Grava a primeira abertura e o último acesso, no máximo uma vez a cada 5 minutos por link.
+ * A Ester abrindo pelo painel (logada) não conta como acesso da cliente.
+ */
 export async function marcarAcesso(conviteId: string) {
   const agora = new Date();
   try {
+    if ((await requireAdmin()) === null) return;
     await prisma.convite.updateMany({ where: { id: conviteId, abertoEm: null }, data: { abertoEm: agora } });
     await prisma.convite.updateMany({
       where: { id: conviteId, OR: [{ ultimoAcessoEm: null }, { ultimoAcessoEm: { lt: new Date(agora.getTime() - 5 * 60_000) } }] },

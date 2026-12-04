@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import type { Convite, Resposta } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { FORMATO_CODIGO, hashToken, novoCodigo } from "@/lib/token";
+import { guardarCodigo } from "@/lib/pasta/linkGuardado";
 
 /** Slug do formulário e valor de `Formulario.especial`: tela própria, sem definição JSON. */
 export const PASTA = "pasta-personalizada";
@@ -32,9 +33,10 @@ export function tokenNormalizado(token: string): string | null {
 export const PARCIAL = "parcial";
 export const ENVIADA = "enviada";
 
-export function gerarToken(): { token: string; tokenHash: string } {
+/** O código do link, o hash que acha o convite e a cópia cifrada que o painel copia. */
+export function gerarToken(): { token: string; tokenHash: string; tokenCifrado: string | null } {
   const token = novoCodigo();
-  return { token, tokenHash: hashToken(token) };
+  return { token, tokenHash: hashToken(token), tokenCifrado: guardarCodigo(token) };
 }
 
 export function validadeDoLink(agora = new Date()): Date {
@@ -75,11 +77,12 @@ export async function criarLink(compra: {
   dados?: Record<string, unknown>;
 }) {
   const formulario = await formularioDaPasta();
-  const { token, tokenHash } = gerarToken();
+  const { token, tokenHash, tokenCifrado } = gerarToken();
   const expiraEm = validadeDoLink();
   const convite = await prisma.convite.create({
     data: {
       tokenHash,
+      tokenCifrado,
       formularioId: formulario.id,
       origem: compra.origem,
       refExterna: compra.vendaId ?? null,

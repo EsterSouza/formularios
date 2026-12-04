@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, CopiarTexto, dataHora, Selo } from "@/components/painel/ui";
 import { BaixarEnvio } from "@/components/painel/BaixarEnvio";
+import { ApagarFormulario, LinkDaCliente } from "@/components/painel/LinkDaCliente";
 
 type Arquivo = { indice: number; nome: string; tipo: string; tamanho: number; em: string };
 type Formulario = {
@@ -24,6 +25,7 @@ type Formulario = {
   ultimoAcessoEm: string | null;
   parouEm: string | null;
   expiraEm: string;
+  link: string | null;
   aceiteEm: string | null;
   aceiteNome: string | null;
   livreAte: string | null;
@@ -73,6 +75,8 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
         <p className="descricao">{[f.email, f.versao].filter(Boolean).join(" · ")}</p>
         <BaixarEnvio api={api} f={f} />
       </header>
+
+      <LinkDaCliente link={f.link} api={api} onMudou={carregar} />
 
       <div className="grade3">
         <section className="card">
@@ -146,6 +150,8 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
           </ul>
         </section>
       ))}
+
+      <ApagarFormulario api={api} nome={f.nome || "este formulário"} voltar="/formularios/pasta" />
     </>
   );
 }
@@ -267,14 +273,6 @@ function Acoes({ api, f, onMudou }: { api: string; f: Formulario; onMudou: () =>
             Liberar para a cliente corrigir
           </button>
         )}
-        <button
-          type="button"
-          className="botao secundario"
-          disabled={ocupado}
-          onClick={() => void pedir("link", {}, (d) => ({ texto: "Link novo criado. O anterior parou de abrir. Mande este:", link: d.link }))}
-        >
-          Gerar link novo
-        </button>
         {!f.travado &&
           (trocando ? (
             <form

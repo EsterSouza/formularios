@@ -50,7 +50,8 @@ import { DELETE as apagarArquivo, POST as subir } from "@/app/api/formulario/[to
 import { POST as liberar } from "@/app/api/formulario/[token]/liberar/route";
 import { POST as liberarInterno } from "@/app/api/formularios/[id]/liberar/route";
 import { GET as lerCpf } from "@/app/api/formularios/[id]/cpf/route";
-import { GET as abrirInterno } from "@/app/api/formularios/[id]/route";
+import { DELETE as apagarFormulario, GET as abrirInterno } from "@/app/api/formularios/[id]/route";
+import { lerCodigo } from "@/lib/pasta/linkGuardado";
 import { GET as abrirArquivo } from "@/app/api/formularios/[id]/arquivo/route";
 import { POST as enviar } from "@/app/api/formulario/[token]/enviar/route";
 import { POST as informarCpfRota } from "@/app/api/formulario/[token]/cpf/route";
@@ -88,6 +89,7 @@ async function limparBanco() {
   await prisma.convite.deleteMany();
 }
 
+const novoFormularioDoPainel = (nome?: string) => novoFormulario(nome);
 async function novoFormulario(nome = "Cliente da compra") {
   const res = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome, email: "c@exemplo.test", versao: "Digital" }) }));
   const corpo = await res.json();
@@ -634,7 +636,9 @@ describe("pasta: CPF da compra e trava depois do envio (LGPD)", () => {
     expect(f.secoes.find((x: { titulo: string }) => x.titulo === "Serviços").linhas[0][0]).toBe("Limpeza de pele");
     expect(f.arquivos.map((g: { titulo: string }) => g.titulo)).toEqual(expect.arrayContaining(["Fotos do espaço", "Logo", "Assinatura"]));
     const texto = JSON.stringify(f);
-    for (const segredo of [CPF_DIGITOS, CPF, l.convite.cpfHash, l.convite.cpfCifrado, "supabase://", token]) expect(texto).not.toContain(segredo as string);
+    for (const segredo of [CPF_DIGITOS, CPF, l.convite.cpfHash, l.convite.cpfCifrado, l.convite.tokenCifrado, "supabase://"]) expect(texto).not.toContain(segredo as string);
+    // O link vai para a Ester copiar (04/12/2026); só esta rota de administradora devolve.
+    expect(f.link).toBe(`/pasta/${token}`);
 
     const arq = await abrirArquivo(pedido(`/api/formularios/${id}/arquivo?chave=logo&i=0`), { params: { id } });
     expect(arq.status).toBe(200);
@@ -968,7 +972,29 @@ describe("pasta: link curto", () => {
 
 
 describe("pasta: rastreio do link", () => {
-  const item = async (id: string) => (await (await listar()).json()).formularios.find((f: { id: string }) => f.id === id);
+  const item = async (id: string) => {
+    admin.negar = false;
+    const achado = (await (await listar()).json()).formularios.find((f: { id: string }) => f.id === id);
+    admin.negar = true;
+    return achado;
+  };
+  // Quem abre o link é a cliente, sem login no painel; o formulário nasce pela Ester, logada.
+  beforeEach(() => {
+    admin.negar = true;
+  });
+  const novoFormulario = async () => {
+    admin.negar = false;
+    const criado = await novoFormularioDoPainel();
+    admin.negar = true;
+    return criado;
+  };
+
+  it("a Ester logada abrindo o link não conta como acesso da cliente", async () => {
+    const { token, id } = await novoFormulario();
+    admin.negar = false;
+    expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(200);
+    expect((await linha(id)).convite).toMatchObject({ abertoEm: null, ultimoAcessoEm: null });
+  });
 
   it("mostra se abriu, o último acesso e onde parou", async () => {
     const { token, id } = await novoFormulario();
@@ -1219,5 +1245,54 @@ describe("painel: baixar o envio em PDF e em zip", () => {
     expect(nomeSeguro("...")).toBe("arquivo");
     const [caminhos] = caminhosNoZip([{ chave: "etx", titulo: "Etiqueta: Laser", arquivos: [{ indice: 0, nome: "foto", tipo: "image/heic", tamanho: 1, em: "" }] }]);
     expect(caminhos).toEqual(["01 Etiqueta - Laser/01 foto.heic"]);
+  });
+});
+
+describe("pasta: link guardado e apagar (painel)", () => {
+  const ficha = async (id: string) => (await abrirInterno(pedido(`/api/formularios/${id}`), { params: { id } })).json();
+
+  it("a ficha devolve o mesmo link que a cliente recebeu, sem o código em claro no banco", async () => {
+    const { token, id } = await novoFormulario();
+    expect((await ficha(id)).link).toBe(`/pasta/${token}`);
+    expect(JSON.stringify(await linha(id))).not.toContain(token);
+    expect(lerCodigo((await linha(id)).convite.tokenCifrado, "outro-segredo")).toBeNull();
+  });
+
+  it("depois de gerar outro, a ficha mostra o novo; vencido ou sem cópia, nenhum", async () => {
+    const { id } = await novoFormulario();
+    const novo = (await (await novoLink(pedido(`/api/formularios/${id}/link`, { method: "POST" }), { params: { id } })).json()).link.split("/pasta/")[1];
+    expect((await ficha(id)).link).toBe(`/pasta/${novo}`);
+    await mudarConvite(id, { expiraEm: new Date(Date.now() - 1000) });
+    expect((await ficha(id)).link).toBeNull();
+    await mudarConvite(id, { expiraEm: new Date(Date.now() + 60_000), tokenCifrado: null });
+    expect((await ficha(id)).link).toBeNull();
+  });
+
+  it("apaga de vez: arquivos, fila, resposta e link", async () => {
+    const { token, id } = await novoFormulario();
+    expect((await mandarArquivo(token, "logo")).status).toBe(200);
+    const ref = (await linha(id)).arquivos as Record<string, Array<{ ref: string }>>;
+    await prisma.evento.create({ data: { tipo: "teste", respostaId: id, destino: "pastavisa", payload: {} } });
+    vi.mocked(apagarDeVerdade).mockClear();
+
+    admin.negar = true;
+    expect((await apagarFormulario(pedido(`/api/formularios/${id}`, { method: "DELETE" }), { params: { id } })).status).toBe(403);
+    admin.negar = false;
+    expect((await apagarFormulario(pedido(`/api/formularios/${id}`, { method: "DELETE" }), { params: { id } })).status).toBe(200);
+
+    expect(vi.mocked(apagarDeVerdade).mock.calls.map((c) => c[0])).toEqual([ref.logo[0].ref]);
+    expect(await prisma.resposta.count()).toBe(0);
+    expect(await prisma.convite.count()).toBe(0);
+    expect(await prisma.evento.count()).toBe(0);
+    expect((await abrir(pedido(`/api/formulario/x`), p(token))).status).toBe(404);
+    expect((await apagarFormulario(pedido(`/api/formularios/${id}`, { method: "DELETE" }), { params: { id } })).status).toBe(404);
+  });
+
+  it("se o arquivo não sai do Storage, nada mais é apagado", async () => {
+    const { token, id } = await novoFormulario();
+    expect((await mandarArquivo(token, "logo")).status).toBe(200);
+    vi.mocked(apagarDeVerdade).mockRejectedValueOnce(new Error("falhou"));
+    expect((await apagarFormulario(pedido(`/api/formularios/${id}`, { method: "DELETE" }), { params: { id } })).status).toBe(500);
+    expect(await prisma.resposta.count()).toBe(1);
   });
 });
