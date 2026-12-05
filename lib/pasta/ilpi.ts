@@ -53,9 +53,19 @@ export type ArquivoIlpi = {
  * Ester: nem toda cliente tem meia hora para o roteiro). Com ele, nada do bloco que se escreve
  * (texto, número) continua obrigatório, salvo o campo marcado `sempre`; as de marcar continuam.
  */
-export type BlocoIlpi = { titulo: string; ajuda?: string; campos: CampoIlpi[]; arquivos?: ArquivoIlpi[]; complemento?: ArquivoIlpi };
+export type BlocoIlpi = {
+  titulo: string;
+  ajuda?: string;
+  campos: CampoIlpi[];
+  arquivos?: ArquivoIlpi[];
+  complemento?: ArquivoIlpi;
+  /** Bloco inteiro só aparece quando o campo tem um destes valores (alimentação: tipo de serviço). */
+  mostrarSe?: CampoIlpi["mostrarSe"];
+};
 
 export type EtapaIlpi = "ap" | "sv";
+/** Perguntas que entram no lugar de aparelhos e serviços (ILPI, alimentação). */
+export type PerguntasDaAtividade = Record<EtapaIlpi, BlocoIlpi[]>;
 
 export const ROTULOS_ILPI: Record<EtapaIlpi, { n: string; t: string; d: string }> = {
   ap: {
@@ -420,13 +430,18 @@ export function dispensado(c: CampoIlpi, bloco: BlocoIlpi, temArquivo: (chave: s
 }
 
 /**
- * Pendências das perguntas de ILPI: o rótulo da pergunta e a etapa onde ela está. `temArquivo`
- * diz se o anexo obrigatório já subiu.
+ * Pendências das perguntas que substituem aparelhos e serviços: o rótulo da pergunta e a etapa onde
+ * ela está. `temArquivo` diz se o anexo obrigatório já subiu. Bloco escondido não cobra nada.
  */
-export function faltasDaIlpi(dados: Dados, temArquivo: (chave: string) => boolean = () => false): Array<{ texto: string; etapa: EtapaIlpi }> {
+export function faltasDasPerguntas(
+  perguntas: PerguntasDaAtividade,
+  dados: Dados,
+  temArquivo: (chave: string) => boolean = () => false
+): Array<{ texto: string; etapa: EtapaIlpi }> {
   const out: Array<{ texto: string; etapa: EtapaIlpi }> = [];
   for (const etapa of ["ap", "sv"] as const) {
-    for (const bloco of PERGUNTAS_ILPI[etapa]) {
+    for (const bloco of perguntas[etapa]) {
+      if (!campoIlpiVisivel(bloco, dados)) continue;
       for (const c of bloco.campos) {
         if (c.obrigatorio && campoIlpiVisivel(c, dados) && !respondido(c, dados) && !dispensado(c, bloco, temArquivo)) {
           out.push({ texto: `Falta responder: ${c.rotulo.replace(/[?:.]$/, "")}.`, etapa });
@@ -440,36 +455,47 @@ export function faltasDaIlpi(dados: Dados, temArquivo: (chave: string) => boolea
   return out;
 }
 
-/** Todos os campos de arquivo da ILPI, com o nome que aparece no painel. */
-export const ARQUIVOS_ILPI: Record<string, string> = Object.fromEntries(
-  Object.values(PERGUNTAS_ILPI)
-    .flat()
-    .flatMap((b) => [
-      ...(b.arquivos ?? []).map((a) => [a.chave, a.rotulo]),
-      ...b.campos.flatMap((c) => (c.ouArquivo ? [[c.ouArquivo.chave, c.ouArquivo.rotulo]] : [])),
-      ...(b.complemento ? [[b.complemento.chave, b.complemento.chave === "ilpiDocs" ? "Documentos da ILPI" : `Anexos: ${b.titulo}`]] : []),
-    ])
-);
+export const faltasDaIlpi = (dados: Dados, temArquivo?: (chave: string) => boolean) => faltasDasPerguntas(PERGUNTAS_ILPI, dados, temArquivo);
 
-/** Seções para o painel: uma por bloco, só o que foi respondido. */
-export function secoesDaIlpi(dados: Dados): Array<{ titulo: string; linhas: Array<[string, string]> }> {
+/** Campos de arquivo das perguntas, com o nome que aparece no painel. `nomes` troca o nome de algum anexo. */
+export function arquivosDasPerguntas(perguntas: PerguntasDaAtividade, nomes: Record<string, string> = {}): Record<string, string> {
+  return Object.fromEntries(
+    Object.values(perguntas)
+      .flat()
+      .flatMap((b) => [
+        ...(b.arquivos ?? []).map((a) => [a.chave, a.rotulo]),
+        ...b.campos.flatMap((c) => (c.ouArquivo ? [[c.ouArquivo.chave, c.ouArquivo.rotulo]] : [])),
+        ...(b.complemento ? [[b.complemento.chave, nomes[b.complemento.chave] ?? `Anexos: ${b.titulo}`]] : []),
+      ])
+  );
+}
+
+/** Todos os campos de arquivo da ILPI, com o nome que aparece no painel. */
+export const ARQUIVOS_ILPI: Record<string, string> = arquivosDasPerguntas(PERGUNTAS_ILPI, { ilpiDocs: "Documentos da ILPI" });
+
+/** Seções para o painel: uma por bloco visível, só o que foi respondido. */
+export function secoesDasPerguntas(perguntas: PerguntasDaAtividade, dados: Dados): Array<{ titulo: string; linhas: Array<[string, string]> }> {
   return (["ap", "sv"] as const)
     .flatMap((etapa) =>
-      PERGUNTAS_ILPI[etapa].map((bloco) => ({
-        titulo: bloco.titulo,
-        linhas: bloco.campos
-          .filter((c) => campoIlpiVisivel(c, dados))
-          .map((c): [string, string] => {
-            const v = valorDe(dados, c.id);
-            const outro = valorDe(dados, `${c.id}Outro`) as string;
-            const lista = (Array.isArray(v) ? v : v ? [v] : []).map((x) => (x === "Outro" && outro ? outro : x));
-            return [c.rotulo, lista.join(", ")];
-          })
-          .filter(([, v]) => v !== ""),
-      }))
+      perguntas[etapa]
+        .filter((bloco) => campoIlpiVisivel(bloco, dados))
+        .map((bloco) => ({
+          titulo: bloco.titulo,
+          linhas: bloco.campos
+            .filter((c) => campoIlpiVisivel(c, dados))
+            .map((c): [string, string] => {
+              const v = valorDe(dados, c.id);
+              const outro = valorDe(dados, `${c.id}Outro`) as string;
+              const lista = (Array.isArray(v) ? v : v ? [v] : []).map((x) => (x === "Outro" && outro ? outro : x));
+              return [c.rotulo, lista.join(", ")];
+            })
+            .filter(([, v]) => v !== ""),
+        }))
     )
     .filter((s) => s.linhas.length);
 }
+
+export const secoesDaIlpi = (dados: Dados) => secoesDasPerguntas(PERGUNTAS_ILPI, dados);
 
 /** Profissões que só a ILPI vê, além das da lista geral. */
 export const PROFISSOES_ILPI = [

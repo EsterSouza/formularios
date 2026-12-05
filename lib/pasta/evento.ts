@@ -1,5 +1,6 @@
 import { lerArquivos, type ArquivosFormulario } from "./arquivos";
-import { PASTA, type RespostaPasta } from "./acesso";
+import { PASTA, PASTA_ALIMENTACAO, type RespostaPasta } from "./acesso";
+import { ATIVIDADE_ALIMENTACAO } from "./alimentacao";
 import { gruposDeArquivos, secoesDaResposta } from "./leitura";
 import type { Pendencia } from "./pendencias";
 import { emailDaCliente, lerResposta } from "./visao";
@@ -27,7 +28,8 @@ export function payloadDaPasta(r: RespostaPasta, pendencias: Pendencia[], enviad
   const dados = lerResposta(r.dados);
   return {
     origemId: r.id,
-    formulario: PASTA,
+    // Pasta de alimentação (PV-045) chega ao PastaVISA com o nome dela, para não misturar.
+    formulario: (dados.cad as { ativ?: unknown } | undefined)?.ativ === ATIVIDADE_ALIMENTACAO ? PASTA_ALIMENTACAO : PASTA,
     enviadaEm: enviadaEm.toISOString(),
     compra: { nome: r.convite.nome, email: emailDaCliente(r), versao: r.convite.produto, vendaId: r.convite.refExterna },
     dados,

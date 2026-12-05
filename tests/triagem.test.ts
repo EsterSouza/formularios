@@ -107,7 +107,7 @@ describe("triagem: painel", () => {
     expect(enviado.status).toBe(200);
 
     const cartoes = (await (await inicio()).json()).formularios;
-    expect(cartoes.map((c: { slug: string }) => c.slug)).toEqual(["pasta-personalizada", "diagnostico-inicial", "diagnostico-alimentacao"]);
+    expect(cartoes.map((c: { slug: string }) => c.slug)).toEqual(["pasta-personalizada", "diagnostico-inicial", "diagnostico-alimentacao", "pasta-alimentacao"]);
     expect(cartoes[1]).toMatchObject({ total: 2, enviados: 1, preenchendo: 1 });
     expect(cartoes[1].links.map((l: { caminho: string }) => l.caminho)).toEqual(["/triagem/vistoria", "/triagem/consultoria-360"]);
 

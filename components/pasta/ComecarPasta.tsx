@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 /** Link fixo da pasta: nome, e-mail e CPF ou CNPJ; abre o formulário da cliente. */
-export function ComecarPasta() {
+export function ComecarPasta({ pasta }: { pasta?: "alimentacao" }) {
   const router = useRouter();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -21,7 +21,7 @@ export function ComecarPasta() {
       const res = await fetch("/api/pasta", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome, email, documento }),
+        body: JSON.stringify({ nome, email, documento, pasta }),
       });
       const d = (await res.json().catch(() => ({}))) as { codigo?: string; error?: string };
       if (!res.ok || !d.codigo) throw new Error(d.error || "Não conseguimos abrir seu formulário agora. Tente de novo.");
@@ -36,7 +36,14 @@ export function ComecarPasta() {
     <div className="fp">
       <main className="shell unica">
         <header className="brand">
-          <b>Pasta Sanitária Personalizada</b>
+          {pasta === "alimentacao" ? (
+            <div className="assina">
+              <b>Ana Roberta</b>
+              <span>Consultora sanitária · Pasta de alimentação</span>
+            </div>
+          ) : (
+            <b>Pasta Sanitária Personalizada</b>
+          )}
           <span>TreinaVISA</span>
         </header>
         <form className="card" onSubmit={comecar}>

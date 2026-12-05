@@ -29,30 +29,36 @@ export async function passouDoTeto(agora = new Date()): Promise<boolean> {
   return n >= TETO_DO_DIA;
 }
 
+/**
+ * Onde procurar repetição: na mesma pasta (a da Ester e a de alimentação são separadas; a mesma
+ * cliente pode comprar as duas). Sem o id, em todas as pastas.
+ */
+const naPasta = (formularioId?: string) => (formularioId ? { formularioId } : { formulario: { especial: PASTA } });
+
 /** Já existe formulário (não revogado) da pasta com este CPF, fora o convite `exceto`. */
-export async function cpfJaUsado(cpf: string, exceto?: string): Promise<boolean> {
+export async function cpfJaUsado(cpf: string, exceto?: string, formularioId?: string): Promise<boolean> {
   const c = await prisma.convite.findFirst({
-    where: { cpfHash: { in: hashesCpf(cpf) }, revogadoEm: null, formulario: { especial: PASTA }, ...(exceto ? { id: { not: exceto } } : {}) },
+    where: { cpfHash: { in: hashesCpf(cpf) }, revogadoEm: null, ...naPasta(formularioId), ...(exceto ? { id: { not: exceto } } : {}) },
     select: { id: true },
   });
   return !!c;
 }
 
 /** O mesmo, pelo HMAC já gravado (no envio, quando o CPF em claro não está mais aqui). */
-export async function hashCpfJaUsado(cpfHash: string, exceto: string): Promise<boolean> {
+export async function hashCpfJaUsado(cpfHash: string, exceto: string, formularioId?: string): Promise<boolean> {
   const c = await prisma.convite.findFirst({
-    where: { cpfHash, revogadoEm: null, formulario: { especial: PASTA }, id: { not: exceto } },
+    where: { cpfHash, revogadoEm: null, ...naPasta(formularioId), id: { not: exceto } },
     select: { id: true },
   });
   return !!c;
 }
 
 /** Já existe formulário (não revogado) da pasta com este CNPJ, fora a resposta `exceto`. */
-export async function cnpjJaUsado(cnpj: unknown, exceto?: string): Promise<boolean> {
+export async function cnpjJaUsado(cnpj: unknown, exceto?: string, formularioId?: string): Promise<boolean> {
   const d = soDigitos(cnpj);
   if (d.length !== 14) return false;
   const respostas = await prisma.resposta.findMany({
-    where: { formulario: { especial: PASTA }, convite: { is: { revogadoEm: null } }, ...(exceto ? { id: { not: exceto } } : {}) },
+    where: { ...naPasta(formularioId), convite: { is: { revogadoEm: null } }, ...(exceto ? { id: { not: exceto } } : {}) },
     select: { dados: true },
   });
   return respostas.some((r) => soDigitos((r.dados as { cad?: { cnpj?: unknown } } | null)?.cad?.cnpj) === d);

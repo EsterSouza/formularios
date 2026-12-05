@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Confira o CPF. Esse número não existe." }, { status: 400, headers: SEM_CACHE });
     }
     // Link fixo: um formulário por CPF.
-    if (resposta.convite.origem === ORIGEM_FIXO && (await cpfJaUsado(String(corpo!.cpf), resposta.convite.id))) {
+    if (resposta.convite.origem === ORIGEM_FIXO && (await cpfJaUsado(String(corpo!.cpf), resposta.convite.id, resposta.formularioId))) {
       return NextResponse.json(
         { error: "Já existe um formulário com este CPF. Fale com a gente no WhatsApp (21) 99339-7315." },
         { status: 409, headers: SEM_CACHE }

@@ -35,6 +35,15 @@ import {
   dispensado,
   type EtapaIlpi,
 } from "@/lib/pasta/ilpi";
+import {
+  AMBIENTES_ALIMENTACAO,
+  ATIVIDADE_ALIMENTACAO,
+  EQUIPE_ALIMENTACAO,
+  PERGUNTAS_ALIMENTACAO,
+  PROFISSOES_ALIMENTACAO,
+  ROTULOS_ALIMENTACAO,
+  TERCEIRIZADOS_ALIMENTACAO,
+} from "@/lib/pasta/alimentacao";
 
 /* Formulário da Pasta Personalizada (PV-037): o protótipo v2 ligado às rotas do
    PV-036. A resposta é salva sozinha no servidor; arquivos sobem na hora; as
@@ -63,6 +72,16 @@ type Etapa = { id: (typeof ETAPAS)[number]["id"]; n: string; t: string; d: strin
 const ETAPAS_ILPI: Etapa[] = ETAPAS.map((e) =>
   e.id === "ap" || e.id === "sv" ? { id: e.id, ...ROTULOS_ILPI[e.id] } : e.id === "eq" ? { id: e.id, n: "Equipe", t: EQUIPE_ILPI.t, d: EQUIPE_ILPI.d } : e
 );
+/** Serviço de alimentação (PV-045, 05/12): o mesmo arranjo da ILPI, com as perguntas da Ana. */
+const ETAPAS_ALIMENTACAO: Etapa[] = ETAPAS.map((e) =>
+  e.id === "ap" || e.id === "sv"
+    ? { id: e.id, ...ROTULOS_ALIMENTACAO[e.id] }
+    : e.id === "eq"
+      ? { id: e.id, n: "Equipe", t: EQUIPE_ALIMENTACAO.t, d: EQUIPE_ALIMENTACAO.d }
+      : e
+);
+/** Atividades que cadastram a equipe inteira e trocam aparelhos e serviços por perguntas próprias. */
+const ATIVIDADES_COM_EQUIPE = [ATIVIDADE_ILPI, ATIVIDADE_ALIMENTACAO];
 
 /** `nsCnpj`, `nsNum`: a cliente marcou "Não tenho essa informação". */
 type Pessoa = { nome: string; vinc: string; cnpj: string; nsCnpj: boolean; prof: string; profOutra: string; uf: string; num: string; nsNum: boolean; cargo: string; carga: string; turno: string };
@@ -94,6 +113,8 @@ interface Resposta {
   entrega: { mesmo: boolean; endereco: string };
   /** Perguntas da ILPI (lib/pasta/ilpi.ts); `<id>Outro` guarda o texto do "Outro". */
   ilpi: Record<string, string | string[]>;
+  /** Perguntas do serviço de alimentação (lib/pasta/alimentacao.ts), no mesmo formato. */
+  alim: Record<string, string | string[]>;
 }
 
 type ArquivoVisto = { nome: string; tipo: string; tamanho: number; em: string };
@@ -127,6 +148,7 @@ const vazia = (): Resposta => ({
   adicionais: "",
   entrega: { mesmo: false, endereco: "" },
   ilpi: {},
+  alim: {},
 });
 
 /** Junta o rascunho salvo com a resposta vazia, campo a campo, para versões antigas não quebrarem a tela. */
@@ -140,8 +162,9 @@ function completar(salva: Partial<Resposta>): Resposta {
     est: { ...base.est, ...salva.est },
     entrega: { ...base.entrega, ...salva.entrega },
     ilpi: { ...salva.ilpi },
-    // Na ILPI a pessoa que preenche cadastra a equipe inteira, inclusive ela.
-    papel: salva.cad?.ativ === ATIVIDADE_ILPI ? "admin" : salva.papel ?? base.papel,
+    alim: { ...salva.alim },
+    // Na ILPI e na alimentação a pessoa que preenche cadastra a equipe inteira, inclusive ela.
+    papel: ATIVIDADES_COM_EQUIPE.includes(salva.cad?.ativ ?? "") ? "admin" : salva.papel ?? base.papel,
     aparelhos: (salva.aparelhos ?? []).map((a): Aparelho => ({ ...novoAparelho(), ...(a as Partial<Aparelho>) })),
     equipe: (salva.equipe ?? []).map((p): Pessoa => ({ ...novaPessoa(), ...(p as Partial<Pessoa>) })),
     // Dedetização e caixa d'água sempre aparecem, mesmo em rascunho antigo.
@@ -587,6 +610,7 @@ export function FormularioCliente({ token }: { token: string }) {
     return (
       <FormularioEnviado
         api={api}
+        quem={r.cad.ativ === ATIVIDADE_ALIMENTACAO ? "Ana" : "Ester"}
         visao={visao}
         onLiberado={(v) => {
           versao.current = Number(v.resposta?._v) || 0;
@@ -613,7 +637,13 @@ export function FormularioCliente({ token }: { token: string }) {
 
   const embel = r.cad.ativ === ATIVIDADE_EMBELEZAMENTO;
   const ilpi = r.cad.ativ === ATIVIDADE_ILPI;
-  const etapas: Etapa[] = ilpi ? ETAPAS_ILPI : [...ETAPAS];
+  const alim = r.cad.ativ === ATIVIDADE_ALIMENTACAO;
+  /** PV-045: a pasta de alimentação é da Ana; a cliente fala com ela, não com a Ester. */
+  const quem = alim ? "Ana" : "Ester";
+  /** ILPI ou alimentação: equipe inteira e perguntas próprias no lugar de aparelhos e serviços. */
+  const comEquipe = ilpi || alim;
+  const equipeDoPerfil = ilpi ? EQUIPE_ILPI : alim ? EQUIPE_ALIMENTACAO : null;
+  const etapas: Etapa[] = ilpi ? ETAPAS_ILPI : alim ? ETAPAS_ALIMENTACAO : [...ETAPAS];
   const etapa = etapas[r.step] ?? etapas[0];
   const sozinha = r.papel === "sozinha";
   const obra = r.cad.func === "obra";
@@ -735,7 +765,7 @@ export function FormularioCliente({ token }: { token: string }) {
                 <b>{visao!.compra.cpf}</b>. Mostramos só parte do número. Usamos o CPF para confirmar que é você{pedeEntrega(versao) ? " e na etiqueta de envio da sua pasta" : ""}.
               </span>
               <Radios nome="cpfConfere" valor={c.cpfConfere} opcoes={[["sim", "Está certo"], ["nao", "Não é o meu CPF"]]} onChange={(v) => mudar((n) => { n.cad.cpfConfere = v; })} />
-              {c.cpfConfere === "nao" && <p className="note i">Sem problema. A Ester confere com você antes de começar.</p>}
+              {c.cpfConfere === "nao" && <p className="note i">Sem problema. A {quem} confere com você antes de começar.</p>}
             </div>
           )}
           {!c.semCnpj && (
@@ -825,8 +855,8 @@ export function FormularioCliente({ token }: { token: string }) {
         <div className="card">
           <h3>Seu negócio</h3>
           <div className="q">
-            <span className="lb">Qual é a atividade?<Req /></span>
-            <Radios nome="ativ" valor={c.ativ} opcoes={ATIVIDADES} onChange={(v) => mudar((n) => { n.cad.ativ = v; if (v === ATIVIDADE_ILPI) n.papel = "admin"; })} />
+            {!alim && <span className="lb">Qual é a atividade?<Req /></span>}
+            {!alim && <Radios nome="ativ" valor={c.ativ} opcoes={ATIVIDADES} onChange={(v) => mudar((n) => { n.cad.ativ = v; if (ATIVIDADES_COM_EQUIPE.includes(v)) n.papel = "admin"; })} />}
             {c.ativ === "Outra" && (
               <div style={{ marginTop: 10 }}>
                 <Texto ph="Escreva qual é" valor={c.ativOutra} onChange={(v) => mudar((n) => { n.cad.ativOutra = v; })} />
@@ -847,28 +877,28 @@ export function FormularioCliente({ token }: { token: string }) {
   }
 
   function sEq(): ReactNode {
-    const listaDaEquipe = ilpi && (arquivos[EQUIPE_ILPI.lista.chave]?.length ?? 0) > 0;
+    const listaDaEquipe = !!equipeDoPerfil && (arquivos[equipeDoPerfil.lista.chave]?.length ?? 0) > 0;
     return (
       <>
-        {ilpi && (
+        {equipeDoPerfil && (
           <div className="card">
             <h3>Quem cadastrar</h3>
-            <p className="help">Cadastre toda a equipe da casa, não só quem é da saúde.</p>
+            <p className="help">{ilpi ? "Cadastre toda a equipe da casa, não só quem é da saúde." : "Cadastre toda a equipe, não só quem cozinha."}</p>
             <div className="niveis">
-              {EQUIPE_ILPI.grupos.map((g) => (
+              {equipeDoPerfil.grupos.map((g) => (
                 <div className="nivel" key={g.nivel}>
                   <b>{g.nivel}</b>
                   <span>{g.quem}</span>
                 </div>
               ))}
             </div>
-            <p className="help">{EQUIPE_ILPI.ajuda}</p>
+            <p className="help">{equipeDoPerfil.ajuda}</p>
             <div className="item">
-              {Arquivo({ ...EQUIPE_ILPI.lista, varios: true, aceita: "image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv" })}
+              {Arquivo({ ...equipeDoPerfil.lista, varios: true, aceita: "image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv" })}
             </div>
           </div>
         )}
-        {!ilpi && (
+        {!comEquipe && (
         <div className="card">
           <h3>Qual é o seu papel?</h3>
           <p className="help">Escolha a opção que descreve você.</p>
@@ -898,12 +928,14 @@ export function FormularioCliente({ token }: { token: string }) {
         )}
         {(r.papel === "equipe" || r.papel === "admin") && (
           <div className={`card${listaDaEquipe ? " sem-req" : ""}`}>
-            <h3>{ilpi ? "Equipe" : r.papel === "admin" ? "Profissionais que atendem" : "Equipe e parceiras"}</h3>
+            <h3>{comEquipe ? "Equipe" : r.papel === "admin" ? "Profissionais que atendem" : "Equipe e parceiras"}</h3>
             <p className="help">
               {listaDaEquipe
                 ? "Você mandou a lista da equipe. Cadastrar aqui é opcional."
                 : ilpi
                   ? "Uma pessoa por vez. Inclua você, se trabalha na casa."
+                  : alim
+                  ? "Uma pessoa por vez. Inclua você, se trabalha no negócio."
                   : "Cadastre as funcionárias e parceiras que atendem no espaço."}
             </p>
             {r.equipe.map((p, i) => (
@@ -914,7 +946,7 @@ export function FormularioCliente({ token }: { token: string }) {
                 </div>
                 <div className="q">
                   <span className="lb">Vínculo<Req /></span>
-                  <Radios nome={`vinc${i}`} valor={p.vinc} opcoes={ilpi ? [["CLT", "Funcionária (CLT)"], ["PJ", "Parceira (PJ)"], ["Autônoma (RPA)", "Autônoma (RPA)"], ["Terceirizada", "De empresa terceirizada"], ["Voluntária", "Voluntária"]] : [["CLT", "Funcionária (CLT)"], ["PJ", "Parceira (PJ)"]]} onChange={(v) => mudar((n) => { n.equipe[i].vinc = v; })} />
+                  <Radios nome={`vinc${i}`} valor={p.vinc} opcoes={ilpi ? [["CLT", "Funcionária (CLT)"], ["PJ", "Parceira (PJ)"], ["Autônoma (RPA)", "Autônoma (RPA)"], ["Terceirizada", "De empresa terceirizada"], ["Voluntária", "Voluntária"]] : alim ? [["CLT", "Funcionária (CLT)"], ["PJ", "Parceira (PJ)"], ["Freelancer", "Freelancer ou diarista"], ["Sócia ou familiar", "Sócia ou familiar"]] : [["CLT", "Funcionária (CLT)"], ["PJ", "Parceira (PJ)"]]} onChange={(v) => mudar((n) => { n.equipe[i].vinc = v; })} />
                 </div>
                 <div className="q">
                   <label className="lb">Nome completo<Req /></label>
@@ -932,7 +964,7 @@ export function FormularioCliente({ token }: { token: string }) {
                   p={p}
                   onChange={(campo, v) => mudar((n) => { n.equipe[i][campo] = v; })}
                   naoSei={{ marcado: p.nsNum, onChange: (v) => mudar((n) => { n.equipe[i].nsNum = v; }) }}
-                  profissoes={ilpi ? [...PROFISSOES.filter((x) => x !== "Outra"), ...PROFISSOES_ILPI, "Outra"] : PROFISSOES}
+                  profissoes={ilpi ? [...PROFISSOES.filter((x) => x !== "Outra"), ...PROFISSOES_ILPI, "Outra"] : alim ? PROFISSOES_ALIMENTACAO : PROFISSOES}
                 />
                 {ilpi && (
                   <>
@@ -951,6 +983,12 @@ export function FormularioCliente({ token }: { token: string }) {
                       </div>
                     </div>
                   </>
+                )}
+                {alim && (
+                  <div className="q">
+                    <label className="lb">Dias e horário de trabalho</label>
+                    <Texto ph="Ex.: segunda a sábado, das 7h às 15h" valor={p.turno} onChange={(v) => mudar((n) => { n.equipe[i].turno = v; })} />
+                  </div>
                 )}
               </div>
             ))}
@@ -1144,7 +1182,7 @@ export function FormularioCliente({ token }: { token: string }) {
           <h3>Ambientes<Req /></h3>
           <p className="help">Marque tudo o que existe no espaço.</p>
           <div className="q">
-            <Chips valores={e.amb} opcoes={ilpi ? [...AMBIENTES, ...AMBIENTES_ILPI] : AMBIENTES} onChange={(v) => mudar((n) => { n.est.amb = v; })} />
+            <Chips valores={e.amb} opcoes={ilpi ? [...AMBIENTES, ...AMBIENTES_ILPI] : alim ? AMBIENTES_ALIMENTACAO : AMBIENTES} onChange={(v) => mudar((n) => { n.est.amb = v; })} />
           </div>
           {e.amb.includes("Sala de atendimento") && (
             <div className="q">
@@ -1179,7 +1217,7 @@ export function FormularioCliente({ token }: { token: string }) {
             )}
           </div>
           <div className="q">
-            <span className="lb">Empresa que coleta os resíduos{!embel && <Req />}</span>
+            <span className="lb">Empresa que coleta os resíduos{!embel && !alim && <Req />}</span>
             {!e.nsColeta && (
               <div className="two">
                 <div className="q">
@@ -1196,7 +1234,7 @@ export function FormularioCliente({ token }: { token: string }) {
             <NaoSei marcado={e.nsColeta} onChange={(v) => mudar((n) => { n.est.nsColeta = v; })} />
           </div>
         </div>
-        {!embel && (
+        {!embel && !alim && (
           <div className="card">
             <h3>Materiais e produtos</h3>
             <div className="q">
@@ -1229,7 +1267,7 @@ export function FormularioCliente({ token }: { token: string }) {
                   <div className="q">
                     <label className="lb">Serviço<Req /></label>
                     <select value={t.serv} onChange={(ev) => mudar((n) => { n.terc[i].serv = ev.target.value; })}>
-                      {["", ...TERCEIRIZADOS.filter((v) => !TERCEIRIZADOS_FIXOS.includes(v))].map((v) => (
+                      {["", ...TERCEIRIZADOS.filter((v) => !TERCEIRIZADOS_FIXOS.includes(v) && v !== "Outro"), ...(alim ? TERCEIRIZADOS_ALIMENTACAO : []), "Outro"].map((v) => (
                         <option key={v} value={v}>{v}</option>
                       ))}
                     </select>
@@ -1415,8 +1453,8 @@ export function FormularioCliente({ token }: { token: string }) {
           {!envio && (
             <p className="note i" style={{ marginTop: 0 }}>
               {travas.length > 0
-                ? "O botão \"Enviar para a Ester\", na barra de baixo, fica liberado quando nada faltar."
-                : "Nada faltando. Clique em \"Enviar para a Ester\", na barra de baixo."}
+                ? `O botão "Enviar para a ${quem}", na barra de baixo, fica liberado quando nada faltar.`
+                : `Nada faltando. Clique em "Enviar para a ${quem}", na barra de baixo.`}
             </p>
           )}
           {envio && <p className={`note ${envio.tom}`}>{envio.texto}</p>}
@@ -1424,19 +1462,24 @@ export function FormularioCliente({ token }: { token: string }) {
             <p className="note o">Enviado em {new Date(visao!.enviadoEm).toLocaleString("pt-BR")}. Se corrigir algo, envie de novo.</p>
           )}
           {visao!.enviadoEm && visao!.estado === "rascunho" && (
-            <p className="note i">Formulário liberado para corrigir. Envie de novo para a Ester receber a versão nova.</p>
+            <p className="note i">Formulário liberado para corrigir. Envie de novo para a {quem} receber a versão nova.</p>
           )}
         </div>
       </>
     );
   }
 
-  /** Perguntas da ILPI (04/12), no lugar de aparelhos e serviços. Definidas em lib/pasta/ilpi.ts. */
+  /**
+   * Perguntas da ILPI (04/12) ou do serviço de alimentação (05/12), no lugar de aparelhos e
+   * serviços. Definidas em lib/pasta/ilpi.ts e lib/pasta/alimentacao.ts.
+   */
   function sIlpi(qual: EtapaIlpi): ReactNode {
-    const d = r.ilpi;
+    const chave = alim ? "alim" : "ilpi";
+    const perguntas = alim ? PERGUNTAS_ALIMENTACAO : PERGUNTAS_ILPI;
+    const d = r[chave];
     const valor = (id: string) => (typeof d[id] === "string" ? (d[id] as string) : "");
     const lista = (id: string) => (Array.isArray(d[id]) ? (d[id] as string[]) : []);
-    const por = (id: string, v: string | string[]) => mudar((n) => { n.ilpi = { ...n.ilpi, [id]: v }; });
+    const por = (id: string, v: string | string[]) => mudar((n) => { n[chave] = { ...n[chave], [id]: v }; });
     // Anexo num quadro próprio, para não colar na caixa de resposta de cima.
     const anexo = (a: ArquivoIlpi) => (
       <div className="item" key={a.chave}>
@@ -1446,7 +1489,7 @@ export function FormularioCliente({ token }: { token: string }) {
     const subiu = (chave: string) => (arquivos[chave]?.length ?? 0) > 0;
     const campo = (c: CampoIlpi, b: BlocoIlpi) => {
       if (!campoIlpiVisivel(c, d)) return null;
-      const id = `ilpi-${c.id}`;
+      const id = `${chave}-${c.id}`;
       const rotulo = (
         <>
           {c.rotulo}
@@ -1477,7 +1520,7 @@ export function FormularioCliente({ token }: { token: string }) {
     };
     return (
       <>
-        {PERGUNTAS_ILPI[qual].map((b) => (
+        {perguntas[qual].filter((b) => campoIlpiVisivel(b, d)).map((b) => (
           <div className="card" key={b.titulo}>
             <h3>{b.titulo}</h3>
             {b.ajuda && <p className="help">{b.ajuda}</p>}
@@ -1493,8 +1536,8 @@ export function FormularioCliente({ token }: { token: string }) {
   const telas: Record<(typeof ETAPAS)[number]["id"], () => ReactNode> = {
     cad: sCad,
     eq: sEq,
-    ap: ilpi ? () => sIlpi("ap") : sAp,
-    sv: ilpi ? () => sIlpi("sv") : sSv,
+    ap: comEquipe ? () => sIlpi("ap") : sAp,
+    sv: comEquipe ? () => sIlpi("sv") : sSv,
     es: sEs,
     ft: sFt,
     tm: sTm,
@@ -1507,7 +1550,14 @@ export function FormularioCliente({ token }: { token: string }) {
     <div className="fp">
       <div className="shell">
         <header className="brand">
-          <b>Pasta Sanitária Personalizada</b>
+          {alim ? (
+            <div className="assina">
+              <b>Ana Roberta</b>
+              <span>Consultora sanitária · Pasta de alimentação</span>
+            </div>
+          ) : (
+            <b>Pasta Sanitária Personalizada</b>
+          )}
           <span>TreinaVISA</span>
         </header>
         <aside className="lado">
@@ -1540,7 +1590,7 @@ export function FormularioCliente({ token }: { token: string }) {
           {editouDepois && r.step !== ETAPAS.length - 1 && (
             <p className="note i aviso-topo">
               Formulário liberado para corrigir. Depois,{" "}
-              <button className="link" type="button" onClick={() => irPara(ETAPAS.length - 1)}>envie de novo</button> para a Ester receber a versão nova.
+              <button className="link" type="button" onClick={() => irPara(ETAPAS.length - 1)}>envie de novo</button> para a {quem} receber a versão nova.
             </p>
           )}
           <div className="head">
@@ -1592,7 +1642,7 @@ export function FormularioCliente({ token }: { token: string }) {
                 title={(visao.pendencias || []).some((p) => p.bloqueia) ? "Complete o que falta para enviar." : undefined}
                 onClick={() => void enviar()}
               >
-                <span className="longo">Enviar para a Ester</span>
+                <span className="longo">Enviar para a {quem}</span>
                 <span className="curto">Enviar</span>
               </button>
             )}
@@ -1879,7 +1929,7 @@ function CampoServico({ id, valor, catalogo, onChange }: { id: string; valor: st
  * Depois, o link pode ter sido repassado: para corrigir, a cliente digita o CPF
  * da compra; o número vai só para o servidor conferir e sai da tela na hora.
  */
-function FormularioEnviado({ api, visao, onLiberado }: { api: string; visao: Visao; onLiberado: (v: Visao) => void }) {
+function FormularioEnviado({ api, quem, visao, onLiberado }: { api: string; quem: string; visao: Visao; onLiberado: (v: Visao) => void }) {
   const [abrir, setAbrir] = useState(false);
   const [cpf, setCpf] = useState("");
   const [msg, setMsg] = useState<{ texto: string; tom: "w" | "i" } | null>(null);
@@ -1936,9 +1986,9 @@ function FormularioEnviado({ api, visao, onLiberado }: { api: string; visao: Vis
             Quero corrigir algo
           </button>
         ) : !visao.liberacao?.comCpf ? (
-          <p className="note i" style={{ marginTop: 20 }}>Para corrigir, fale com a Ester pelo {CONTATO}.</p>
+          <p className="note i" style={{ marginTop: 20 }}>Para corrigir, fale com a {quem} pelo {CONTATO}.</p>
         ) : bloqueado ? (
-          <p className="note w" style={{ marginTop: 20 }}>Muitas tentativas com CPF errado. Tente de novo amanhã ou fale com a Ester pelo {CONTATO}.</p>
+          <p className="note w" style={{ marginTop: 20 }}>Muitas tentativas com CPF errado. Tente de novo amanhã ou fale com a {quem} pelo {CONTATO}.</p>
         ) : (
           <form
             className="q"

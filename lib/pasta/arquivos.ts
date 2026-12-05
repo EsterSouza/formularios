@@ -7,6 +7,7 @@
 
 import { safeStorageFileName } from "@/lib/armazenamento";
 import { ARQUIVOS_ILPI } from "@/lib/pasta/ilpi";
+import { ARQUIVOS_ALIMENTACAO } from "@/lib/pasta/alimentacao";
 
 export interface ArquivoFormulario {
   ref: string;
@@ -44,8 +45,12 @@ const CHAVES_FIXAS: Record<string, RegExp> = {
   ...Object.fromEntries(Object.keys(ARQUIVOS_ILPI).map((chave) => [chave, TERMO_PROPRIO])),
   ilpiPlanta: IMAGEM_OU_PDF,
   ilpiCronograma: IMAGEM_OU_PDF,
+  // Serviço de alimentação (05/12): o anexo de cada assunto aceita foto, PDF e Word.
+  ...Object.fromEntries(Object.keys(ARQUIVOS_ALIMENTACAO).map((chave) => [chave, TERMO_PROPRIO])),
   // Lista da equipe: também planilha (Excel e CSV).
   ilpiEquipe:
+    /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|application\/vnd\.ms-excel|text\/csv)$/,
+  alimEquipe:
     /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|application\/vnd\.ms-excel|text\/csv)$/,
 };
 

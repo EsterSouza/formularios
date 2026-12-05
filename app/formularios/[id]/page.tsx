@@ -26,6 +26,7 @@ type Formulario = {
   parouEm: string | null;
   expiraEm: string;
   link: string | null;
+  lista: string;
   aceiteEm: string | null;
   aceiteNome: string | null;
   livreAte: string | null;
@@ -66,7 +67,7 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
   return (
     <>
       <header className="cabecalho">
-        <Link href="/formularios/pasta">Voltar para a lista</Link>
+        <Link href={f?.lista ?? "/formularios/pasta"}>Voltar para a lista</Link>
         <div className="cabeca">
           <h1>{f.nome || "Sem nome"}</h1>
           <Selo situacao={f.situacao} />
@@ -151,7 +152,7 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
         </section>
       ))}
 
-      <ApagarFormulario api={api} nome={f.nome || "este formulário"} voltar="/formularios/pasta" />
+      <ApagarFormulario api={api} nome={f.nome || "este formulário"} voltar={f.lista} />
     </>
   );
 }

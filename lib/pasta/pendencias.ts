@@ -23,6 +23,7 @@ import {
   versaoDaCompra,
 } from "./opcoes";
 import { ATIVIDADE_ILPI, faltasDaIlpi } from "./ilpi";
+import { ATIVIDADE_ALIMENTACAO, faltasDaAlimentacao } from "./alimentacao";
 
 export interface Pendencia {
   texto: string;
@@ -83,6 +84,10 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   const obra = txt(cad.func) === "obra";
   const embel = txt(cad.ativ) === ATIVIDADE_EMBELEZAMENTO;
   const ilpi = txt(cad.ativ) === ATIVIDADE_ILPI;
+  // Serviço de alimentação (PV-045, 05/12): como a ILPI, troca aparelhos e serviços por perguntas próprias.
+  const alim = txt(cad.ativ) === ATIVIDADE_ALIMENTACAO;
+  /** Coleta de resíduos sem empresa obrigatória: salão e alimentação (lixo comum, coleta da prefeitura). */
+  const coletaLivre = embel || alim;
 
   const out: Pendencia[] = [];
   /** O que a cliente precisa completar para enviar. */
@@ -144,8 +149,10 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     else if (CONSELHO[txt(eu.prof)] && (!txt(eu.num) || !txt(eu.uf))) falta(`Falta o número e a UF do seu ${CONSELHO[txt(eu.prof)]}.`, E.eq);
   }
   // ILPI (04/12): a lista da equipe em arquivo dispensa o cadastro de uma por uma.
-  const listaDaEquipe = ilpi && temArquivo("ilpiEquipe");
-  if ((papel === "equipe" || papel === "admin") && !listaDaEquipe && !equipe.some((p) => txt(p.nome))) falta(ilpi ? "Falta cadastrar a equipe da casa." : "Falta cadastrar quem atende.", E.eq);
+  const listaDaEquipe = (ilpi && temArquivo("ilpiEquipe")) || (alim && temArquivo("alimEquipe"));
+  if ((papel === "equipe" || papel === "admin") && !listaDaEquipe && !equipe.some((p) => txt(p.nome))) {
+    falta(ilpi ? "Falta cadastrar a equipe da casa." : alim ? "Falta cadastrar a equipe do negócio." : "Falta cadastrar quem atende.", E.eq);
+  }
   (listaDaEquipe ? [] : equipe).forEach((p, i) => {
     const nome = txt(p.nome);
     const de = nome ? ` de "${nome}"` : ` da pessoa ${i + 1}`;
@@ -168,8 +175,9 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
 
   // ILPI (04/12): no lugar de aparelhos e serviços, as perguntas da casa.
   if (ilpi) faltasDaIlpi(obj(r.ilpi), temArquivo).forEach((f) => falta(f.texto, E[f.etapa]));
+  if (alim) faltasDaAlimentacao(obj(r.alim), temArquivo).forEach((f) => falta(f.texto, E[f.etapa]));
   // Aparelhos: cadastrar ou dizer que não usa (03/12).
-  if (!ilpi) {
+  if (!ilpi && !alim) {
   if (!aparelhos.length && !sim(r.semAparelhos)) falta("Falta cadastrar os aparelhos ou marcar que não usa.", E.ap);
   aparelhos.forEach((a, i) => {
     const nome = txt(a.nome) || txt(a.reg) || `Aparelho ${i + 1}`;
@@ -222,17 +230,17 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   else if (txt(est.dml) === "Não tem" && !txt(est.dmlOnde)) falta("Falta dizer onde ficam os produtos de limpeza.", E.es);
   if (!txt(est.res)) falta("Falta dizer onde ficam os resíduos até a coleta.", E.es);
   else if (txt(est.res) === "Outro" && !txt(est.resOutro)) falta("Falta descrever onde ficam os resíduos até a coleta.", E.es);
-  // Coleta: obrigatória fora do embelezamento; no salão, só se começou a preencher.
+  // Coleta: obrigatória fora do embelezamento e da alimentação; nesses, só se começou a preencher.
   const coleta = txt(est.coleta);
   const coletaCnpj = txt(est.coletaCnpj);
-  if (!embel || coleta || coletaCnpj) {
+  if (!coletaLivre || coleta || coletaCnpj) {
     if (sim(est.nsColeta) && !coleta && !coletaCnpj) aviso("a cliente não tem a empresa da coleta de resíduos.");
     else {
       if (!coleta) falta("Falta o nome da empresa da coleta de resíduos.", E.es);
       conferirCnpj(coletaCnpj, sim(est.nsColeta), "da empresa da coleta de resíduos", E.es);
     }
   }
-  if (!embel) {
+  if (!embel && !alim) {
     if (!txt(est.ester)) falta("Falta responder sobre os materiais que entram na pele.", E.es);
     if (!txt(est.refri)) falta(ilpi ? "Falta responder se tem geladeira só para medicamentos." : "Falta responder se tem geladeira ou frigobar para produtos.", E.es);
     else if (txt(est.refri) === "Sim" && !txt(est.refriO)) falta("Falta dizer o que fica na geladeira.", E.es);

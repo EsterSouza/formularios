@@ -19,6 +19,20 @@ import { guardarCodigo } from "@/lib/pasta/linkGuardado";
 
 /** Slug do formulário e valor de `Formulario.especial`: tela própria, sem definição JSON. */
 export const PASTA = "pasta-personalizada";
+/**
+ * Pasta personalizada de serviço de alimentação, da Ana Roberta (PV-045, 05/12/2026): outro
+ * formulário, com link, lista e assinatura próprios. Usa a mesma tela (`especial` = PASTA), já com a
+ * atividade marcada; a da Ester não oferece alimentação.
+ */
+export const PASTA_ALIMENTACAO = "pasta-alimentacao";
+
+const ESTER = { slug: "ester", nome: "Ester Caiafa", titulo: "Consultora sanitária", area: "saude" };
+const ANA = { slug: "ana-roberta", nome: "Ana Roberta", titulo: "Consultora sanitária", area: "alimentos" };
+const PASTAS = {
+  [PASTA]: { nome: "Pasta Sanitária Personalizada", consultora: ESTER },
+  [PASTA_ALIMENTACAO]: { nome: "Pasta Personalizada de Alimentação", consultora: ANA },
+};
+export type QualPasta = keyof typeof PASTAS;
 export const DIAS_VALIDADE_LINK = 90;
 /** Links antigos: 32 bytes em base64url, 43 caracteres. Continuam valendo. */
 const FORMATO_TOKEN_ANTIGO = /^[A-Za-z0-9_-]{43}$/;
@@ -46,19 +60,16 @@ export function validadeDoLink(agora = new Date()): Date {
 /** O registro da pasta: a resposta com o convite dela. */
 export type RespostaPasta = Resposta & { convite: Convite };
 
-/** Cria (uma vez) o formulário da pasta personalizada, assinado pela Ester. */
-export async function formularioDaPasta() {
-  const existente = await prisma.formulario.findUnique({ where: { slug: PASTA } });
+/** Cria (uma vez) o formulário da pasta: a da Ester ou a de alimentação, da Ana. */
+export async function formularioDaPasta(qual: QualPasta = PASTA) {
+  const existente = await prisma.formulario.findUnique({ where: { slug: qual } });
   if (existente) return existente;
-  const ester = await prisma.consultora.upsert({
-    where: { slug: "ester" },
-    update: {},
-    create: { slug: "ester", nome: "Ester Caiafa", titulo: "Consultora sanitária", area: "saude" },
-  });
+  const { nome, consultora: quem } = PASTAS[qual];
+  const consultora = await prisma.consultora.upsert({ where: { slug: quem.slug }, update: {}, create: quem });
   return prisma.formulario.upsert({
-    where: { slug: PASTA },
+    where: { slug: qual },
     update: {},
-    create: { slug: PASTA, nome: "Pasta Sanitária Personalizada", tipo: "pasta", especial: PASTA, consultoraId: ester.id },
+    create: { slug: qual, nome, tipo: "pasta", especial: PASTA, consultoraId: consultora.id },
   });
 }
 
@@ -75,8 +86,10 @@ export async function criarLink(compra: {
   cpf?: { cpfHash: string; cpfMascara: string; cpfCifrado: string };
   /** Resposta que já nasce preenchida (link fixo: o CNPJ que a cliente digitou). */
   dados?: Record<string, unknown>;
+  /** Pasta da Ester (padrão) ou de alimentação. */
+  pasta?: QualPasta;
 }) {
-  const formulario = await formularioDaPasta();
+  const formulario = await formularioDaPasta(compra.pasta);
   const { token, tokenHash, tokenCifrado } = gerarToken();
   const expiraEm = validadeDoLink();
   const convite = await prisma.convite.create({

@@ -9,7 +9,7 @@
  */
 import { definicaoSchema, type Definicao } from "./definicao";
 import { prisma } from "./prisma";
-import { PASTA } from "./pasta/acesso";
+import { PASTA, PASTA_ALIMENTACAO } from "./pasta/acesso";
 import diagnosticoInicial from "@/modelos/diagnostico-inicial.json";
 import diagnosticoAlimentacao from "@/modelos/diagnostico-alimentacao.json";
 
@@ -77,6 +77,16 @@ export const CATALOGO: ItemDoCatalogo[] = [
     links: [{ caminho: "/triagem/vistoria-alimentacao", rotulo: "Vistoria de alimentação", produto: "Vistoria de alimentação" }],
     painel: `/formularios/f/${DIAGNOSTICO_ALIMENTACAO}`,
     modelo: diagnosticoAlimentacao,
+    consultora: "ana-roberta",
+  },
+  {
+    // PV-045 (05/12/2026): a pasta de alimentação é da Ana, separada da pasta da Ester.
+    slug: PASTA_ALIMENTACAO,
+    nome: "Pasta Personalizada de Alimentação",
+    resumo: "Serviço de alimentação: tipo de serviço, cardápio, estoque, temperatura, boas práticas, equipe, fotos e termos.",
+    para: "Quem comprou a pasta personalizada de serviço de alimentação",
+    links: [{ caminho: "/pasta-alimentacao", rotulo: "Link fixo" }],
+    painel: "/formularios/pasta-alimentacao",
     consultora: "ana-roberta",
   },
 ];

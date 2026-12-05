@@ -5,6 +5,7 @@ import { ENVIADA, type RespostaPasta } from "./acesso";
 import { semVenda } from "./fixo";
 import { caminhoDoLink } from "./linkGuardado";
 import { bloqueadoAte, dadosDaCompra, edicaoLivreAte, emailDaCliente, lerResposta } from "./visao";
+import { ATIVIDADE_ALIMENTACAO } from "./alimentacao";
 
 /** Situação do formulário em palavras, para a lista e a tela da Ester. */
 export function situacao(r: Pick<RespostaPasta, "estado" | "travadaEm" | "enviadaEm" | "versaoDados" | "convite">, agora = Date.now()): string {
@@ -70,6 +71,8 @@ export function visaoInterna(r: RespostaPasta) {
     temCpf: !!r.convite.cpfCifrado,
     expiraEm: r.convite.expiraEm,
     link: caminhoDoLink(r.convite, "/pasta/"),
+    /** Lista de onde a ficha veio: a pasta de alimentação é da Ana, com lista própria (PV-045). */
+    lista: (resposta as { cad?: { ativ?: unknown } }).cad?.ativ === ATIVIDADE_ALIMENTACAO ? "/formularios/pasta-alimentacao" : "/formularios/pasta",
     aceiteEm: r.aceiteEm,
     aceiteNome: r.aceiteNome,
     livreAte: edicaoLivreAte(r),

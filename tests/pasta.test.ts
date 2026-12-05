@@ -61,6 +61,7 @@ import { calcularPendencias } from "@/lib/pasta/pendencias";
 import { deleteFormularioFile as apagarDeVerdade, refDaResposta } from "@/lib/armazenamento";
 import { entregarFila } from "@/lib/fila";
 import { POST as comecarRota } from "@/app/api/pasta/route";
+import { payloadDaPasta } from "@/lib/pasta/evento";
 import { POST as confirmarVenda } from "@/app/api/formularios/[id]/venda/route";
 import { hashToken } from "@/lib/token";
 import { GET as pacote } from "@/app/api/formularios/[id]/pacote/route";
@@ -616,12 +617,12 @@ describe("pasta: CPF da compra e trava depois do envio (LGPD)", () => {
     const { id, token } = await enviado();
     const l = await linha(id);
     admin.negar = true;
-    expect((await listar()).status).toBe(403);
+    expect((await listar(pedido("/api/formularios"))).status).toBe(403);
     expect((await abrirInterno(pedido(`/api/formularios/${id}`), { params: { id } })).status).toBe(403);
     expect((await abrirArquivo(pedido(`/api/formularios/${id}/arquivo?chave=logo&i=0`), { params: { id } })).status).toBe(403);
     admin.negar = false;
 
-    const lista = await (await listar()).json();
+    const lista = await (await listar(pedido("/api/formularios"))).json();
     expect(lista.formularios).toHaveLength(1);
     expect(lista.formularios[0]).toMatchObject({ id, nome: "Cliente", situacao: "Enviado" });
     expect(JSON.stringify(lista)).not.toMatch(/Limpeza de pele|Profissional/);
@@ -974,7 +975,7 @@ describe("pasta: link curto", () => {
 describe("pasta: rastreio do link", () => {
   const item = async (id: string) => {
     admin.negar = false;
-    const achado = (await (await listar()).json()).formularios.find((f: { id: string }) => f.id === id);
+    const achado = (await (await listar(pedido("/api/formularios"))).json()).formularios.find((f: { id: string }) => f.id === id);
     admin.negar = true;
     return achado;
   };
@@ -1167,6 +1168,33 @@ describe("pasta: link fixo (/pasta)", () => {
     expect(res.status).toBe(409);
     expect((await res.json()).error).toContain("CNPJ");
     expect(primeiro.codigo).toBeTruthy();
+  });
+
+  it("alimentação (PV-045): link, lista e envio da Ana, separados da pasta da Ester", async () => {
+    const res = await comecar({ ...dados, documento: CNPJ, pasta: "alimentacao" });
+    expect(res.status).toBe(201);
+    const { codigo } = await res.json();
+    const r = await respostaDo(codigo);
+    expect((r.dados as { cad: { ativ: string } }).cad.ativ).toBe("Serviço de alimentação");
+    const form = await prisma.formulario.findUnique({ where: { id: r.formularioId }, include: { consultora: true } });
+    expect(form).toMatchObject({ slug: "pasta-alimentacao", especial: "pasta-personalizada" });
+    expect(form!.consultora!.slug).toBe("ana-roberta");
+
+    // A mesma cliente pode comprar as duas pastas; dentro da pasta da Ana o CNPJ não repete.
+    expect((await comecar({ ...dados, documento: CNPJ })).status).toBe(201);
+    expect((await comecar({ ...dados, documento: CNPJ, pasta: "alimentacao" })).status).toBe(409);
+
+    const daAna = (await (await listar(pedido("/api/formularios?pasta=alimentacao"))).json()).formularios as { id: string }[];
+    const daEster = (await (await listar(pedido("/api/formularios"))).json()).formularios as { id: string }[];
+    expect(daAna.map((f) => f.id)).toEqual([r.id]);
+    expect(daEster.map((f) => f.id)).not.toContain(r.id);
+
+    // Pelo painel da Ana, o link também nasce na pasta dela.
+    const pelaAna = await (await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Outra", pasta: "alimentacao" }) }))).json();
+    expect((await respostaDo(pelaAna.link.split("/pasta/")[1])).formularioId).toBe(r.formularioId);
+
+    // O PastaVISA recebe o nome do formulário da Ana.
+    expect(payloadDaPasta(r, [], new Date()).formulario).toBe("pasta-alimentacao");
   });
 });
 

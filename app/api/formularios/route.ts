@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
-import { criarLink, formularioDaPasta, PASTA } from "@/lib/pasta/acesso";
+import { criarLink, formularioDaPasta, PASTA, PASTA_ALIMENTACAO } from "@/lib/pasta/acesso";
+import { ATIVIDADE_ALIMENTACAO } from "@/lib/pasta/alimentacao";
 import { cpfDaCompra, cpfValido } from "@/lib/pasta/cpf";
 import { itemDaLista } from "@/lib/pasta/interna";
 
@@ -10,12 +11,15 @@ export const dynamic = "force-dynamic";
 
 const PRIVADO = { "Cache-Control": "no-store, private" };
 
-/** Lista do painel: só quem é e em que pé está, sem as respostas. */
-export async function GET() {
+/** `?pasta=alimentacao`: a pasta da Ana; sem isso, a da Ester. */
+const qualPasta = (v: unknown) => (v === "alimentacao" ? PASTA_ALIMENTACAO : PASTA);
+
+/** Lista do painel: só quem é e em que pé está, sem as respostas. Uma pasta por vez. */
+export async function GET(req: NextRequest) {
   const negado = await requireAdmin();
   if (negado) return negado;
   const respostas = await prisma.resposta.findMany({
-    where: { formulario: { especial: PASTA } },
+    where: { formulario: { slug: qualPasta(req.nextUrl.searchParams.get("pasta")) } },
     include: { convite: true },
     orderBy: { atualizadaEm: "desc" },
     take: 500,
@@ -43,7 +47,8 @@ export async function POST(req: NextRequest) {
   const cpf = temCpf ? corpo?.cpf : null;
   if (temCpf && !cpfValido(cpf)) return NextResponse.json({ error: "CPF inválido. Mande como texto, com 11 dígitos." }, { status: 400 });
 
-  const formulario = await formularioDaPasta();
+  const pasta = qualPasta(corpo?.pasta);
+  const formulario = await formularioDaPasta(pasta);
   const vendaId = campo(corpo?.vendaId, 80);
   if (vendaId && (await prisma.convite.findFirst({ where: { formularioId: formulario.id, refExterna: vendaId }, select: { id: true } }))) {
     return NextResponse.json({ error: "Esta venda já tem formulário." }, { status: 409 });
@@ -56,6 +61,8 @@ export async function POST(req: NextRequest) {
     vendaId,
     origem: vendaId ? campo(corpo?.origem, 20) ?? "erp" : "manual",
     cpf: cpf ? cpfDaCompra(cpf) : undefined,
+    pasta,
+    ...(pasta === PASTA_ALIMENTACAO ? { dados: { cad: { ativ: ATIVIDADE_ALIMENTACAO } } } : {}),
   }).catch((erro: unknown) => {
     // Dois pedidos da mesma venda ao mesmo tempo: o índice único segura o segundo.
     if ((erro as { code?: string })?.code === "P2002") return null;

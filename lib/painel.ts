@@ -6,7 +6,6 @@ import type { Convite, Resposta } from "@/app/generated/prisma/client";
 import { definicaoSchema, type Campo, type Valor } from "./definicao";
 import { CATALOGO, garantirTriagem } from "./catalogo";
 import { prisma } from "./prisma";
-import { PASTA } from "./pasta/acesso";
 import { calcularPendencias, campoVisivel, comArquivos, etapasVisiveis, limparDados } from "./regras";
 import { lerArquivos } from "./pasta/arquivos";
 import { caminhoDoLink } from "./pasta/linkGuardado";
@@ -33,7 +32,7 @@ function ultimoAcesso(c: ConviteComResposta): Date | null {
 export async function resumoDoCatalogo() {
   return Promise.all(
     CATALOGO.map(async (item) => {
-      const formulario = item.modelo ? await garantirTriagem(item) : await prisma.formulario.findUnique({ where: { slug: PASTA } });
+      const formulario = item.modelo ? await garantirTriagem(item) : await prisma.formulario.findUnique({ where: { slug: item.slug } });
       if (!formulario) return { ...semModelo(item), total: 0, enviados: 0, preenchendo: 0 };
       const [total, enviados] = await Promise.all([
         prisma.convite.count({ where: { formularioId: formulario.id } }),

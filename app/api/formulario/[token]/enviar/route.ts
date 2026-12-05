@@ -48,9 +48,9 @@ export async function POST(req: NextRequest, { params }: Params) {
     // Link fixo: um formulário por CPF ou CNPJ, conferido de novo no envio (o CNPJ pode ter mudado
     // no meio, e dois pedidos ao mesmo tempo passam juntos pela entrada).
     if (resposta.convite.origem === ORIGEM_FIXO) {
-      const repetido = (await cnpjJaUsado((dados.cad as { cnpj?: unknown } | undefined)?.cnpj, resposta.id))
+      const repetido = (await cnpjJaUsado((dados.cad as { cnpj?: unknown } | undefined)?.cnpj, resposta.id, resposta.formularioId))
         ? "CNPJ"
-        : resposta.convite.cpfHash && (await hashCpfJaUsado(resposta.convite.cpfHash, resposta.convite.id))
+        : resposta.convite.cpfHash && (await hashCpfJaUsado(resposta.convite.cpfHash, resposta.convite.id, resposta.formularioId))
           ? "CPF"
           : null;
       if (repetido) {
