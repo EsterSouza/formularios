@@ -33,6 +33,7 @@ import {
   type BlocoIlpi,
   type CampoIlpi,
   dispensado,
+  faltasDasPerguntas,
   type EtapaIlpi,
 } from "@/lib/pasta/ilpi";
 import {
@@ -320,6 +321,8 @@ export function FormularioCliente({ token }: { token: string }) {
   const [cnpjMsg, setCnpjMsg] = useState<{ texto: string; tom: "w" | "i" } | null>(null);
   const [avisoAparelho, setAvisoAparelho] = useState("");
   const [conflito, setConflito] = useState("");
+  /** Etapas já passadas: só nelas o que falta fica vermelho (05/12/2026, pedido da Ester). */
+  const [maisLonge, setMaisLonge] = useState(0);
   const [pausa, setPausa] = useState(false);
   const [linkCopiado, setLinkCopiado] = useState(false);
   /** Compra sem CPF: o número digitado vai uma vez para o servidor e sai da tela. */
@@ -561,6 +564,7 @@ export function FormularioCliente({ token }: { token: string }) {
   }
 
   function irPara(i: number) {
+    setMaisLonge((m) => Math.max(m, r.step + 1));
     mudar((n) => {
       n.step = Math.max(0, Math.min(ETAPAS.length - 1, i));
     });
@@ -640,6 +644,9 @@ export function FormularioCliente({ token }: { token: string }) {
   const alim = r.cad.ativ === ATIVIDADE_ALIMENTACAO;
   /** PV-045: a pasta de alimentação é da Ana; a cliente fala com ela, não com a Ester. */
   const quem = alim ? "Ana" : "Ester";
+  /** Etapas que a cliente já passou (ou todas, na de envio): só nelas o que falta fica vermelho. */
+  const passou = (i: number) => r.step === ETAPAS.length - 1 || i < Math.max(maisLonge, r.step);
+  const faltasDa = (i: number) => (passou(i) ? (visao.pendencias || []).filter((p) => p.bloqueia && p.etapa === i) : []);
   /** ILPI ou alimentação: equipe inteira e perguntas próprias no lugar de aparelhos e serviços. */
   const comEquipe = ilpi || alim;
   const equipeDoPerfil = ilpi ? EQUIPE_ILPI : alim ? EQUIPE_ALIMENTACAO : null;
@@ -1487,6 +1494,8 @@ export function FormularioCliente({ token }: { token: string }) {
       </div>
     );
     const subiu = (chave: string) => (arquivos[chave]?.length ?? 0) > 0;
+    // Bloco com obrigatória em branco fica com a barra vermelha, depois que a cliente passou da etapa.
+    const faltaNoBloco = (b: BlocoIlpi) => passou(r.step) && faltasDasPerguntas({ ap: [b], sv: [] }, d, subiu).length > 0;
     const campo = (c: CampoIlpi, b: BlocoIlpi) => {
       if (!campoIlpiVisivel(c, d)) return null;
       const id = `${chave}-${c.id}`;
@@ -1521,7 +1530,7 @@ export function FormularioCliente({ token }: { token: string }) {
     return (
       <>
         {perguntas[qual].filter((b) => campoIlpiVisivel(b, d)).map((b) => (
-          <div className="card" key={b.titulo}>
+          <div className={`card${faltaNoBloco(b) ? " falta" : ""}`} key={b.titulo}>
             <h3>{b.titulo}</h3>
             {b.ajuda && <p className="help">{b.ajuda}</p>}
             {b.campos.map((c) => campo(c, b))}
@@ -1569,9 +1578,9 @@ export function FormularioCliente({ token }: { token: string }) {
               <button
                 key={e.id}
                 type="button"
-                className={i < r.step ? "done" : i === r.step ? "cur" : ""}
+                className={i === r.step ? "cur" : faltasDa(i).length ? "falta" : i < r.step ? "done" : ""}
                 aria-current={i === r.step ? "step" : undefined}
-                aria-label={`Etapa ${i + 1}: ${e.n}`}
+                aria-label={`Etapa ${i + 1}: ${e.n}${i !== r.step && faltasDa(i).length ? " (falta responder)" : ""}`}
                 onClick={() => irPara(i)}
               >
                 <span className="n">{i + 1}</span>
@@ -1598,6 +1607,12 @@ export function FormularioCliente({ token }: { token: string }) {
             <p>{etapa.d}</p>
             <div className={`saved${salvo.erro ? " err" : ""}`} role="status">{salvo.texto}</div>
           </div>
+          {etapa.id !== "rv" && faltasDa(r.step).length > 0 && (
+            <div className="note w falta-nota aviso-topo" role="alert">
+              <b>Falta nesta etapa:</b>
+              <ListaDoQueFalta itens={faltasDa(r.step).map((p) => p.texto)} />
+            </div>
+          )}
           {telas[etapa.id]()}
         </main>
       </div>
@@ -2020,5 +2035,16 @@ function FormularioEnviado({ api, quem, visao, onLiberado }: { api: string; quem
         )}
       </main>
     </div>
+  );
+}
+
+/** O que falta na etapa: até 5 itens, sem repetir "Falta responder" em cada um. */
+function ListaDoQueFalta({ itens }: { itens: string[] }) {
+  const curtos = itens.map((t) => t.replace(/^Falta responder: /, "")).map((t) => t.charAt(0).toUpperCase() + t.slice(1));
+  return (
+    <ul>
+      {curtos.slice(0, 5).map((t, i) => <li key={i}>{t}</li>)}
+      {curtos.length > 5 && <li>E mais {curtos.length - 5} {curtos.length - 5 === 1 ? "item" : "itens"} abaixo.</li>}
+    </ul>
   );
 }

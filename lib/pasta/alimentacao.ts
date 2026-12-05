@@ -79,10 +79,21 @@ const MAIONESE = "Maionese, molhos ou cremes caseiros com ovo";
 const CONGELADOS = "Comida congelada para vender";
 const ROTULADOS = "Produtos embalados com rótulo";
 
-const complemento = (chave: string, exemplos: string): ArquivoIlpi => ({
+/**
+ * Respostas padronizadas (05/12/2026, pedido da Ester): onde a resposta tem poucos jeitos possíveis,
+ * a cliente marca em vez de escrever. Fica mais rápido para ela e a resposta entra igual nos POPs e
+ * nas planilhas. Texto livre só onde a resposta é única: nomes, cardápio, marcas, endereço.
+ */
+const TEMPO = ["Até 30 minutos", "De 30 minutos a 1 hora", "De 1 a 2 horas", "De 2 a 4 horas", "Mais de 4 horas"];
+const FREQ_LIMPEZA = ["Após cada uso", "Todo dia", "Uma vez por semana", "A cada 15 dias", "Uma vez por mês"];
+
+/** Foto ou arquivo do assunto. Onde ainda há o que escrever, o anexo dispensa a escrita. */
+const complemento = (chave: string, exemplos: string, dispensaEscrita = true): ArquivoIlpi => ({
   chave,
-  rotulo: "Prefere mandar foto ou arquivo?",
-  dica: `Com o arquivo, você não precisa escrever as respostas deste assunto. Ex.: ${exemplos}`,
+  rotulo: dispensaEscrita ? "Prefere mandar foto ou arquivo?" : "Tem foto ou arquivo para mandar?",
+  dica: dispensaEscrita
+    ? `Com o arquivo, você não precisa escrever as respostas deste assunto. Ex.: ${exemplos}`
+    : `Ajuda a deixar a pasta do jeito do seu negócio. Ex.: ${exemplos}`,
 });
 
 export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
@@ -125,12 +136,13 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
           opcoes: [FRITURA, "Carnes, aves ou peixes cozidos ou assados", HAMBURGUER, PEIXE_CRU, MAIONESE, "Recheios e coberturas com creme, leite ou ovos", "Saladas cruas ou frutas cortadas", "Sucos naturais", CONGELADOS, ROTULADOS, "Nenhum desses"],
           obrigatorio: true,
         },
-        { id: "oleoTroca", tipo: "texto", rotulo: "Quando você troca o óleo da fritura?", exemplo: "Quando escurece ou a cada 3 dias", mostrarSe: preparo(FRITURA), obrigatorio: true },
+        { id: "oleoTroca", tipo: "escolha", rotulo: "Quando você troca o óleo da fritura?", opcoes: ["Todo dia", "A cada 2 ou 3 dias", "Uma vez por semana", "Quando escurece, faz espuma ou solta fumaça", "Outro"], outro: true, mostrarSe: preparo(FRITURA), obrigatorio: true },
         { id: "oleoTeste", tipo: "escolha", rotulo: "Usa fita ou teste para ver a qualidade do óleo?", opcoes: SIM, mostrarSe: preparo(FRITURA), obrigatorio: true },
         { id: "pontoCarne", tipo: "escolha", rotulo: "Como você sabe que o hambúrguer está bem passado por dentro?", opcoes: ["Medimos com termômetro", "Pelo tempo e pela cor", "O cliente escolhe o ponto"], mostrarSe: preparo(HAMBURGUER), obrigatorio: true },
         { id: "peixeOrigem", tipo: "texto", rotulo: "De quem você compra o peixe servido cru e como ele chega?", exemplo: "Peixaria do mercado municipal, entregue em caixa com gelo", mostrarSe: preparo(PEIXE_CRU), obrigatorio: true },
         { id: "peixeCongela", tipo: "escolha", rotulo: "O peixe servido cru é congelado antes do preparo?", opcoes: ["Sim", "Não", "Não sei"], mostrarSe: preparo(PEIXE_CRU), obrigatorio: true },
-        { id: "maionese", tipo: "texto", rotulo: "Como você prepara e guarda a maionese ou o molho caseiro?", exemplo: "Feita com ovo pasteurizado, guardada na geladeira e usada no mesmo dia", mostrarSe: preparo(MAIONESE), obrigatorio: true },
+        { id: "maionese", tipo: "escolha", rotulo: "Que ovo vai na maionese ou no molho caseiro?", opcoes: ["Ovo pasteurizado", "Ovo cru comum", "Ovo cozido", "Partimos de maionese industrializada"], mostrarSe: preparo(MAIONESE), obrigatorio: true },
+        { id: "maioneseUso", tipo: "escolha", rotulo: "Por quanto tempo a maionese ou o molho caseiro é usado?", opcoes: ["Só no dia, depois descartamos", "Até 2 dias, na geladeira", "Mais de 2 dias"], mostrarSe: preparo(MAIONESE), obrigatorio: true },
         { id: "congelados", tipo: "textoLongo", rotulo: "Como você congela e identifica a comida para vender?", dica: "Diga o equipamento, a embalagem e a validade que coloca.", mostrarSe: preparo(CONGELADOS), obrigatorio: true },
         {
           id: "rotulo",
@@ -140,7 +152,7 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
           mostrarSe: preparo(ROTULADOS),
           obrigatorio: true,
         },
-        { id: "antecedencia", tipo: "textoLongo", rotulo: "O que é preparado com antecedência e quanto tempo fica guardado?", exemplo: "Feijão cozido no dia anterior, guardado na geladeira até o almoço" },
+        { id: "antecedencia", tipo: "escolha", rotulo: "Você prepara comida com antecedência?", opcoes: ["Não, tudo é feito no dia", "Sim, de um dia para o outro", "Sim, com mais de um dia de antecedência"], obrigatorio: true },
         {
           id: "descongelamento",
           tipo: "multipla",
@@ -148,23 +160,44 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
           opcoes: ["Na geladeira", "Em água corrente", "No micro-ondas", "Em temperatura ambiente", "Não descongelamos"],
           obrigatorio: true,
         },
-        { id: "resfriamento", tipo: "texto", rotulo: "Como os alimentos quentes esfriam antes de ir para a geladeira?", exemplo: "Em recipientes rasos, em banho de gelo" },
+        {
+          id: "resfriamento",
+          tipo: "multipla",
+          rotulo: "Como a comida quente esfria antes de ir para a geladeira?",
+          opcoes: ["Em recipientes rasos", "Em banho de gelo", "No ultracongelador", "Esfria fora da geladeira, em temperatura ambiente", "Vai quente direto para a geladeira", "Não guardamos comida pronta"],
+          obrigatorio: true,
+        },
         { id: "sobras", tipo: "escolha", rotulo: "O que acontece com as sobras do dia?", opcoes: ["Descartamos", "Reaproveitamos", "Doamos", "Não temos sobras"], obrigatorio: true },
         { id: "alergenicos", tipo: "escolha", rotulo: "Você informa ao cliente os ingredientes que causam alergia?", opcoes: ["Sim, no cardápio ou no rótulo", "Só quando perguntam", "Não"], obrigatorio: true },
       ],
     },
     {
       titulo: "Compras e estoque",
-      complemento: complemento("alimEstoque", "fotos da despensa e das geladeiras, planilha de validade."),
+      complemento: complemento("alimEstoque", "fotos da despensa e das geladeiras, planilha de validade.", false),
       campos: [
-        { id: "fornecedores", tipo: "textoLongo", rotulo: "Onde você compra os ingredientes?", exemplo: "Atacadão, açougue do bairro, hortifrúti entregue três vezes por semana" },
+        {
+          id: "fornecedores",
+          tipo: "multipla",
+          rotulo: "Onde você compra os ingredientes?",
+          opcoes: ["Atacadista", "Supermercado", "Açougue ou peixaria", "Feira ou hortifrúti", "Fornecedor que entrega", "Direto do produtor", "Outro"],
+          outro: true,
+          obrigatorio: true,
+        },
         { id: "recebimento", tipo: "escolha", rotulo: "Ao receber as compras, alguém confere validade, temperatura e embalagem?", opcoes: ["Sim, e anota", "Sim, sem anotar", "Não"], obrigatorio: true },
         {
           id: "armazenamento",
-          tipo: "textoLongo",
+          tipo: "multipla",
           rotulo: "Como os alimentos ficam guardados?",
-          dica: "Onde fica cada tipo: seco, refrigerado e congelado.",
-          exemplo: "Secos em prateleiras na despensa. Carnes no freezer, laticínios na geladeira.",
+          dica: "Marque o que acontece hoje.",
+          opcoes: [
+            "Despensa ou estoque só para alimentos",
+            "Secos em prateleiras, longe do chão e da parede",
+            "Secos em caixas ou potes com tampa",
+            "Sacos e caixas sobre estrados, nunca no chão",
+            "Crus separados dos prontos na geladeira",
+            "Produtos de limpeza longe dos alimentos",
+            "Nenhum desses",
+          ],
           obrigatorio: true,
         },
         { id: "validade", tipo: "escolha", rotulo: "Existe controle de validade?", opcoes: SIM, obrigatorio: true },
@@ -192,8 +225,8 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
         },
         { id: "termometro", tipo: "escolha", rotulo: "Tem termômetro para medir a temperatura?", opcoes: SIM, obrigatorio: true },
         { id: "tempFreq", tipo: "escolha", rotulo: "Com que frequência a temperatura é medida?", opcoes: ["Mais de uma vez por dia", "Uma vez por dia", "Uma vez por semana", "Não medimos"], mostrarSe: se("termometro", "Sim"), obrigatorio: true },
-        { id: "tempGeladeira", tipo: "texto", rotulo: "Temperatura média da geladeira", exemplo: "4 °C", mostrarSe: se("termometro", "Sim") },
-        { id: "tempFreezer", tipo: "texto", rotulo: "Temperatura média do freezer", exemplo: "-18 °C", mostrarSe: se("termometro", "Sim") },
+        { id: "tempGeladeira", tipo: "escolha", rotulo: "Temperatura que a geladeira costuma marcar", opcoes: ["Até 5 °C", "De 6 a 10 °C", "Acima de 10 °C", "Não sei", "Não temos geladeira"], mostrarSe: se("termometro", "Sim"), obrigatorio: true },
+        { id: "tempFreezer", tipo: "escolha", rotulo: "Temperatura que o freezer costuma marcar", opcoes: ["-18 °C ou menos", "Entre -17 °C e -10 °C", "Acima de -10 °C", "Não sei", "Não temos freezer"], mostrarSe: se("termometro", "Sim"), obrigatorio: true },
         { id: "tempDistribuicao", tipo: "escolha", rotulo: "Mede a temperatura dos alimentos na hora de servir?", opcoes: ["Sim", "Não", "Não servimos no local"], obrigatorio: true },
       ],
     },
@@ -202,8 +235,8 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       ajuda: "Amostra é uma porção de cada preparação servida, guardada para análise se alguém passar mal.",
       campos: [
         { id: "amostras", tipo: "escolha", rotulo: "Guarda amostra das preparações servidas?", opcoes: SIM, obrigatorio: true },
-        { id: "amostrasOnde", tipo: "texto", rotulo: "Onde guarda as amostras?", exemplo: "Em sacos próprios, identificados, no freezer", mostrarSe: se("amostras", "Sim"), obrigatorio: true },
-        { id: "amostrasTempo", tipo: "texto", rotulo: "Por quanto tempo guarda as amostras?", exemplo: "72 horas", mostrarSe: se("amostras", "Sim"), obrigatorio: true },
+        { id: "amostrasOnde", tipo: "escolha", rotulo: "Onde guarda as amostras?", opcoes: ["No freezer, em saco ou pote identificado", "Na geladeira, em saco ou pote identificado", "Outro"], outro: true, mostrarSe: se("amostras", "Sim"), obrigatorio: true },
+        { id: "amostrasTempo", tipo: "escolha", rotulo: "Por quanto tempo guarda as amostras?", opcoes: ["24 horas", "48 horas", "72 horas", "Outro"], outro: true, mostrarSe: se("amostras", "Sim"), obrigatorio: true },
       ],
     },
     {
@@ -226,8 +259,16 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
           mostrarSe: se("transporte", "Sim"),
           obrigatorio: true,
         },
-        { id: "embalagem", tipo: "texto", rotulo: "Que embalagens usa e como fecha o pedido?", exemplo: "Marmita de alumínio com tampa e lacre", mostrarSe: se("transporte", "Sim") },
-        { id: "tempoEntrega", tipo: "texto", rotulo: "Tempo médio entre o preparo e a entrega", exemplo: "40 minutos", mostrarSe: se("transporte", "Sim") },
+        {
+          id: "embalagem",
+          tipo: "multipla",
+          rotulo: "Que embalagens usa no transporte?",
+          opcoes: ["Marmita de alumínio com tampa", "Pote plástico com tampa", "Embalagem de isopor", "Caixa ou saco de papel", "Saco plástico", "Lacre ou etiqueta que fecha o pedido", "Outro"],
+          outro: true,
+          mostrarSe: se("transporte", "Sim"),
+          obrigatorio: true,
+        },
+        { id: "tempoEntrega", tipo: "escolha", rotulo: "Tempo médio entre o fim do preparo e a entrega", opcoes: TEMPO, mostrarSe: se("transporte", "Sim"), obrigatorio: true },
       ],
     },
     // Particularidades de cada tipo de serviço (05/12/2026, pedido da Ester).
@@ -243,14 +284,14 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
           obrigatorio: true,
         },
         { id: "protetor", tipo: "escolha", rotulo: "O balcão do self-service tem protetor salivar?", opcoes: SIM, mostrarSe: se("servir", "Self-service"), obrigatorio: true },
-        { id: "exposicao", tipo: "texto", rotulo: "Quanto tempo a comida fica exposta?", exemplo: "Das 11h30 às 14h30, com reposição a cada hora" },
+        { id: "exposicao", tipo: "escolha", rotulo: "Quanto tempo a comida fica exposta para servir?", opcoes: TEMPO, obrigatorio: true },
       ],
     },
     {
       titulo: "Lanchonete, hamburgueria ou pizzaria",
       mostrarSe: tipo(LANCHONETE),
       campos: [
-        { id: "montagem", tipo: "texto", rotulo: "Quanto tempo os recheios e molhos ficam fora da geladeira durante a montagem?", exemplo: "Ficam no balcão refrigerado o turno todo" },
+        { id: "montagem", tipo: "escolha", rotulo: "Onde ficam os recheios e molhos durante a montagem?", opcoes: ["No balcão refrigerado", "Fora da geladeira até 30 minutos", "Fora da geladeira de 30 minutos a 2 horas", "Fora da geladeira mais de 2 horas"], obrigatorio: true },
         { id: "lenha", tipo: "escolha", rotulo: "Usa forno a lenha?", opcoes: SIM, obrigatorio: true },
         { id: "lenhaOnde", tipo: "texto", rotulo: "Onde a lenha fica guardada?", mostrarSe: se("lenha", "Sim"), obrigatorio: true },
       ],
@@ -259,7 +300,8 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       titulo: "Marmitaria e comida congelada",
       mostrarSe: tipo(MARMITARIA),
       campos: [
-        { id: "porcionamento", tipo: "textoLongo", rotulo: "Como as marmitas são montadas e quanto tempo levam até a geladeira, o freezer ou a entrega?", obrigatorio: true },
+        { id: "porcionamento", tipo: "escolha", rotulo: "Quando as marmitas são montadas?", opcoes: ["Logo depois do preparo, ainda quentes", "Depois que a comida esfria", "Na hora do pedido"], obrigatorio: true },
+        { id: "porcionamentoTempo", tipo: "escolha", rotulo: "Quanto tempo a marmita leva até a geladeira, o freezer ou a entrega?", opcoes: TEMPO, obrigatorio: true },
         { id: "congelaOnde", tipo: "escolha", rotulo: "Onde você congela?", opcoes: ["Freezer comum", "Ultracongelador", "Não congelamos"], obrigatorio: true },
       ],
     },
@@ -293,7 +335,7 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       mostrarSe: tipo(BUFE),
       campos: [
         { id: "eventosPreparo", tipo: "escolha", rotulo: "Onde a comida dos eventos é preparada?", opcoes: ["Na nossa cozinha, e levamos ao local", "Na cozinha do local do evento", "Dos dois jeitos"], obrigatorio: true },
-        { id: "eventosTempo", tipo: "texto", rotulo: "Quanto tempo passa entre o fim do preparo e o serviço no evento?", exemplo: "Cerca de 2 horas", obrigatorio: true },
+        { id: "eventosTempo", tipo: "escolha", rotulo: "Quanto tempo passa entre o fim do preparo e o serviço no evento?", opcoes: TEMPO, obrigatorio: true },
         { id: "eventosEquip", tipo: "multipla", rotulo: "O que você usa para levar e manter a comida?", opcoes: ["Caixa térmica", "Hot box ou carro térmico", "Réchaud", "Balcão refrigerado", "Gelo"], obrigatorio: true },
         { id: "eventosMes", tipo: "numero", rotulo: "Quantos eventos por mês, em média?" },
       ],
@@ -327,8 +369,9 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       titulo: "Food truck, quiosque ou ambulante",
       mostrarSe: tipo(FOOD_TRUCK),
       campos: [
-        { id: "ftAgua", tipo: "texto", rotulo: "De onde vem a água e quantos litros o reservatório comporta?", exemplo: "Galões de água mineral e reservatório de 100 litros", obrigatorio: true },
-        { id: "ftAguaUsada", tipo: "texto", rotulo: "Para onde vai a água usada?", exemplo: "Tanque de 50 litros, esvaziado na rede de esgoto da cozinha de apoio", obrigatorio: true },
+        { id: "ftAgua", tipo: "escolha", rotulo: "De onde vem a água?", opcoes: ["Galões de água mineral", "Reservatório cheio com água da rede", "Ligação direta na rede do local", "Outro"], outro: true, obrigatorio: true },
+        { id: "ftLitros", tipo: "numero", rotulo: "Quantos litros o reservatório comporta?", mostrarSe: se("ftAgua", "Reservatório cheio com água da rede") },
+        { id: "ftAguaUsada", tipo: "escolha", rotulo: "Para onde vai a água usada?", opcoes: ["Tanque próprio, esvaziado no esgoto", "Ligação direta no esgoto do local", "Outro"], outro: true, obrigatorio: true },
         { id: "ftApoio", tipo: "escolha", rotulo: "Tem cozinha de apoio fora do veículo ou do quiosque?", opcoes: SIM, obrigatorio: true },
         { id: "ftApoioEnd", tipo: "texto", rotulo: "Endereço da cozinha de apoio", mostrarSe: se("ftApoio", "Sim"), obrigatorio: true },
         { id: "ftLocais", tipo: "texto", rotulo: "Onde e em que dias você trabalha?", exemplo: "Praça do bairro, de quinta a domingo; feiras e eventos" },
@@ -339,7 +382,7 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       mostrarSe: tipo(INSTITUCIONAL, ESCOLA),
       campos: [
         { id: "publico", tipo: "multipla", rotulo: "Para quem são as refeições?", opcoes: ["Trabalhadores de empresa", "Estudantes", "Crianças de creche", "Pacientes", "Idosos", "Outro"], outro: true, obrigatorio: true },
-        { id: "refeicoes", tipo: "texto", rotulo: "Quais refeições servem e em que horários?", exemplo: "Café às 7h, almoço às 11h30, lanche às 15h", obrigatorio: true },
+        { id: "refeicoes", tipo: "multipla", rotulo: "Quais refeições servem?", opcoes: ["Café da manhã", "Colação", "Almoço", "Lanche", "Jantar", "Ceia"], obrigatorio: true },
         { id: "dietas", tipo: "multipla", rotulo: "Prepara dietas especiais?", opcoes: ["Para alérgicos", "Sem glúten", "Sem lactose", "Para diabéticos", "Pastosa ou branda", "Não preparamos"], obrigatorio: true },
         { id: "cardapioQuem", tipo: "escolha", rotulo: "Quem monta o cardápio?", opcoes: ["Nutricionista", "A cozinha", "A empresa ou escola contratante", "Outro"], outro: true, obrigatorio: true },
         { id: "contratante", tipo: "texto", rotulo: "Se a cozinha presta serviço a outra empresa ou escola, para qual?" },
@@ -349,17 +392,17 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       titulo: "Produção dentro de casa",
       mostrarSe: se("emCasa", "Sim"),
       campos: [
-        { id: "casaSeparacao", tipo: "textoLongo", rotulo: "A cozinha de produção é separada da cozinha da família? Como?", obrigatorio: true },
+        { id: "casaSeparacao", tipo: "escolha", rotulo: "A cozinha de produção é separada da cozinha da família?", opcoes: ["Sim, é um cômodo só da produção", "Mesma cozinha, em horários separados", "Mesma cozinha, sem separação"], obrigatorio: true },
         { id: "casaEquipamentos", tipo: "escolha", rotulo: "Geladeira, fogão e utensílios são só da produção?", opcoes: ["Sim, só da produção", "Não, são divididos com a família", "Alguns sim, outros não"], obrigatorio: true },
         { id: "casaAcesso", tipo: "escolha", rotulo: "Moradores, crianças ou animais entram na área de produção durante o trabalho?", opcoes: SIM, obrigatorio: true },
-        { id: "casaGuarda", tipo: "texto", rotulo: "Onde ficam os ingredientes, as embalagens e os produtos de limpeza do negócio?" },
+        { id: "casaGuarda", tipo: "escolha", rotulo: "Onde ficam os ingredientes, as embalagens e os produtos de limpeza do negócio?", opcoes: ["Em armário ou área só do negócio", "Junto com as coisas da casa"], obrigatorio: true },
       ],
     },
   ],
   sv: [
     {
       titulo: "Estrutura da cozinha",
-      complemento: complemento("alimEstrutura", "fotos da cozinha, planta ou projeto."),
+      complemento: complemento("alimEstrutura", "fotos da cozinha, planta ou projeto.", false),
       campos: [
         { id: "piso", tipo: "escolha", rotulo: "Piso da área de produção", opcoes: ["Cerâmica ou porcelanato", "Granilite", "Epóxi ou resina", "Cimento queimado", "Outro"], outro: true, obrigatorio: true },
         { id: "parede", tipo: "escolha", rotulo: "Paredes da área de produção", opcoes: ["Azulejo até o teto", "Azulejo até a metade e tinta no resto", "Tinta lavável", "Epóxi", "Outro"], outro: true, obrigatorio: true },
@@ -400,34 +443,72 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       campos: [
         { id: "manipuladores", tipo: "numero", rotulo: "Quantas pessoas manipulam alimentos?", obrigatorio: true },
         { id: "uniforme", tipo: "escolha", rotulo: "Usam uniforme completo?", dica: "Touca, roupa clara e sapato fechado.", opcoes: ["Sim", "Não", "Só parte da equipe"], obrigatorio: true },
-        { id: "uniformeDesc", tipo: "texto", rotulo: "Descreva o uniforme", exemplo: "Touca, dólmã branco, avental e sapato fechado antiderrapante" },
-        { id: "epi", tipo: "texto", rotulo: "Usam equipamento de proteção (EPI)? Quais?", exemplo: "Luva térmica, luva de malha de aço para corte, avental impermeável na lavagem" },
+        {
+          id: "uniformeDesc",
+          tipo: "multipla",
+          rotulo: "O que faz parte do uniforme?",
+          opcoes: ["Touca ou rede de cabelo", "Roupa clara (dólmã, jaleco ou camiseta)", "Avental", "Calça comprida", "Sapato fechado", "Bota de borracha"],
+          mostrarSe: se("uniforme", "Sim", "Só parte da equipe"),
+          obrigatorio: true,
+        },
+        {
+          id: "epi",
+          tipo: "multipla",
+          rotulo: "Quais equipamentos de proteção (EPI) usam?",
+          opcoes: ["Luva térmica", "Luva de malha de aço para corte", "Luva de borracha para lavar e limpar", "Avental impermeável", "Bota de borracha", "Roupa para câmara fria", "Não usamos"],
+          obrigatorio: true,
+        },
         { id: "aso", tipo: "escolha", rotulo: "Fazem exame de saúde ocupacional (ASO)?", opcoes: SIM, obrigatorio: true },
         { id: "asoFreq", tipo: "escolha", rotulo: "De quanto em quanto tempo fazem o exame?", opcoes: ["Uma vez por ano", "A cada 6 meses", "Só na admissão"], mostrarSe: se("aso", "Sim"), obrigatorio: true },
         { id: "treinamento", tipo: "escolha", rotulo: "A equipe recebe treinamento?", opcoes: SIM, obrigatorio: true },
-        { id: "treinamentoFreq", tipo: "texto", rotulo: "De quanto em quanto tempo e sobre o quê?", exemplo: "A cada 6 meses, sobre higiene pessoal e temperatura", mostrarSe: se("treinamento", "Sim"), obrigatorio: true },
+        { id: "treinamentoFreq", tipo: "escolha", rotulo: "De quanto em quanto tempo?", opcoes: ["A cada 6 meses", "Uma vez por ano", "Só quando entra na equipe", "Sem prazo certo"], mostrarSe: se("treinamento", "Sim"), obrigatorio: true },
+        {
+          id: "treinamentoTemas",
+          tipo: "multipla",
+          rotulo: "Sobre o quê?",
+          opcoes: ["Higiene pessoal e lavagem das mãos", "Boas práticas na manipulação", "Controle de temperatura", "Limpeza e higienização", "Outro"],
+          outro: true,
+          mostrarSe: se("treinamento", "Sim"),
+          obrigatorio: true,
+        },
       ],
     },
     {
       titulo: "Limpeza e higienização",
       complemento: complemento("alimLimpeza", "rótulos ou fichas técnicas dos produtos, planilha de limpeza."),
       campos: [
-        { id: "produtosLimpeza", tipo: "textoLongo", rotulo: "Quais produtos de limpeza vocês usam?", exemplo: "Detergente neutro, água sanitária, álcool 70%, desengordurante", obrigatorio: true },
+        {
+          id: "produtosLimpeza",
+          tipo: "multipla",
+          rotulo: "Quais produtos de limpeza vocês usam?",
+          opcoes: ["Detergente neutro", "Água sanitária ou hipoclorito", "Álcool 70%", "Desengordurante", "Quaternário de amônio", "Sabonete antisséptico para as mãos", "Outro"],
+          outro: true,
+          obrigatorio: true,
+        },
         { id: "fichaTecnica", tipo: "escolha", rotulo: "Tem a ficha técnica dos produtos de limpeza?", opcoes: SIM, obrigatorio: true },
-        { id: "diluicao", tipo: "texto", rotulo: "Como os produtos são diluídos?", exemplo: "1 colher de sopa de água sanitária para 1 litro de água" },
-        { id: "freqInstalacoes", tipo: "texto", rotulo: "Com que frequência limpam piso, paredes e bancadas?", exemplo: "Bancadas a cada uso, piso todo dia, paredes uma vez por semana", obrigatorio: true },
-        { id: "freqEquipamentos", tipo: "texto", rotulo: "Com que frequência limpam os equipamentos?", exemplo: "Fogão todo dia, geladeira uma vez por semana", obrigatorio: true },
-        { id: "freqUtensilios", tipo: "texto", rotulo: "Com que frequência limpam os utensílios?", exemplo: "A cada uso", obrigatorio: true },
+        { id: "diluicao", tipo: "texto", rotulo: "Como os produtos são diluídos?", dica: "Pode pular se mandar a foto dos rótulos.", exemplo: "1 colher de sopa de água sanitária para 1 litro de água" },
+        { id: "freqBancadas", tipo: "escolha", rotulo: "Com que frequência limpam as bancadas?", opcoes: FREQ_LIMPEZA, obrigatorio: true },
+        { id: "freqPiso", tipo: "escolha", rotulo: "E o piso?", opcoes: FREQ_LIMPEZA, obrigatorio: true },
+        { id: "freqParedes", tipo: "escolha", rotulo: "E as paredes?", opcoes: FREQ_LIMPEZA, obrigatorio: true },
+        { id: "freqEquipamentos", tipo: "escolha", rotulo: "E os equipamentos (fogão, geladeira, freezer)?", opcoes: FREQ_LIMPEZA, obrigatorio: true },
+        { id: "freqUtensilios", tipo: "escolha", rotulo: "E os utensílios (panelas, tábuas, facas)?", opcoes: FREQ_LIMPEZA, obrigatorio: true },
         { id: "hortifruti", tipo: "escolha", rotulo: "Vocês higienizam frutas, verduras e legumes?", opcoes: ["Sim", "Não", "Não usamos"], obrigatorio: true },
-        { id: "hortiProduto", tipo: "texto", rotulo: "Com qual produto?", exemplo: "Hipoclorito próprio para alimentos", mostrarSe: se("hortifruti", "Sim"), obrigatorio: true },
-        { id: "hortiTempo", tipo: "texto", rotulo: "Quanto tempo deixam de molho?", exemplo: "15 minutos", mostrarSe: se("hortifruti", "Sim"), obrigatorio: true },
+        { id: "hortiProduto", tipo: "escolha", rotulo: "Com qual produto?", opcoes: ["Produto próprio para hortifrúti", "Água sanitária", "Vinagre", "Outro"], outro: true, mostrarSe: se("hortifruti", "Sim"), obrigatorio: true },
+        { id: "hortiTempo", tipo: "escolha", rotulo: "Quanto tempo deixam de molho?", opcoes: ["Menos de 10 minutos", "De 10 a 15 minutos", "Mais de 15 minutos", "Não deixamos de molho"], mostrarSe: se("hortifruti", "Sim"), obrigatorio: true },
         { id: "hortiMetodo", tipo: "escolha", rotulo: "Como fazem?", opcoes: ["De molho (imersão)", "Borrifando", "Só lavam em água corrente"], mostrarSe: se("hortifruti", "Sim"), obrigatorio: true },
       ],
     },
     {
       titulo: "Lixo e óleo",
       campos: [
-        { id: "lixo", tipo: "textoLongo", rotulo: "Como o lixo é descartado?", exemplo: "Sacos pretos, separados do reciclável, levados à lixeira da rua no fim do dia", obrigatorio: true },
+        { id: "lixo", tipo: "escolha", rotulo: "Quem recolhe o lixo?", opcoes: ["Coleta da prefeitura", "Empresa particular", "As duas"], obrigatorio: true },
+        {
+          id: "lixoGuarda",
+          tipo: "multipla",
+          rotulo: "Como o lixo fica até a coleta?",
+          opcoes: ["Em sacos fechados", "Separamos o reciclável", "Em lixeira grande ou contêiner com tampa", "Em área fora da cozinha", "Nenhum desses"],
+          obrigatorio: true,
+        },
         { id: "lixoFreq", tipo: "escolha", rotulo: "De quanto em quanto tempo o lixo é coletado?", opcoes: ["Todo dia", "Dia sim, dia não", "Duas vezes por semana", "Uma vez por semana"], obrigatorio: true },
         { id: "lixeiras", tipo: "escolha", rotulo: "As lixeiras têm tampa e pedal?", opcoes: ["Sim, todas", "Só algumas", "Não"], obrigatorio: true },
         {
@@ -443,13 +524,15 @@ export const PERGUNTAS_ALIMENTACAO: PerguntasDaAtividade = {
       titulo: "Manutenção",
       campos: [
         { id: "manutencao", tipo: "escolha", rotulo: "Os equipamentos têm manutenção preventiva?", opcoes: ["Sim", "Não, só quando quebra"], obrigatorio: true },
-        { id: "manutFreq", tipo: "texto", rotulo: "De quanto em quanto tempo?", exemplo: "A cada 6 meses", mostrarSe: se("manutencao", "Sim"), obrigatorio: true },
+        { id: "manutFreq", tipo: "escolha", rotulo: "De quanto em quanto tempo?", opcoes: ["A cada 3 meses", "A cada 6 meses", "Uma vez por ano"], mostrarSe: se("manutencao", "Sim"), obrigatorio: true },
         { id: "manutQuem", tipo: "escolha", rotulo: "Quem faz a manutenção?", opcoes: ["Empresa contratada", "Técnico autônomo", "Nós mesmos"], mostrarSe: se("manutencao", "Sim"), obrigatorio: true },
         {
           id: "equipPrincipais",
-          tipo: "textoLongo",
-          rotulo: "Quais são os principais equipamentos?",
-          exemplo: "Fogão industrial de 6 bocas, forno combinado, 2 freezers horizontais, geladeira de 4 portas",
+          tipo: "multipla",
+          rotulo: "Quais equipamentos de cozinha vocês têm?",
+          dica: "Geladeira e freezer você já marcou em Temperatura.",
+          opcoes: ["Fogão industrial", "Fogão doméstico", "Forno", "Forno combinado", "Fritadeira", "Chapa", "Micro-ondas", "Liquidificador ou processador", "Batedeira", "Coifa ou exaustor", "Lava-louças", "Balança", "Outro"],
+          outro: true,
           obrigatorio: true,
         },
       ],

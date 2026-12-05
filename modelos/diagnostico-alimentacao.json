@@ -8,17 +8,10 @@
       "titulo": "Quem preenche",
       "descricao": "Responda como o negócio funciona hoje, ou como vai funcionar. Não sabe uma resposta? Marque \"Não tenho essa informação\" e siga.",
       "campos": [
-        { "id": "nome", "tipo": "texto", "rotulo": "Nome do responsável", "dica": "Quem vai falar com a consultora.", "obrigatorio": true },
-        { "id": "email", "tipo": "email", "rotulo": "E-mail", "dica": "Nele chegam todos os avisos da consultora.", "obrigatorio": true },
-        { "id": "telefone", "tipo": "telefone", "rotulo": "Telefone do responsável", "dica": "Digite um número com WhatsApp.", "exemplo": "(21) 99999-9999", "obrigatorio": true },
-        {
-          "id": "cargo",
-          "tipo": "escolha",
-          "rotulo": "Seu cargo principal",
-          "opcoes": ["Proprietário(a) ou sócio(a)", "Gestor(a) da unidade", "Responsável técnico", "Outro"],
-          "outro": true,
-          "obrigatorio": true
-        }
+        {"id": "nome", "tipo": "texto", "rotulo": "Nome do responsável", "dica": "Quem vai falar com a consultora.", "obrigatorio": true},
+        {"id": "email", "tipo": "email", "rotulo": "E-mail", "dica": "Nele chegam todos os avisos da consultora.", "obrigatorio": true},
+        {"id": "telefone", "tipo": "telefone", "rotulo": "Telefone do responsável", "dica": "Digite um número com WhatsApp.", "exemplo": "(21) 99999-9999", "obrigatorio": true},
+        {"id": "cargo", "tipo": "escolha", "rotulo": "Seu cargo principal", "opcoes": ["Proprietário(a) ou sócio(a)", "Gestor(a) da unidade", "Responsável técnico", "Outro"], "outro": true, "obrigatorio": true}
       ]
     },
     {
@@ -26,55 +19,15 @@
       "nome": "Negócio",
       "titulo": "Seu negócio",
       "campos": [
-        {
-          "id": "tipos",
-          "tipo": "multipla",
-          "rotulo": "Que tipo de serviço de alimentação você tem?",
-          "dica": "Marque todas as opções que descrevem o seu negócio.",
-          "opcoes": [
-            "Restaurante (à la carte, self-service ou por quilo)",
-            "Lanchonete, hamburgueria ou pizzaria",
-            "Marmitaria ou comida congelada",
-            "Delivery com cozinha dentro de casa",
-            "Delivery com cozinha comercial (dark kitchen)",
-            "Padaria, confeitaria ou doceria",
-            "Bufê, eventos ou casa de festas",
-            "Cafeteria, açaiteria ou sorveteria",
-            "Bar ou petiscaria",
-            "Food truck, quiosque ou ambulante",
-            "Cozinha industrial ou institucional",
-            "Cantina escolar ou creche",
-            "Salgados, bolos ou doces por encomenda",
-            "Outro"
-          ],
-          "outro": true,
-          "obrigatorio": true
-        },
-        { "id": "descricao", "tipo": "textoLongo", "rotulo": "O que o negócio faz e vende?", "dica": "Escreva com as suas palavras.", "obrigatorio": true },
-        {
-          "id": "consumo",
-          "tipo": "multipla",
-          "rotulo": "Como o cliente recebe o pedido?",
-          "opcoes": ["Consome no local", "Retira e leva para casa", "Recebe por entrega"],
-          "obrigatorio": true
-        },
-        {
-          "id": "emCasa",
-          "tipo": "escolha",
-          "rotulo": "A cozinha de produção fica dentro de casa ou no mesmo terreno da casa?",
-          "opcoes": ["Sim", "Não"],
-          "obrigatorio": true
-        },
-        {
-          "id": "tempo",
-          "tipo": "escolha",
-          "rotulo": "Há quanto tempo o negócio funciona?",
-          "opcoes": ["Ainda vou abrir", "Menos de 1 ano", "De 1 a 5 anos", "Mais de 5 anos"],
-          "obrigatorio": true
-        },
-        { "id": "abertura", "tipo": "data", "rotulo": "Previsão de abertura", "mostrarSe": { "campo": "tempo", "igual": ["Ainda vou abrir"] } },
-        { "id": "horario", "tipo": "texto", "rotulo": "Dias e horários de funcionamento", "exemplo": "Terça a domingo, das 11h às 23h" },
-        { "id": "volume", "tipo": "texto", "rotulo": "Quantas refeições ou pedidos por dia, em média? Qual o horário de pico?", "naoSei": true }
+        {"id": "tipos", "tipo": "multipla", "rotulo": "Que tipo de serviço de alimentação você tem?", "dica": "Marque todas as opções que descrevem o seu negócio.", "opcoes": ["Restaurante (à la carte, self-service ou por quilo)", "Lanchonete, hamburgueria ou pizzaria", "Marmitaria ou comida congelada", "Delivery com cozinha dentro de casa", "Delivery com cozinha comercial (dark kitchen)", "Padaria, confeitaria ou doceria", "Bufê, eventos ou casa de festas", "Cafeteria, açaiteria ou sorveteria", "Bar ou petiscaria", "Food truck, quiosque ou ambulante", "Cozinha industrial ou institucional", "Cantina escolar ou creche", "Salgados, bolos ou doces por encomenda", "Outro"], "outro": true, "obrigatorio": true},
+        {"id": "descricao", "tipo": "textoLongo", "rotulo": "O que o negócio faz e vende?", "dica": "Escreva com as suas palavras.", "obrigatorio": true},
+        {"id": "consumo", "tipo": "multipla", "rotulo": "Como o cliente recebe o pedido?", "opcoes": ["Consome no local", "Retira e leva para casa", "Recebe por entrega"], "obrigatorio": true},
+        {"id": "emCasa", "tipo": "escolha", "rotulo": "A cozinha de produção fica dentro de casa ou no mesmo terreno da casa?", "opcoes": ["Sim", "Não"], "obrigatorio": true},
+        {"id": "tempo", "tipo": "escolha", "rotulo": "Há quanto tempo o negócio funciona?", "opcoes": ["Ainda vou abrir", "Menos de 1 ano", "De 1 a 5 anos", "Mais de 5 anos"], "obrigatorio": true},
+        {"id": "abertura", "tipo": "data", "rotulo": "Previsão de abertura", "mostrarSe": {"campo": "tempo", "igual": ["Ainda vou abrir"]}},
+        {"id": "horario", "tipo": "texto", "rotulo": "Dias e horários de funcionamento", "exemplo": "Terça a domingo, das 11h às 23h"},
+        {"id": "volume", "tipo": "numero", "rotulo": "Quantas refeições ou pedidos por dia, em média?", "naoSei": true},
+        {"id": "pico", "tipo": "multipla", "rotulo": "Em que horário há mais movimento?", "opcoes": ["Café da manhã", "Almoço", "Tarde", "Jantar", "Madrugada"]}
       ]
     },
     {
@@ -83,37 +36,22 @@
       "titulo": "Dados da empresa",
       "descricao": "Estes dados vão no cabeçalho dos documentos e nos pedidos à Vigilância Sanitária.",
       "campos": [
-        {
-          "id": "cnpj",
-          "tipo": "cnpj",
-          "rotulo": "CNPJ",
-          "dica": "Digite o CNPJ. Puxamos a razão social, o nome fantasia e o endereço.",
-          "naoSei": true,
-          "obrigatorio": true,
-          "receita": { "razao": "razao", "fantasia": "fantasia", "endereco": "endereco", "municipio": "municipio" }
-        },
-        { "id": "razao", "tipo": "texto", "rotulo": "Razão social", "naoSei": true, "obrigatorio": true },
-        { "id": "fantasia", "tipo": "texto", "rotulo": "Nome fantasia" },
-        { "id": "endereco", "tipo": "texto", "rotulo": "Endereço completo do estabelecimento", "dica": "Rua, número, complemento, bairro e CEP.", "obrigatorio": true },
-        { "id": "municipio", "tipo": "texto", "rotulo": "Município e estado", "exemplo": "Niterói, RJ", "obrigatorio": true },
-        {
-          "id": "porte",
-          "tipo": "escolha",
-          "rotulo": "Tipo de empresa",
-          "opcoes": ["MEI", "ME", "EPP", "LTDA", "Outro"],
-          "outro": true,
-          "naoSei": true
-        },
-        { "id": "cnae", "tipo": "texto", "rotulo": "Atividade principal (CNAE) e atividades secundárias", "dica": "Estão no cartão CNPJ ou no CCMEI.", "naoSei": true },
-        { "id": "repNome", "tipo": "texto", "rotulo": "Nome completo do representante legal" },
-        { "id": "imovel", "tipo": "escolha", "rotulo": "O imóvel é próprio, alugado ou cedido?", "opcoes": ["Próprio", "Alugado", "Cedido"] },
-        { "id": "imovelUso", "tipo": "escolha", "rotulo": "O imóvel é comercial, residencial ou misto?", "opcoes": ["Comercial", "Residencial", "Misto"] },
-        { "id": "canais", "tipo": "texto", "rotulo": "Onde você vende?", "dica": "Instagram, site, iFood ou outro canal." },
-        { "id": "rt", "tipo": "escolha", "rotulo": "Tem responsável técnico?", "dica": "Nutricionista ou outro profissional habilitado.", "opcoes": ["Sim", "Não"] },
-        { "id": "rtNome", "tipo": "texto", "rotulo": "Nome, profissão e registro no conselho do responsável técnico", "mostrarSe": { "campo": "rt", "igual": ["Sim"] } },
-        { "id": "logo", "tipo": "arquivo", "rotulo": "Logotipo", "dica": "Mande em boa qualidade: PNG com fundo transparente ou PDF." },
-        { "id": "cores", "tipo": "texto", "rotulo": "Cores da marca", "dica": "Escreva os códigos, se souber, ou descreva as cores." },
-        { "id": "slogan", "tipo": "texto", "rotulo": "Slogan ou frase para os documentos" }
+        {"id": "cnpj", "tipo": "cnpj", "rotulo": "CNPJ", "dica": "Digite o CNPJ. Puxamos a razão social, o nome fantasia e o endereço.", "naoSei": true, "obrigatorio": true, "receita": {"razao": "razao", "fantasia": "fantasia", "endereco": "endereco", "municipio": "municipio"}},
+        {"id": "razao", "tipo": "texto", "rotulo": "Razão social", "naoSei": true, "obrigatorio": true},
+        {"id": "fantasia", "tipo": "texto", "rotulo": "Nome fantasia"},
+        {"id": "endereco", "tipo": "texto", "rotulo": "Endereço completo do estabelecimento", "dica": "Rua, número, complemento, bairro e CEP.", "obrigatorio": true},
+        {"id": "municipio", "tipo": "texto", "rotulo": "Município e estado", "exemplo": "Niterói, RJ", "obrigatorio": true},
+        {"id": "porte", "tipo": "escolha", "rotulo": "Tipo de empresa", "opcoes": ["MEI", "ME", "EPP", "LTDA", "Outro"], "outro": true, "naoSei": true},
+        {"id": "cnae", "tipo": "texto", "rotulo": "Atividade principal (CNAE) e atividades secundárias", "dica": "Estão no cartão CNPJ ou no CCMEI.", "naoSei": true},
+        {"id": "repNome", "tipo": "texto", "rotulo": "Nome completo do representante legal"},
+        {"id": "imovel", "tipo": "escolha", "rotulo": "O imóvel é próprio, alugado ou cedido?", "opcoes": ["Próprio", "Alugado", "Cedido"]},
+        {"id": "imovelUso", "tipo": "escolha", "rotulo": "O imóvel é comercial, residencial ou misto?", "opcoes": ["Comercial", "Residencial", "Misto"]},
+        {"id": "canais", "tipo": "multipla", "rotulo": "Onde você vende?", "opcoes": ["No próprio local", "Aplicativo de entrega", "WhatsApp ou telefone", "Instagram ou site", "Feiras e eventos", "Revenda em outros estabelecimentos", "Outro"], "outro": true},
+        {"id": "rt", "tipo": "escolha", "rotulo": "Tem responsável técnico?", "dica": "Nutricionista ou outro profissional habilitado.", "opcoes": ["Sim", "Não"]},
+        {"id": "rtNome", "tipo": "texto", "rotulo": "Nome, profissão e registro no conselho do responsável técnico", "mostrarSe": {"campo": "rt", "igual": ["Sim"]}},
+        {"id": "logo", "tipo": "arquivo", "rotulo": "Logotipo", "dica": "Mande em boa qualidade: PNG com fundo transparente ou PDF."},
+        {"id": "cores", "tipo": "texto", "rotulo": "Cores da marca", "dica": "Escreva os códigos, se souber, ou descreva as cores."},
+        {"id": "slogan", "tipo": "texto", "rotulo": "Slogan ou frase para os documentos"}
       ]
     },
     {
@@ -121,38 +59,14 @@
       "nome": "Órgãos",
       "titulo": "Situação junto aos órgãos",
       "campos": [
-        {
-          "id": "alvaraPrefeitura",
-          "tipo": "escolha",
-          "rotulo": "Tem alvará de funcionamento da Prefeitura?",
-          "opcoes": ["Sim", "Não", "Em andamento", "Dispensado como MEI"],
-          "obrigatorio": true
-        },
-        {
-          "id": "licenca",
-          "tipo": "escolha",
-          "rotulo": "Tem licença sanitária (alvará sanitário)?",
-          "opcoes": ["Sim", "Não", "Em andamento"],
-          "obrigatorio": true
-        },
-        { "id": "licencaValidade", "tipo": "data", "rotulo": "Validade da licença sanitária", "naoSei": true, "mostrarSe": { "campo": "licenca", "igual": ["Sim"] } },
-        {
-          "id": "bombeiros",
-          "tipo": "escolha",
-          "rotulo": "Tem certificado ou dispensa do Corpo de Bombeiros?",
-          "opcoes": ["Certificado", "Dispensa", "Não tenho"],
-          "naoSei": true
-        },
-        {
-          "id": "visita",
-          "tipo": "escolha",
-          "rotulo": "Já recebeu visita, notificação, auto de infração ou interdição da Vigilância Sanitária?",
-          "opcoes": ["Sim", "Não"],
-          "obrigatorio": true
-        },
-        { "id": "visitaNota", "tipo": "textoLongo", "rotulo": "Quando foi e o que a Vigilância pediu?", "dica": "Mande a cópia na última etapa.", "mostrarSe": { "campo": "visita", "igual": ["Sim"] } },
-        { "id": "prazo", "tipo": "data", "rotulo": "Prazo da Vigilância ou de outro órgão para cumprir", "dica": "Deixe em branco se não houver prazo." },
-        { "id": "objetivo", "tipo": "textoLongo", "rotulo": "Qual é a sua principal preocupação ou objetivo com a vistoria?", "obrigatorio": true }
+        {"id": "alvaraPrefeitura", "tipo": "escolha", "rotulo": "Tem alvará de funcionamento da Prefeitura?", "opcoes": ["Sim", "Não", "Em andamento", "Dispensado como MEI"], "obrigatorio": true},
+        {"id": "licenca", "tipo": "escolha", "rotulo": "Tem licença sanitária (alvará sanitário)?", "opcoes": ["Sim", "Não", "Em andamento"], "obrigatorio": true},
+        {"id": "licencaValidade", "tipo": "data", "rotulo": "Validade da licença sanitária", "naoSei": true, "mostrarSe": {"campo": "licenca", "igual": ["Sim"]}},
+        {"id": "bombeiros", "tipo": "escolha", "rotulo": "Tem certificado ou dispensa do Corpo de Bombeiros?", "opcoes": ["Certificado", "Dispensa", "Não tenho"], "naoSei": true},
+        {"id": "visita", "tipo": "escolha", "rotulo": "Já recebeu visita, notificação, auto de infração ou interdição da Vigilância Sanitária?", "opcoes": ["Sim", "Não"], "obrigatorio": true},
+        {"id": "visitaNota", "tipo": "textoLongo", "rotulo": "Quando foi e o que a Vigilância pediu?", "dica": "Mande a cópia na última etapa.", "mostrarSe": {"campo": "visita", "igual": ["Sim"]}},
+        {"id": "prazo", "tipo": "data", "rotulo": "Prazo da Vigilância ou de outro órgão para cumprir", "dica": "Deixe em branco se não houver prazo."},
+        {"id": "objetivo", "tipo": "textoLongo", "rotulo": "Qual é a sua principal preocupação ou objetivo com a vistoria?", "obrigatorio": true}
       ]
     },
     {
@@ -160,39 +74,19 @@
       "nome": "Equipe",
       "titulo": "Equipe e manipuladores",
       "campos": [
-        { "id": "pessoas", "tipo": "numero", "rotulo": "Quantas pessoas trabalham no negócio?", "obrigatorio": true },
-        { "id": "manipuladores", "tipo": "numero", "rotulo": "Quantas delas manipulam alimentos?", "obrigatorio": true },
-        { "id": "funcoes", "tipo": "textoLongo", "rotulo": "Liste as funções e os turnos", "exemplo": "Cozinheira (manhã), auxiliar (tarde), atendente, entregador" },
-        {
-          "id": "vinculo",
-          "tipo": "multipla",
-          "rotulo": "Quem trabalha no negócio?",
-          "opcoes": ["Funcionários registrados", "Familiares", "Sócios", "Freelancers"]
-        },
-        { "id": "responsavelDia", "tipo": "texto", "rotulo": "Quem responde pela manipulação no dia a dia?" },
-        {
-          "id": "curso",
-          "tipo": "escolha",
-          "rotulo": "Os manipuladores fizeram curso de Boas Práticas na Manipulação de Alimentos?",
-          "opcoes": ["Todos fizeram", "Alguns fizeram", "Ninguém fez"]
-        },
-        { "id": "cursoNota", "tipo": "texto", "rotulo": "Quando e com quem? Têm certificado?", "mostrarSe": { "campo": "curso", "igual": ["Todos fizeram", "Alguns fizeram"] } },
-        {
-          "id": "saude",
-          "tipo": "escolha",
-          "rotulo": "Há controle de saúde dos manipuladores (atestado, ASO ou exames)?",
-          "dica": "Só perguntamos se o documento existe, não o resultado.",
-          "opcoes": ["Sim", "Não"]
-        },
-        { "id": "uniforme", "tipo": "textoLongo", "rotulo": "Que uniforme usam e quem lava?", "dica": "Diga se é claro e exclusivo e se usam touca, avental e sapato fechado." },
-        {
-          "id": "adornos",
-          "tipo": "escolha",
-          "rotulo": "Alguém trabalha de anel, aliança, brinco, relógio ou unha comprida ou com esmalte?",
-          "opcoes": ["Sim", "Não"]
-        },
-        { "id": "vestiario", "tipo": "escolha", "rotulo": "Há vestiário ou local para trocar de roupa e guardar pertences?", "opcoes": ["Sim", "Não"] },
-        { "id": "doente", "tipo": "textoLongo", "rotulo": "O que fazem quando alguém está doente ou com ferimento nas mãos?" }
+        {"id": "pessoas", "tipo": "numero", "rotulo": "Quantas pessoas trabalham no negócio?", "obrigatorio": true},
+        {"id": "manipuladores", "tipo": "numero", "rotulo": "Quantas delas manipulam alimentos?", "obrigatorio": true},
+        {"id": "funcoes", "tipo": "multipla", "rotulo": "Quais funções existem na equipe?", "opcoes": ["Cozinheiro", "Auxiliar de cozinha", "Confeiteiro ou padeiro", "Pizzaiolo ou chapeiro", "Atendente ou garçom", "Caixa", "Entregador", "Limpeza ou lavagem de louça", "Nutricionista", "Outro"], "outro": true},
+        {"id": "vinculo", "tipo": "multipla", "rotulo": "Quem trabalha no negócio?", "opcoes": ["Funcionários registrados", "Familiares", "Sócios", "Freelancers"]},
+        {"id": "responsavelDia", "tipo": "texto", "rotulo": "Quem responde pela manipulação no dia a dia?"},
+        {"id": "curso", "tipo": "escolha", "rotulo": "Os manipuladores fizeram curso de Boas Práticas na Manipulação de Alimentos?", "opcoes": ["Todos fizeram", "Alguns fizeram", "Ninguém fez"]},
+        {"id": "cursoNota", "tipo": "escolha", "rotulo": "Têm certificado do curso?", "opcoes": ["Sim, todos", "Só alguns", "Não"], "mostrarSe": {"campo": "curso", "igual": ["Todos fizeram", "Alguns fizeram"]}},
+        {"id": "saude", "tipo": "escolha", "rotulo": "Há controle de saúde dos manipuladores (atestado, ASO ou exames)?", "dica": "Só perguntamos se o documento existe, não o resultado.", "opcoes": ["Sim", "Não"]},
+        {"id": "uniforme", "tipo": "multipla", "rotulo": "O que faz parte do uniforme?", "opcoes": ["Touca ou rede de cabelo", "Roupa clara (dólmã, jaleco ou camiseta)", "Avental", "Calça comprida", "Sapato fechado", "Não usam uniforme"]},
+        {"id": "uniformeLava", "tipo": "escolha", "rotulo": "Quem lava o uniforme?", "opcoes": ["Cada pessoa leva para casa", "A empresa lava no local", "Lavanderia contratada", "Não usam uniforme"]},
+        {"id": "adornos", "tipo": "escolha", "rotulo": "Alguém trabalha de anel, aliança, brinco, relógio ou unha comprida ou com esmalte?", "opcoes": ["Sim", "Não"]},
+        {"id": "vestiario", "tipo": "escolha", "rotulo": "Há vestiário ou local para trocar de roupa e guardar pertences?", "opcoes": ["Sim", "Não"]},
+        {"id": "doente", "tipo": "escolha", "rotulo": "Quando alguém está doente ou com ferimento nas mãos, o que acontece?", "opcoes": ["Fica afastado da manipulação", "Trabalha com luva e curativo", "Continua trabalhando normalmente", "Nunca aconteceu"]}
       ]
     },
     {
@@ -201,82 +95,36 @@
       "titulo": "Estrutura física",
       "descricao": "Descreva cada ambiente. Na última etapa, mande as fotos.",
       "campos": [
-        {
-          "id": "ambientes",
-          "tipo": "multipla",
-          "rotulo": "Quais ambientes existem no estabelecimento?",
-          "opcoes": [
-            "Recebimento de mercadorias",
-            "Estoque seco ou despensa",
-            "Câmara fria ou área de refrigeração",
-            "Pré-preparo (carnes, hortifrúti)",
-            "Cozinha ou área de preparo",
-            "Lavagem de utensílios",
-            "Distribuição ou balcão",
-            "Salão de atendimento",
-            "Banheiro de clientes",
-            "Banheiro ou vestiário de funcionários",
-            "Depósito de material de limpeza (DML)",
-            "Área de lixo",
-            "Expedição ou delivery",
-            "Escritório ou caixa"
-          ],
-          "obrigatorio": true
-        },
-        { "id": "area", "tipo": "texto", "rotulo": "Tamanho aproximado da área de produção", "exemplo": "20 m² ou 4 x 5 m", "naoSei": true },
-        { "id": "piso", "tipo": "textoLongo", "rotulo": "Piso: material e estado", "dica": "Diga se há trincas, buracos ou rejunte solto." },
-        { "id": "paredes", "tipo": "textoLongo", "rotulo": "Paredes: revestimento e estado", "dica": "Azulejo, tinta lavável ou pintura comum? Até que altura? Há mofo, infiltração ou descascado?" },
-        { "id": "teto", "tipo": "textoLongo", "rotulo": "Teto: material e estado", "dica": "Laje, forro de PVC ou gesso, ou telha aparente? Há goteira, mofo ou descascado?" },
-        { "id": "portas", "tipo": "textoLongo", "rotulo": "Portas e janelas", "dica": "Têm tela contra insetos? Fecham sem frestas? Têm mola ou fechamento automático?" },
-        {
-          "id": "ralos",
-          "tipo": "escolha",
-          "rotulo": "Os ralos são sifonados e têm tampa que abre e fecha?",
-          "opcoes": ["Sim, todos", "Só alguns", "Não", "Não há ralo"]
-        },
-        { "id": "lampadas", "tipo": "escolha", "rotulo": "As lâmpadas têm proteção contra queda e explosão?", "opcoes": ["Sim", "Não"], "naoSei": true },
-        { "id": "ventilacao", "tipo": "textoLongo", "rotulo": "Ventilação", "dica": "Tem coifa, exaustor, ar-condicionado ou só janela? O ambiente fica muito quente?" },
-        {
-          "id": "piaMaos",
-          "tipo": "escolha",
-          "rotulo": "Há pia só para lavar as mãos na área de produção?",
-          "opcoes": ["Sim, com sabonete líquido, papel toalha e lixeira com pedal", "Sim, mas falta algum desses itens", "Não"]
-        },
-        { "id": "cubas", "tipo": "texto", "rotulo": "Quantas pias ou cubas há para preparo e para lavar utensílios?" },
-        { "id": "banheiroAbre", "tipo": "escolha", "rotulo": "Algum banheiro abre direto para a cozinha ou para a área de preparo?", "opcoes": ["Sim", "Não"] },
-        {
-          "id": "circulacao",
-          "tipo": "escolha",
-          "rotulo": "Clientes, crianças, visitantes ou animais passam pela área de produção?",
-          "opcoes": ["Sim", "Não"]
-        },
-        { "id": "obra", "tipo": "textoLongo", "rotulo": "Há obra ou reforma em andamento ou planejada? Descreva.", "dica": "Deixe em branco se não houver." }
+        {"id": "ambientes", "tipo": "multipla", "rotulo": "Quais ambientes existem no estabelecimento?", "opcoes": ["Recebimento de mercadorias", "Estoque seco ou despensa", "Câmara fria ou área de refrigeração", "Pré-preparo (carnes, hortifrúti)", "Cozinha ou área de preparo", "Lavagem de utensílios", "Distribuição ou balcão", "Salão de atendimento", "Banheiro de clientes", "Banheiro ou vestiário de funcionários", "Depósito de material de limpeza (DML)", "Área de lixo", "Expedição ou delivery", "Escritório ou caixa"], "obrigatorio": true},
+        {"id": "area", "tipo": "escolha", "rotulo": "Tamanho aproximado da área de produção", "opcoes": ["Até 10 m²", "De 10 a 30 m²", "De 30 a 60 m²", "Mais de 60 m²", "Não sei"]},
+        {"id": "piso", "tipo": "escolha", "rotulo": "Piso da área de produção", "opcoes": ["Cerâmica ou porcelanato", "Granilite", "Epóxi ou resina", "Cimento queimado", "Outro"], "outro": true},
+        {"id": "paredes", "tipo": "escolha", "rotulo": "Paredes da área de produção", "opcoes": ["Azulejo até o teto", "Azulejo até a metade e tinta no resto", "Tinta lavável", "Epóxi", "Outro"], "outro": true},
+        {"id": "teto", "tipo": "escolha", "rotulo": "Teto da área de produção", "opcoes": ["Laje pintada", "Forro de PVC", "Forro de gesso", "Telha aparente", "Outro"], "outro": true},
+        {"id": "problemas", "tipo": "multipla", "rotulo": "Algum destes problemas existe na área de produção?", "opcoes": ["Piso trincado, com buraco ou rejunte solto", "Parede com mofo, infiltração ou descascando", "Teto com mofo, goteira ou descascando", "Porta que não fecha bem ou com fresta", "Nenhum desses"]},
+        {"id": "portas", "tipo": "escolha", "rotulo": "As janelas da área de produção têm tela contra insetos?", "opcoes": ["Sim, todas", "Só algumas", "Não", "Não há janela"]},
+        {"id": "ralos", "tipo": "escolha", "rotulo": "Os ralos são sifonados e têm tampa que abre e fecha?", "opcoes": ["Sim, todos", "Só alguns", "Não", "Não há ralo"]},
+        {"id": "lampadas", "tipo": "escolha", "rotulo": "As lâmpadas têm proteção contra queda e explosão?", "opcoes": ["Sim", "Não"], "naoSei": true},
+        {"id": "ventilacao", "tipo": "multipla", "rotulo": "Como a área de produção é ventilada?", "opcoes": ["Janela", "Exaustor", "Coifa", "Ar-condicionado", "Ventilador", "Nenhuma dessas"]},
+        {"id": "piaMaos", "tipo": "escolha", "rotulo": "Há pia só para lavar as mãos na área de produção?", "opcoes": ["Sim, com sabonete líquido, papel toalha e lixeira com pedal", "Sim, mas falta algum desses itens", "Não"]},
+        {"id": "cubas", "tipo": "numero", "rotulo": "Quantas pias ou cubas há para preparo e para lavar utensílios?"},
+        {"id": "banheiroAbre", "tipo": "escolha", "rotulo": "Algum banheiro abre direto para a cozinha ou para a área de preparo?", "opcoes": ["Sim", "Não"]},
+        {"id": "circulacao", "tipo": "escolha", "rotulo": "Clientes, crianças, visitantes ou animais passam pela área de produção?", "opcoes": ["Sim", "Não"]},
+        {"id": "obra", "tipo": "escolha", "rotulo": "Há obra ou reforma?", "opcoes": ["Não", "Sim, em andamento", "Sim, planejada"]},
+        {"id": "obraNota", "tipo": "texto", "rotulo": "O que será feito?", "mostrarSe": {"campo": "obra", "igual": ["Sim, em andamento", "Sim, planejada"]}}
       ]
     },
     {
       "id": "casa",
       "nome": "Casa",
       "titulo": "Produção dentro de casa",
-      "mostrarSe": { "campo": "emCasa", "igual": ["Sim"] },
+      "mostrarSe": {"campo": "emCasa", "igual": ["Sim"]},
       "campos": [
-        { "id": "casaSeparacao", "tipo": "textoLongo", "rotulo": "A cozinha de produção é separada da cozinha da família? Como?", "dica": "Porta, parede ou outro cômodo.", "obrigatorio": true },
-        { "id": "casaEntrada", "tipo": "escolha", "rotulo": "Como se chega à cozinha de produção?", "opcoes": ["Por entrada independente", "Por dentro da casa"], "obrigatorio": true },
-        {
-          "id": "casaAcesso",
-          "tipo": "escolha",
-          "rotulo": "Moradores, crianças ou animais entram na área de produção durante o trabalho?",
-          "opcoes": ["Sim", "Não"],
-          "obrigatorio": true
-        },
-        {
-          "id": "casaEquipamentos",
-          "tipo": "escolha",
-          "rotulo": "Geladeira, fogão e utensílios são só da produção?",
-          "opcoes": ["Sim, só da produção", "Não, são divididos com a família", "Alguns sim, outros não"],
-          "obrigatorio": true
-        },
-        { "id": "casaBanheiro", "tipo": "textoLongo", "rotulo": "Qual banheiro os manipuladores usam? Qual o caminho até a cozinha?" },
-        { "id": "casaGuarda", "tipo": "textoLongo", "rotulo": "Onde ficam os mantimentos, as embalagens e os produtos de limpeza do negócio?" }
+        {"id": "casaSeparacao", "tipo": "escolha", "rotulo": "A cozinha de produção é separada da cozinha da família?", "opcoes": ["Sim, é um cômodo só da produção", "Mesma cozinha, em horários separados", "Mesma cozinha, sem separação"], "obrigatorio": true},
+        {"id": "casaEntrada", "tipo": "escolha", "rotulo": "Como se chega à cozinha de produção?", "opcoes": ["Por entrada independente", "Por dentro da casa"], "obrigatorio": true},
+        {"id": "casaAcesso", "tipo": "escolha", "rotulo": "Moradores, crianças ou animais entram na área de produção durante o trabalho?", "opcoes": ["Sim", "Não"], "obrigatorio": true},
+        {"id": "casaEquipamentos", "tipo": "escolha", "rotulo": "Geladeira, fogão e utensílios são só da produção?", "opcoes": ["Sim, só da produção", "Não, são divididos com a família", "Alguns sim, outros não"], "obrigatorio": true},
+        {"id": "casaBanheiro", "tipo": "escolha", "rotulo": "Qual banheiro os manipuladores usam?", "opcoes": ["Banheiro só do negócio", "Banheiro da casa, passando por dentro da casa", "Banheiro da casa, com acesso por fora"]},
+        {"id": "casaGuarda", "tipo": "escolha", "rotulo": "Onde ficam os mantimentos, as embalagens e os produtos de limpeza do negócio?", "opcoes": ["Em armário ou área só do negócio", "Junto com as coisas da casa"]}
       ]
     },
     {
@@ -284,25 +132,20 @@
       "nome": "Água e gás",
       "titulo": "Água, esgoto, gás e segurança",
       "campos": [
-        {
-          "id": "aguaOrigem",
-          "tipo": "multipla",
-          "rotulo": "De onde vem a água?",
-          "opcoes": ["Rede pública", "Poço", "Cisterna", "Carro-pipa"],
-          "obrigatorio": true
-        },
-        { "id": "caixa", "tipo": "escolha", "rotulo": "Há caixa d'água ou reservatório?", "opcoes": ["Sim", "Não"] },
-        { "id": "caixaDetalhe", "tipo": "texto", "rotulo": "Material, capacidade e tampa da caixa d'água", "exemplo": "Polietileno, 1.000 litros, tampa bem fechada", "mostrarSe": { "campo": "caixa", "igual": ["Sim"] } },
-        { "id": "caixaLimpeza", "tipo": "texto", "rotulo": "Quando foi a última limpeza da caixa d'água e quem fez? Tem comprovante?", "naoSei": true, "mostrarSe": { "campo": "caixa", "igual": ["Sim"] } },
-        { "id": "potabilidade", "tipo": "texto", "rotulo": "Quando foi a última análise de potabilidade da água?", "naoSei": true },
-        { "id": "filtro", "tipo": "texto", "rotulo": "Usam filtro ou purificador? Quando trocaram o refil?" },
-        { "id": "gelo", "tipo": "escolha", "rotulo": "De onde vem o gelo?", "opcoes": ["Fazemos no local com água potável", "Compramos pronto", "Não usamos gelo"] },
-        { "id": "esgoto", "tipo": "escolha", "rotulo": "Para onde vai o esgoto?", "opcoes": ["Rede pública", "Fossa"], "naoSei": true },
-        { "id": "gordura", "tipo": "texto", "rotulo": "Tem caixa de gordura? Quando foi limpa?", "naoSei": true },
-        { "id": "gas", "tipo": "escolha", "rotulo": "Que gás usam?", "opcoes": ["Botijão", "Central", "Encanado", "Não usamos gás"] },
-        { "id": "gasLocal", "tipo": "texto", "rotulo": "Onde ficam os botijões?", "mostrarSe": { "campo": "gas", "igual": ["Botijão", "Central"] } },
-        { "id": "extintores", "tipo": "escolha", "rotulo": "Os extintores estão na validade?", "opcoes": ["Sim", "Não", "Não temos extintor"] },
-        { "id": "eletrica", "tipo": "escolha", "rotulo": "Tomadas e fiação estão embutidas e em bom estado?", "opcoes": ["Sim", "Não"] }
+        {"id": "aguaOrigem", "tipo": "multipla", "rotulo": "De onde vem a água?", "opcoes": ["Rede pública", "Poço", "Cisterna", "Carro-pipa"], "obrigatorio": true},
+        {"id": "caixa", "tipo": "escolha", "rotulo": "Há caixa d'água ou reservatório?", "opcoes": ["Sim", "Não"]},
+        {"id": "caixaDetalhe", "tipo": "escolha", "rotulo": "A caixa d'água está tampada?", "opcoes": ["Sim, com tampa bem fechada", "Tampa quebrada ou solta", "Sem tampa", "Não sei"], "mostrarSe": {"campo": "caixa", "igual": ["Sim"]}},
+        {"id": "caixaLimpeza", "tipo": "escolha", "rotulo": "Quando foi a última limpeza da caixa d'água?", "opcoes": ["Nos últimos 6 meses", "Entre 6 meses e 1 ano", "Há mais de 1 ano", "Nunca fizemos ou não sei"], "mostrarSe": {"campo": "caixa", "igual": ["Sim"]}},
+        {"id": "caixaComprovante", "tipo": "escolha", "rotulo": "Tem comprovante da limpeza?", "opcoes": ["Sim", "Não"], "mostrarSe": {"campo": "caixa", "igual": ["Sim"]}},
+        {"id": "potabilidade", "tipo": "escolha", "rotulo": "Quando foi a última análise de potabilidade da água?", "opcoes": ["Nos últimos 6 meses", "Entre 6 meses e 1 ano", "Há mais de 1 ano", "Nunca fizemos ou não sei"]},
+        {"id": "filtro", "tipo": "escolha", "rotulo": "Usam filtro ou purificador?", "opcoes": ["Sim, com o refil trocado no prazo", "Sim, mas o refil está vencido ou não sei", "Não usamos"]},
+        {"id": "gelo", "tipo": "escolha", "rotulo": "De onde vem o gelo?", "opcoes": ["Fazemos no local com água potável", "Compramos pronto", "Não usamos gelo"]},
+        {"id": "esgoto", "tipo": "escolha", "rotulo": "Para onde vai o esgoto?", "opcoes": ["Rede pública", "Fossa"], "naoSei": true},
+        {"id": "gordura", "tipo": "escolha", "rotulo": "Tem caixa de gordura?", "opcoes": ["Sim, limpa nos últimos 6 meses", "Sim, limpa há mais de 6 meses ou não sei", "Não tem"]},
+        {"id": "gas", "tipo": "escolha", "rotulo": "Que gás usam?", "opcoes": ["Botijão", "Central", "Encanado", "Não usamos gás"]},
+        {"id": "gasLocal", "tipo": "escolha", "rotulo": "Onde ficam os botijões?", "opcoes": ["Em área externa e ventilada", "Em abrigo próprio, fora da cozinha", "Dentro da cozinha", "Outro"], "outro": true, "mostrarSe": {"campo": "gas", "igual": ["Botijão", "Central"]}},
+        {"id": "extintores", "tipo": "escolha", "rotulo": "Os extintores estão na validade?", "opcoes": ["Sim", "Não", "Não temos extintor"]},
+        {"id": "eletrica", "tipo": "escolha", "rotulo": "Tomadas e fiação estão embutidas e em bom estado?", "opcoes": ["Sim", "Não"]}
       ]
     },
     {
@@ -311,41 +154,14 @@
       "titulo": "Equipamentos e utensílios",
       "descricao": "Estas respostas montam a lista de equipamentos, as planilhas de temperatura e o plano de manutenção.",
       "campos": [
-        {
-          "id": "equipamentos",
-          "tipo": "multipla",
-          "rotulo": "Quais equipamentos você tem?",
-          "opcoes": [
-            "Geladeira",
-            "Freezer",
-            "Câmara fria",
-            "Fogão, forno, cooktop, chapa ou fritadeira",
-            "Forno combinado, elétrico ou micro-ondas",
-            "Réchaud, pass-through, estufa ou buffet térmico",
-            "Balcão refrigerado ou expositor",
-            "Liquidificador, batedeira, processador, moedor ou fatiador",
-            "Seladora ou embaladora a vácuo",
-            "Ultracongelador",
-            "Termômetro culinário",
-            "Balança",
-            "Impressora de etiquetas",
-            "Outro"
-          ],
-          "outro": true,
-          "obrigatorio": true
-        },
-        { "id": "equipamentosDetalhe", "tipo": "textoLongo", "rotulo": "Quantos tem de cada um, a marca e o estado", "exemplo": "2 geladeiras Consul, boas; 1 freezer horizontal com ferrugem" },
-        {
-          "id": "frio",
-          "tipo": "multipla",
-          "rotulo": "Algum equipamento de frio tem um destes problemas?",
-          "opcoes": ["Não tem termômetro", "Borracha da porta ressecada", "Ferrugem", "Gelo acumulado", "Defeito", "Nenhum desses problemas"]
-        },
-        { "id": "bancadas", "tipo": "texto", "rotulo": "De que material são as bancadas?", "exemplo": "Inox, granito" },
-        { "id": "tabuas", "tipo": "texto", "rotulo": "Tábuas de corte: material e cores" },
-        { "id": "utensilios", "tipo": "texto", "rotulo": "Panelas e utensílios: de que material são?", "exemplo": "Inox, alumínio, antiaderente, madeira" },
-        { "id": "prateleiras", "tipo": "texto", "rotulo": "Prateleiras, estrados e armários: de que material são?" },
-        { "id": "lixeiras", "tipo": "texto", "rotulo": "Quantas lixeiras com tampa e pedal há, e onde?" }
+        {"id": "equipamentos", "tipo": "multipla", "rotulo": "Quais equipamentos você tem?", "opcoes": ["Geladeira", "Freezer", "Câmara fria", "Fogão, forno, cooktop, chapa ou fritadeira", "Forno combinado, elétrico ou micro-ondas", "Réchaud, pass-through, estufa ou buffet térmico", "Balcão refrigerado ou expositor", "Liquidificador, batedeira, processador, moedor ou fatiador", "Seladora ou embaladora a vácuo", "Ultracongelador", "Termômetro culinário", "Balança", "Impressora de etiquetas", "Outro"], "outro": true, "obrigatorio": true},
+        {"id": "equipamentosDetalhe", "tipo": "textoLongo", "rotulo": "Quantos tem de cada um, a marca e o estado", "exemplo": "2 geladeiras Consul, boas; 1 freezer horizontal com ferrugem"},
+        {"id": "frio", "tipo": "multipla", "rotulo": "Algum equipamento de frio tem um destes problemas?", "opcoes": ["Não tem termômetro", "Borracha da porta ressecada", "Ferrugem", "Gelo acumulado", "Defeito", "Nenhum desses problemas"]},
+        {"id": "bancadas", "tipo": "escolha", "rotulo": "De que material são as bancadas?", "opcoes": ["Inox", "Granito ou mármore", "Fórmica ou MDF", "Azulejo", "Madeira", "Outro"], "outro": true},
+        {"id": "tabuas", "tipo": "multipla", "rotulo": "Como são as tábuas de corte?", "opcoes": ["Plástico branco (polietileno)", "Cores diferentes para cada tipo de alimento", "Madeira", "Vidro"]},
+        {"id": "utensilios", "tipo": "multipla", "rotulo": "De que material são panelas e utensílios?", "opcoes": ["Inox", "Alumínio", "Ferro", "Antiaderente", "Plástico próprio para alimentos", "Madeira"]},
+        {"id": "prateleiras", "tipo": "multipla", "rotulo": "De que material são prateleiras, estrados e armários?", "opcoes": ["Inox", "Aço pintado", "Plástico", "Madeira", "Alvenaria"]},
+        {"id": "lixeiras", "tipo": "escolha", "rotulo": "As lixeiras têm tampa e pedal?", "opcoes": ["Sim, todas", "Só algumas", "Não"]}
       ]
     },
     {
@@ -353,45 +169,20 @@
       "nome": "Cardápio",
       "titulo": "Cardápio e produção",
       "campos": [
-        { "id": "cardapioArquivo", "tipo": "arquivo", "rotulo": "Cardápio completo", "dica": "Foto, PDF ou print do aplicativo." },
-        { "id": "maisVendidos", "tipo": "textoLongo", "rotulo": "Quais produtos mais vendem?" },
-        {
-          "id": "risco",
-          "tipo": "multipla",
-          "rotulo": "Quais destes alimentos você usa?",
-          "opcoes": [
-            "Carnes",
-            "Aves",
-            "Pescados ou frutos do mar",
-            "Ovos",
-            "Maionese caseira ou molhos frios",
-            "Saladas cruas ou frutas cortadas",
-            "Sushi",
-            "Cremes e recheios",
-            "Leite e derivados",
-            "Nenhum desses"
-          ],
-          "obrigatorio": true
-        },
-        { "id": "prePreparo", "tipo": "textoLongo", "rotulo": "O que preparam com antecedência?", "exemplo": "Molhos, carnes temperadas, massas, recheios" },
-        { "id": "congelam", "tipo": "textoLongo", "rotulo": "Congelam alimentos feitos no local? Quais e por quanto tempo?" },
-        {
-          "id": "descongelamento",
-          "tipo": "multipla",
-          "rotulo": "Como descongelam?",
-          "opcoes": ["Na geladeira", "No micro-ondas", "Em água corrente", "Fora da geladeira, em temperatura ambiente", "Não descongelamos"]
-        },
-        { "id": "resfriamento", "tipo": "textoLongo", "rotulo": "Como resfriam os alimentos quentes antes de ir para a geladeira?" },
-        { "id": "exposicao", "tipo": "textoLongo", "rotulo": "Como os alimentos ficam até a venda, e por quanto tempo?", "dica": "Quentes, frios ou em temperatura ambiente." },
-        { "id": "sobras", "tipo": "multipla", "rotulo": "O que fazem com as sobras no fim do dia?", "opcoes": ["Descartamos", "Reaproveitamos", "Doamos"] },
-        { "id": "hortifruti", "tipo": "textoLongo", "rotulo": "Como higienizam frutas, verduras e legumes? Com qual produto e por quanto tempo?" },
-        {
-          "id": "alegacoes",
-          "tipo": "multipla",
-          "rotulo": "Algum produto é vendido como:",
-          "opcoes": ["Sem glúten", "Sem lactose", "Zero açúcar", "Fit", "Vegano", "Artesanal", "Nenhum desses"]
-        },
-        { "id": "revenda", "tipo": "escolha", "rotulo": "Vende produtos embalados para outros estabelecimentos revenderem?", "dica": "Mercados, empórios ou cafés.", "opcoes": ["Sim", "Não"] }
+        {"id": "cardapioArquivo", "tipo": "arquivo", "rotulo": "Cardápio completo", "dica": "Foto, PDF ou print do aplicativo."},
+        {"id": "maisVendidos", "tipo": "textoLongo", "rotulo": "Quais produtos mais vendem?"},
+        {"id": "risco", "tipo": "multipla", "rotulo": "Quais destes alimentos você usa?", "opcoes": ["Carnes", "Aves", "Pescados ou frutos do mar", "Ovos", "Maionese caseira ou molhos frios", "Saladas cruas ou frutas cortadas", "Sushi", "Cremes e recheios", "Leite e derivados", "Nenhum desses"], "obrigatorio": true},
+        {"id": "prePreparo", "tipo": "escolha", "rotulo": "Preparam comida com antecedência?", "opcoes": ["Não, tudo é feito no dia", "Sim, de um dia para o outro", "Sim, com mais de um dia de antecedência"]},
+        {"id": "congelam", "tipo": "escolha", "rotulo": "Congelam alimentos feitos no local?", "opcoes": ["Não", "Sim, por até 1 mês", "Sim, por mais de 1 mês"]},
+        {"id": "descongelamento", "tipo": "multipla", "rotulo": "Como descongelam?", "opcoes": ["Na geladeira", "No micro-ondas", "Em água corrente", "Fora da geladeira, em temperatura ambiente", "Não descongelamos"]},
+        {"id": "resfriamento", "tipo": "multipla", "rotulo": "Como a comida quente esfria antes de ir para a geladeira?", "opcoes": ["Em recipientes rasos", "Em banho de gelo", "No ultracongelador", "Esfria fora da geladeira, em temperatura ambiente", "Vai quente direto para a geladeira", "Não guardamos comida pronta"]},
+        {"id": "exposicao", "tipo": "multipla", "rotulo": "Onde os alimentos ficam até a venda?", "opcoes": ["Balcão ou vitrine refrigerada", "Estufa ou balcão quente", "Em temperatura ambiente", "São feitos na hora do pedido"]},
+        {"id": "exposicaoTempo", "tipo": "escolha", "rotulo": "Por quanto tempo ficam expostos?", "opcoes": ["Até 30 minutos", "De 30 minutos a 1 hora", "De 1 a 2 horas", "De 2 a 4 horas", "Mais de 4 horas"]},
+        {"id": "sobras", "tipo": "multipla", "rotulo": "O que fazem com as sobras no fim do dia?", "opcoes": ["Descartamos", "Reaproveitamos", "Doamos"]},
+        {"id": "hortifruti", "tipo": "escolha", "rotulo": "Como higienizam frutas, verduras e legumes?", "opcoes": ["De molho em produto próprio para hortifrúti", "De molho em água sanitária", "De molho em vinagre", "Só lavam em água corrente", "Não usamos"]},
+        {"id": "hortiTempo", "tipo": "escolha", "rotulo": "Quanto tempo deixam de molho?", "opcoes": ["Menos de 10 minutos", "De 10 a 15 minutos", "Mais de 15 minutos"], "mostrarSe": {"campo": "hortifruti", "igual": ["De molho em produto próprio para hortifrúti", "De molho em água sanitária", "De molho em vinagre"]}},
+        {"id": "alegacoes", "tipo": "multipla", "rotulo": "Algum produto é vendido como:", "opcoes": ["Sem glúten", "Sem lactose", "Zero açúcar", "Fit", "Vegano", "Artesanal", "Nenhum desses"]},
+        {"id": "revenda", "tipo": "escolha", "rotulo": "Vende produtos embalados para outros estabelecimentos revenderem?", "dica": "Mercados, empórios ou cafés.", "opcoes": ["Sim", "Não"]}
       ]
     },
     {
@@ -399,54 +190,23 @@
       "nome": "Estoque",
       "titulo": "Compras, estoque e validade",
       "campos": [
-        { "id": "fornecedores", "tipo": "textoLongo", "rotulo": "Onde compram os ingredientes? Cite os principais fornecedores." },
-        {
-          "id": "selo",
-          "tipo": "escolha",
-          "rotulo": "Carnes, aves, pescados, ovos e laticínios têm selo de inspeção (SIF, SIE ou SIM)?",
-          "opcoes": ["Sim, todos", "Só alguns", "Não"],
-          "naoSei": true
-        },
-        { "id": "semRotulo", "tipo": "textoLongo", "rotulo": "Compram produtos caseiros ou artesanais sem rótulo? Quais?", "dica": "Deixe em branco se não comprarem." },
-        {
-          "id": "recebimento",
-          "tipo": "escolha",
-          "rotulo": "Na entrega, conferem validade, temperatura, embalagem e aspecto?",
-          "opcoes": ["Conferimos e registramos", "Conferimos sem registrar", "Não conferimos"]
-        },
-        { "id": "pereciveis", "tipo": "escolha", "rotulo": "Os perecíveis vão logo para a geladeira quando chegam?", "opcoes": ["Sim", "Não"] },
-        { "id": "abertos", "tipo": "texto", "rotulo": "Ao abrir uma embalagem, onde guardam o produto?", "dica": "Na própria embalagem ou em outro recipiente? Qual?" },
-        { "id": "estrados", "tipo": "escolha", "rotulo": "Os alimentos ficam em estrados ou prateleiras, longe do piso e da parede?", "opcoes": ["Sim", "Não"] },
-        { "id": "organizacao", "tipo": "textoLongo", "rotulo": "Como geladeiras e freezers estão organizados?", "dica": "Onde ficam os crus, os prontos e os laticínios." },
-        { "id": "misturados", "tipo": "escolha", "rotulo": "Há produto de limpeza ou objeto pessoal guardado junto com alimento?", "opcoes": ["Sim", "Não"] },
-        {
-          "id": "etiquetam",
-          "tipo": "escolha",
-          "rotulo": "Etiquetam os alimentos abertos, fracionados ou preparados?",
-          "opcoes": ["Sim, à mão", "Sim, com etiqueta impressa", "Não etiquetamos"]
-        },
-        {
-          "id": "etiquetaInfo",
-          "tipo": "multipla",
-          "rotulo": "O que a etiqueta tem hoje?",
-          "opcoes": ["Nome do produto", "Data de abertura ou preparo", "Validade", "Responsável"],
-          "mostrarSe": { "campo": "etiquetam", "igual": ["Sim, à mão", "Sim, com etiqueta impressa"] }
-        },
-        { "id": "etiquetaPreferencia", "tipo": "escolha", "rotulo": "Que etiqueta você prefere usar?", "opcoes": ["Escrita à mão", "Impressa em impressora térmica"] },
-        { "id": "abertosGuardados", "tipo": "textoLongo", "rotulo": "Quais produtos abertos costumam ficar guardados?", "exemplo": "Leite, creme de leite, molhos, queijos, frios" },
-        { "id": "preparosGuardados", "tipo": "textoLongo", "rotulo": "Quais preparos ficam de um dia para o outro? Por quanto tempo? Como definiram esse prazo?" },
-        {
-          "id": "identificacaoCliente",
-          "tipo": "escolha",
-          "rotulo": "O que vai para o cliente leva nome, data, validade e modo de conservação?",
-          "opcoes": ["Sim", "Só alguns produtos", "Não"]
-        },
-        {
-          "id": "alergenicos",
-          "tipo": "escolha",
-          "rotulo": "Os pratos têm ingredientes alergênicos (trigo, leite, ovo, amendoim, castanhas, soja, peixes, crustáceos)?",
-          "opcoes": ["Sim, e o cliente é informado", "Sim, mas o cliente não é informado", "Não"]
-        }
+        {"id": "fornecedores", "tipo": "multipla", "rotulo": "Onde compram os ingredientes?", "opcoes": ["Atacadista", "Supermercado", "Açougue ou peixaria", "Feira ou hortifrúti", "Fornecedor que entrega", "Direto do produtor", "Outro"], "outro": true},
+        {"id": "selo", "tipo": "escolha", "rotulo": "Carnes, aves, pescados, ovos e laticínios têm selo de inspeção (SIF, SIE ou SIM)?", "opcoes": ["Sim, todos", "Só alguns", "Não"], "naoSei": true},
+        {"id": "semRotulo", "tipo": "escolha", "rotulo": "Compram produtos caseiros ou artesanais sem rótulo?", "opcoes": ["Não", "Sim"]},
+        {"id": "semRotuloQuais", "tipo": "texto", "rotulo": "Quais?", "mostrarSe": {"campo": "semRotulo", "igual": ["Sim"]}},
+        {"id": "recebimento", "tipo": "escolha", "rotulo": "Na entrega, conferem validade, temperatura, embalagem e aspecto?", "opcoes": ["Conferimos e registramos", "Conferimos sem registrar", "Não conferimos"]},
+        {"id": "pereciveis", "tipo": "escolha", "rotulo": "Os perecíveis vão logo para a geladeira quando chegam?", "opcoes": ["Sim", "Não"]},
+        {"id": "abertos", "tipo": "escolha", "rotulo": "Ao abrir uma embalagem, onde guardam o produto?", "opcoes": ["Em pote com tampa e etiqueta", "Na própria embalagem, bem fechada", "Na própria embalagem, aberta"]},
+        {"id": "estrados", "tipo": "escolha", "rotulo": "Os alimentos ficam em estrados ou prateleiras, longe do piso e da parede?", "opcoes": ["Sim", "Não"]},
+        {"id": "organizacao", "tipo": "multipla", "rotulo": "Como geladeiras e freezers estão organizados?", "opcoes": ["Prontos em cima, crus embaixo", "Tudo em potes ou sacos fechados", "Cada tipo em sua prateleira", "Sem organização definida"]},
+        {"id": "misturados", "tipo": "escolha", "rotulo": "Há produto de limpeza ou objeto pessoal guardado junto com alimento?", "opcoes": ["Sim", "Não"]},
+        {"id": "etiquetam", "tipo": "escolha", "rotulo": "Etiquetam os alimentos abertos, fracionados ou preparados?", "opcoes": ["Sim, à mão", "Sim, com etiqueta impressa", "Não etiquetamos"]},
+        {"id": "etiquetaInfo", "tipo": "multipla", "rotulo": "O que a etiqueta tem hoje?", "opcoes": ["Nome do produto", "Data de abertura ou preparo", "Validade", "Responsável"], "mostrarSe": {"campo": "etiquetam", "igual": ["Sim, à mão", "Sim, com etiqueta impressa"]}},
+        {"id": "etiquetaPreferencia", "tipo": "escolha", "rotulo": "Que etiqueta você prefere usar?", "opcoes": ["Escrita à mão", "Impressa em impressora térmica"]},
+        {"id": "abertosGuardados", "tipo": "multipla", "rotulo": "Quais produtos abertos costumam ficar guardados?", "opcoes": ["Leite e derivados", "Molhos e temperos", "Carnes", "Frios", "Massas e farinhas", "Conservas", "Outro"], "outro": true},
+        {"id": "preparosGuardados", "tipo": "escolha", "rotulo": "Por quanto tempo os preparos ficam guardados?", "opcoes": ["Não guardamos de um dia para o outro", "Até 1 dia", "De 2 a 3 dias", "Mais de 3 dias"]},
+        {"id": "identificacaoCliente", "tipo": "escolha", "rotulo": "O que vai para o cliente leva nome, data, validade e modo de conservação?", "opcoes": ["Sim", "Só alguns produtos", "Não"]},
+        {"id": "alergenicos", "tipo": "escolha", "rotulo": "Os pratos têm ingredientes alergênicos (trigo, leite, ovo, amendoim, castanhas, soja, peixes, crustáceos)?", "opcoes": ["Sim, e o cliente é informado", "Sim, mas o cliente não é informado", "Não"]}
       ]
     },
     {
@@ -454,44 +214,36 @@
       "nome": "Higiene",
       "titulo": "Higienização, pragas e resíduos",
       "campos": [
-        { "id": "produtosLimpeza", "tipo": "textoLongo", "rotulo": "Quais produtos de limpeza e sanitização usam? Têm registro ou notificação na Anvisa?" },
-        { "id": "frequencia", "tipo": "textoLongo", "rotulo": "Como e com que frequência limpam bancadas, tábuas, utensílios, equipamentos, piso e paredes?" },
-        { "id": "panos", "tipo": "texto", "rotulo": "Usam panos de limpeza ou papel toalha? Como lavam e trocam os panos?" },
-        {
-          "id": "pragas",
-          "tipo": "escolha",
-          "rotulo": "Quem faz o controle de pragas?",
-          "opcoes": ["Empresa especializada", "Nós mesmos", "Ninguém faz"],
-          "obrigatorio": true
-        },
-        { "id": "pragasData", "tipo": "texto", "rotulo": "Data da última aplicação. Tem certificado?", "naoSei": true, "mostrarSe": { "campo": "pragas", "igual": ["Empresa especializada"] } },
-        {
-          "id": "pragasVistas",
-          "tipo": "multipla",
-          "rotulo": "Já viram algum destes no local?",
-          "opcoes": ["Baratas", "Ratos", "Moscas", "Formigas", "Outro animal", "Nunca vimos"]
-        },
-        { "id": "lixo", "tipo": "textoLongo", "rotulo": "Onde fica o lixo até a coleta? Com que frequência coletam?" },
-        { "id": "oleo", "tipo": "texto", "rotulo": "Como descartam o óleo de fritura?" }
+        {"id": "produtosLimpeza", "tipo": "multipla", "rotulo": "Quais produtos de limpeza e sanitização usam?", "opcoes": ["Detergente neutro", "Água sanitária ou hipoclorito", "Álcool 70%", "Desengordurante", "Quaternário de amônio", "Sabonete antisséptico para as mãos", "Outro"], "outro": true},
+        {"id": "anvisa", "tipo": "escolha", "rotulo": "Os produtos têm registro ou notificação na Anvisa?", "opcoes": ["Sim, todos", "Só alguns", "Não sei"]},
+        {"id": "freqBancadas", "tipo": "escolha", "rotulo": "Com que frequência limpam bancadas e tábuas?", "opcoes": ["Após cada uso", "Todo dia", "Uma vez por semana", "A cada 15 dias", "Uma vez por mês"]},
+        {"id": "freqUtensilios", "tipo": "escolha", "rotulo": "E os utensílios?", "opcoes": ["Após cada uso", "Todo dia", "Uma vez por semana", "A cada 15 dias", "Uma vez por mês"]},
+        {"id": "freqEquipamentos", "tipo": "escolha", "rotulo": "E os equipamentos?", "opcoes": ["Após cada uso", "Todo dia", "Uma vez por semana", "A cada 15 dias", "Uma vez por mês"]},
+        {"id": "freqPiso", "tipo": "escolha", "rotulo": "E o piso?", "opcoes": ["Após cada uso", "Todo dia", "Uma vez por semana", "A cada 15 dias", "Uma vez por mês"]},
+        {"id": "freqParedes", "tipo": "escolha", "rotulo": "E as paredes?", "opcoes": ["Após cada uso", "Todo dia", "Uma vez por semana", "A cada 15 dias", "Uma vez por mês"]},
+        {"id": "panos", "tipo": "escolha", "rotulo": "Para secar as mãos e os utensílios, usam pano ou papel toalha?", "opcoes": ["Só papel toalha", "Panos, lavados e trocados todo dia", "Panos, sem troca todo dia"]},
+        {"id": "pragas", "tipo": "escolha", "rotulo": "Quem faz o controle de pragas?", "opcoes": ["Empresa especializada", "Nós mesmos", "Ninguém faz"], "obrigatorio": true},
+        {"id": "pragasData", "tipo": "escolha", "rotulo": "Quando foi a última aplicação?", "opcoes": ["Nos últimos 3 meses", "De 3 a 6 meses", "Há mais de 6 meses", "Não sei"], "mostrarSe": {"campo": "pragas", "igual": ["Empresa especializada"]}},
+        {"id": "pragasCertificado", "tipo": "escolha", "rotulo": "Tem o certificado da última aplicação?", "opcoes": ["Sim", "Não"], "mostrarSe": {"campo": "pragas", "igual": ["Empresa especializada"]}},
+        {"id": "pragasVistas", "tipo": "multipla", "rotulo": "Já viram algum destes no local?", "opcoes": ["Baratas", "Ratos", "Moscas", "Formigas", "Outro animal", "Nunca vimos"]},
+        {"id": "lixo", "tipo": "escolha", "rotulo": "Onde o lixo fica até a coleta?", "opcoes": ["Em área fora da cozinha", "Dentro da cozinha"]},
+        {"id": "lixoFreq", "tipo": "escolha", "rotulo": "Com que frequência o lixo é coletado?", "opcoes": ["Todo dia", "Dia sim, dia não", "Duas vezes por semana", "Uma vez por semana"]},
+        {"id": "oleo", "tipo": "escolha", "rotulo": "Para onde vai o óleo de fritura usado?", "opcoes": ["Empresa ou ponto de coleta", "Doamos ou vendemos para reciclagem", "Vai para o lixo ou para a pia", "Não usamos óleo para fritar"]}
       ]
     },
     {
       "id": "entrega",
       "nome": "Entrega",
       "titulo": "Entrega",
-      "mostrarSe": { "campo": "consumo", "igual": ["Recebe por entrega"] },
+      "mostrarSe": {"campo": "consumo", "igual": ["Recebe por entrega"]},
       "campos": [
-        {
-          "id": "entregador",
-          "tipo": "multipla",
-          "rotulo": "Quem entrega?",
-          "opcoes": ["Equipe própria", "Motoboy terceirizado", "Aplicativo"],
-          "obrigatorio": true
-        },
-        { "id": "embalagens", "tipo": "textoLongo", "rotulo": "Que embalagens usam? São próprias para alimentos?" },
-        { "id": "lacre", "tipo": "escolha", "rotulo": "Os pedidos saem lacrados?", "opcoes": ["Sim", "Não"] },
-        { "id": "bag", "tipo": "textoLongo", "rotulo": "Como o pedido vai na entrega?", "dica": "Bag térmica ou caixa isotérmica? Como e quando é limpa? Quente e frio vão separados?" },
-        { "id": "raio", "tipo": "texto", "rotulo": "Tempo médio de entrega e distância atendida" }
+        {"id": "entregador", "tipo": "multipla", "rotulo": "Quem entrega?", "opcoes": ["Equipe própria", "Motoboy terceirizado", "Aplicativo"], "obrigatorio": true},
+        {"id": "embalagens", "tipo": "multipla", "rotulo": "Que embalagens usam?", "opcoes": ["Marmita de alumínio com tampa", "Pote plástico com tampa", "Embalagem de isopor", "Caixa ou saco de papel", "Saco plástico", "Outro"], "outro": true},
+        {"id": "embalagensProprias", "tipo": "escolha", "rotulo": "As embalagens são próprias para alimentos?", "opcoes": ["Sim", "Algumas", "Não sei"]},
+        {"id": "lacre", "tipo": "escolha", "rotulo": "Os pedidos saem lacrados?", "opcoes": ["Sim", "Não"]},
+        {"id": "bag", "tipo": "escolha", "rotulo": "Como o pedido vai na entrega?", "opcoes": ["Em bag térmica limpa, só para comida", "Em bag térmica junto com outras coisas", "Em sacola comum"]},
+        {"id": "raio", "tipo": "escolha", "rotulo": "Tempo médio entre o fim do preparo e a entrega", "opcoes": ["Até 30 minutos", "De 30 minutos a 1 hora", "De 1 a 2 horas", "De 2 a 4 horas", "Mais de 4 horas"]},
+        {"id": "distancia", "tipo": "escolha", "rotulo": "Até que distância você entrega?", "opcoes": ["Até 3 km", "De 3 a 7 km", "Mais de 7 km"]}
       ]
     },
     {
@@ -500,24 +252,14 @@
       "titulo": "Documentos e fotos",
       "descricao": "Mande o que já tiver. O que faltar entra no plano de ação.",
       "campos": [
-        { "id": "docsEmpresa", "tipo": "arquivo", "rotulo": "Documentos da empresa", "dica": "Cartão CNPJ ou CCMEI, contrato social e identidade do responsável legal." },
-        { "id": "docsLicencas", "tipo": "arquivo", "rotulo": "Licenças e documentos dos órgãos", "dica": "Alvará, licença sanitária, Corpo de Bombeiros e notificações ou autos da Vigilância." },
-        { "id": "docsBoasPraticas", "tipo": "arquivo", "rotulo": "Manual de Boas Práticas, POPs e planilhas que já usam" },
-        { "id": "docsEquipe", "tipo": "arquivo", "rotulo": "Documentos da equipe", "dica": "Certificados do curso de Boas Práticas e comprovantes do controle de saúde." },
-        { "id": "docsServicos", "tipo": "arquivo", "rotulo": "Comprovantes de serviços", "dica": "Controle de pragas, limpeza da caixa d'água e da caixa de gordura, análise da água e coleta de resíduos ou de óleo." },
-        {
-          "id": "fotosProducao",
-          "tipo": "arquivo",
-          "rotulo": "Fotos da produção",
-          "dica": "Cozinha inteira, piso, paredes, teto, janelas, ralos, pia das mãos, geladeiras e freezers abertos, estoque e área de lavagem. Tire com boa luz."
-        },
-        {
-          "id": "fotosApoio",
-          "tipo": "arquivo",
-          "rotulo": "Fotos das outras áreas",
-          "dica": "Fachada, banheiros, vestiário, produtos de limpeza, lixo, caixa d'água, salão, equipamentos principais e embalagens de entrega."
-        },
-        { "id": "adicionais", "tipo": "textoLongo", "rotulo": "Quer contar mais alguma coisa à consultora?", "dica": "Tem um vídeo percorrendo o local? Avise aqui e mande pelo WhatsApp." }
+        {"id": "docsEmpresa", "tipo": "arquivo", "rotulo": "Documentos da empresa", "dica": "Cartão CNPJ ou CCMEI, contrato social e identidade do responsável legal."},
+        {"id": "docsLicencas", "tipo": "arquivo", "rotulo": "Licenças e documentos dos órgãos", "dica": "Alvará, licença sanitária, Corpo de Bombeiros e notificações ou autos da Vigilância."},
+        {"id": "docsBoasPraticas", "tipo": "arquivo", "rotulo": "Manual de Boas Práticas, POPs e planilhas que já usam"},
+        {"id": "docsEquipe", "tipo": "arquivo", "rotulo": "Documentos da equipe", "dica": "Certificados do curso de Boas Práticas e comprovantes do controle de saúde."},
+        {"id": "docsServicos", "tipo": "arquivo", "rotulo": "Comprovantes de serviços", "dica": "Controle de pragas, limpeza da caixa d'água e da caixa de gordura, análise da água e coleta de resíduos ou de óleo."},
+        {"id": "fotosProducao", "tipo": "arquivo", "rotulo": "Fotos da produção", "dica": "Cozinha inteira, piso, paredes, teto, janelas, ralos, pia das mãos, geladeiras e freezers abertos, estoque e área de lavagem. Tire com boa luz."},
+        {"id": "fotosApoio", "tipo": "arquivo", "rotulo": "Fotos das outras áreas", "dica": "Fachada, banheiros, vestiário, produtos de limpeza, lixo, caixa d'água, salão, equipamentos principais e embalagens de entrega."},
+        {"id": "adicionais", "tipo": "textoLongo", "rotulo": "Quer contar mais alguma coisa à consultora?", "dica": "Tem um vídeo percorrendo o local? Avise aqui e mande pelo WhatsApp."}
       ]
     }
   ]

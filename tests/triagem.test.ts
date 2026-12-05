@@ -234,7 +234,7 @@ const RESPOSTA_ALIMENTACAO = {
   pessoas: 2,
   manipuladores: 2,
   ambientes: ["Cozinha ou área de preparo"],
-  casaSeparacao: "Cômodo separado com porta",
+  casaSeparacao: "Sim, é um cômodo só da produção",
   casaEntrada: "Por entrada independente",
   casaAcesso: "Não",
   casaEquipamentos: "Sim, só da produção",
@@ -269,6 +269,17 @@ describe("triagem: alimentação (PV-050)", () => {
     expect(f.pendencias.filter((p: { bloqueia: boolean }) => p.bloqueia)).toEqual([]);
     // O CPF fica de fora até a decisão da Ester (PV-049, decisão 3).
     expect(JSON.stringify(visao.definicao)).not.toContain('"cpf"');
+  });
+
+  it("respostas padronizadas (05/12): o que tem poucos jeitos de responder é de marcar", () => {
+    const def = definicaoSchema.parse(CATALOGO.find((i) => i.slug === "diagnostico-alimentacao")!.modelo);
+    const campos = def.etapas.flatMap((e) => e.campos);
+    const porId = Object.fromEntries(campos.map((c) => [c.id, c]));
+    for (const id of ["piso", "paredes", "teto", "ventilacao", "caixaLimpeza", "potabilidade", "gordura", "bancadas", "resfriamento", "hortifruti", "fornecedores",
+      "produtosLimpeza", "freqBancadas", "freqPiso", "lixo", "oleo", "embalagens", "bag", "raio", "uniforme", "doente"]) {
+      expect(porId[id]?.opcoes?.length, id).toBeGreaterThan(1);
+    }
+    expect(campos.filter((c) => c.tipo === "texto" || c.tipo === "textoLongo").length).toBeLessThanOrEqual(20);
   });
 
   it("quem só atende no local e não produz em casa não vê casa nem entrega", async () => {

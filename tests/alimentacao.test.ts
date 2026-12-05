@@ -71,7 +71,7 @@ describe("alimentação: perguntas", () => {
       "aguaOrigem", "caixa", "caixaFreq", "cloro", // 4 água
       "dedetizadora", "pragasFreq", "pragasData", "pragasRegistro", // 5 pragas
       "manipuladores", "uniforme", "uniformeDesc", "epi", "aso", "asoFreq", "treinamento", "treinamentoFreq", // 6 manipuladores
-      "produtosLimpeza", "fichaTecnica", "diluicao", "freqInstalacoes", "freqEquipamentos", "freqUtensilios", // 7 higienização
+      "produtosLimpeza", "fichaTecnica", "diluicao", "freqBancadas", "freqPiso", "freqParedes", "freqEquipamentos", "freqUtensilios", // 7 higienização
       "hortifruti", "hortiProduto", "hortiTempo", "hortiMetodo", // 8 hortifrúti
       "armazenamento", "validade", "metodo", "identificados", // 9 armazenamento
       "termometro", "equipFrio", "tempFreq", "tempGeladeira", "tempFreezer", "tempDistribuicao", // 10 temperatura
@@ -102,7 +102,7 @@ describe("alimentação: pendências", () => {
   it("pergunta obrigatória em branco trava na etapa certa", () => {
     const faltas = travas({ ...RESPOSTA, alim: { ...RESPOSTA.alim, volume: "", lixo: "" } });
     expect(faltas).toContainEqual(expect.objectContaining({ texto: "Falta responder: Quantas refeições ou pedidos por dia, em média.", etapa: 2 }));
-    expect(faltas).toContainEqual(expect.objectContaining({ texto: "Falta responder: Como o lixo é descartado.", etapa: 3 }));
+    expect(faltas).toContainEqual(expect.objectContaining({ texto: "Falta responder: Quem recolhe o lixo.", etapa: 3 }));
   });
 
   it("o bloco de cada tipo só cobra quando o tipo é marcado", () => {
@@ -113,7 +113,7 @@ describe("alimentação: pendências", () => {
     // Marcou food truck: a água e a cozinha de apoio passam a valer.
     const foodTruck = { ...restaurante, tipos: ["Food truck, quiosque ou ambulante"], ftAgua: "", ftApoio: "Sim", ftApoioEnd: "" };
     expect(textos(foodTruck)).toEqual([
-      "Falta responder: De onde vem a água e quantos litros o reservatório comporta.",
+      "Falta responder: De onde vem a água.",
       "Falta responder: Endereço da cozinha de apoio.",
     ]);
     // Bufê: tempo entre o preparo e o serviço.
@@ -127,7 +127,7 @@ describe("alimentação: pendências", () => {
 
   it("cozinha em casa abre as perguntas da casa", () => {
     const textos = faltasDaAlimentacao({ ...RESPOSTA.alim, emCasa: "Sim", casaSeparacao: "" }).map((f) => f.texto);
-    expect(textos).toEqual(["Falta responder: A cozinha de produção é separada da cozinha da família? Como."]);
+    expect(textos).toEqual(["Falta responder: A cozinha de produção é separada da cozinha da família."]);
   });
 
   it("preparo de risco abre o controle dele", () => {
@@ -149,10 +149,23 @@ describe("alimentação: pendências", () => {
   });
 
   it("foto ou arquivo do assunto dispensa o que se escreve; o que se marca continua", () => {
-    const d = { ...RESPOSTA.alim, cardapio: "", produtosLimpeza: "", preparos: [] };
+    const d = { ...RESPOSTA.alim, cardapio: "", produtosLimpeza: [], preparos: [] };
     const textos = (arq: string[]) => faltasDaAlimentacao(d, (c) => arq.includes(c)).map((f) => f.texto);
     expect(textos([])).toHaveLength(3);
-    expect(textos(["alimCardapio", "alimLimpeza"])).toEqual(["Falta responder: Quais destes preparos você faz."]);
+    expect(textos(["alimCardapio", "alimLimpeza"])).toEqual([
+      "Falta responder: Quais destes preparos você faz.",
+      "Falta responder: Quais produtos de limpeza vocês usam.",
+    ]);
+  });
+
+  it("respostas padronizadas: o que tem poucos jeitos de responder é de marcar (05/12)", () => {
+    const porId = Object.fromEntries(campos.map((c) => [c.id, c]));
+    const deMarcar = ["oleoTroca", "maionese", "resfriamento", "fornecedores", "armazenamento", "tempGeladeira", "amostrasTempo", "embalagem", "tempoEntrega",
+      "exposicao", "montagem", "porcionamento", "eventosTempo", "ftAgua", "refeicoes", "casaSeparacao", "uniformeDesc", "epi", "treinamentoFreq",
+      "produtosLimpeza", "freqBancadas", "freqPiso", "freqParedes", "freqEquipamentos", "freqUtensilios", "hortiProduto", "hortiTempo", "lixo", "manutFreq", "equipPrincipais"];
+    for (const id of deMarcar) expect(porId[id]?.opcoes?.length, id).toBeGreaterThan(1);
+    // Texto livre só onde a resposta é única de cada cliente.
+    expect(campos.filter((c) => c.tipo === "texto" || c.tipo === "textoLongo").length).toBeLessThanOrEqual(19);
   });
 
   it("equipe: lista em arquivo dispensa o cadastro; sem carga horária obrigatória", () => {

@@ -14,6 +14,8 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
   const def = inicial.definicao;
   const [dados, setDados] = useState<Dados>(inicial.dados);
   const [etapa, setEtapa] = useState(inicial.etapa);
+  /** Etapas já passadas: só nelas o que falta fica vermelho (05/12/2026, pedido da Ester). */
+  const [maisLonge, setMaisLonge] = useState(inicial.etapa);
   const [salvo, setSalvo] = useState<{ texto: string; erro?: boolean }>({ texto: "" });
   const [conflito, setConflito] = useState("");
   const [pausa, setPausa] = useState(false);
@@ -206,6 +208,7 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
   }
 
   function irPara(indice: number) {
+    setMaisLonge((m) => Math.max(m, etapa + 1));
     setEtapa(indice);
     const salvavel = Math.min(indice, def.etapas.length - 1);
     pendente.current = { dados, etapa: salvavel };
@@ -260,6 +263,9 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
   const proxima = lista[posicao + 1];
   const editouDepois = !!estado.enviadaEm && estado.estado !== "enviada";
   const travas = pendencias.filter((p) => p.bloqueia);
+  const passou = (indice: number) => naEnvio || indice < maisLonge;
+  const faltasDa = (indice: number) => (passou(indice) ? travas.filter((p) => p.etapa === indice) : []);
+  const faltasAqui = atual ? faltasDa(etapa) : [];
 
   return (
     <div className="fp" style={tema}>
@@ -286,9 +292,9 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
               <button
                 key={e.indice}
                 type="button"
-                className={i < posicao ? "done" : i === posicao ? "cur" : ""}
+                className={i === posicao ? "cur" : faltasDa(e.indice).length ? "falta" : i < posicao ? "done" : ""}
                 aria-current={i === posicao ? "step" : undefined}
-                aria-label={`Etapa ${i + 1}: ${e.nome}`}
+                aria-label={`Etapa ${i + 1}: ${e.nome}${i !== posicao && faltasDa(e.indice).length ? " (falta responder)" : ""}`}
                 onClick={() => irPara(e.indice)}
               >
                 <span className="n">{i + 1}</span>
@@ -316,7 +322,13 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
             <div className={`saved${salvo.erro ? " err" : ""}`} role="status">{salvo.texto}</div>
           </div>
           {atual ? (
-            <div className="card">
+            <div className={`card${faltasAqui.length ? " falta" : ""}`}>
+              {faltasAqui.length > 0 && (
+                <div className="note w falta-nota" role="alert">
+                  <b>Falta nesta etapa:</b>
+                  <ListaDoQueFalta itens={faltasAqui.map((p) => p.texto)} />
+                </div>
+              )}
               {atual.campos.filter((c) => campoVisivel(c, dados)).map((c) => (
                 <CampoTela
                   key={c.id}
@@ -636,5 +648,16 @@ function CampoTela({
         </label>
       )}
     </div>
+  );
+}
+
+/** O que falta na etapa: até 5 itens, sem repetir "Falta responder" em cada um. */
+function ListaDoQueFalta({ itens }: { itens: string[] }) {
+  const curtos = itens.map((t) => t.replace(/^Falta responder: /, "")).map((t) => t.charAt(0).toUpperCase() + t.slice(1));
+  return (
+    <ul>
+      {curtos.slice(0, 5).map((t, i) => <li key={i}>{t}</li>)}
+      {curtos.length > 5 && <li>E mais {curtos.length - 5} {curtos.length - 5 === 1 ? "item" : "itens"} abaixo.</li>}
+    </ul>
   );
 }
