@@ -138,6 +138,18 @@ export async function respostaPorToken(token: string): Promise<RespostaPasta | n
   return { ...resposta, convite };
 }
 
+/** De qual pasta é o código, para a prévia do link no WhatsApp; null se o código não existe. */
+export async function pastaDoToken(token: string): Promise<"pasta" | "pasta-alimentacao" | null> {
+  const normalizado = tokenNormalizado(token);
+  if (!normalizado) return null;
+  const c = await prisma.convite.findUnique({
+    where: { tokenHash: hashToken(normalizado) },
+    select: { formulario: { select: { slug: true, especial: true } } },
+  });
+  if (c?.formulario.especial !== PASTA) return null;
+  return c.formulario.slug === PASTA_ALIMENTACAO ? "pasta-alimentacao" : "pasta";
+}
+
 /** Relê a resposta (depois de gravar) com o convite. */
 export async function reler(id: string): Promise<RespostaPasta | null> {
   const r = await prisma.resposta.findUnique({ where: { id }, include: { convite: true } });

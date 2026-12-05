@@ -44,6 +44,8 @@ export function isPublicPath(pathname: string): boolean {
     // Link fixo das triagens (04/12/2026): cria o formulário pelo e-mail, com limite por IP e por dia.
     matchesPrefix(pathname, "/triagem") ||
     matchesPrefix(pathname, "/api/triagem") ||
+    // Imagens de prévia dos links no WhatsApp e no e-mail (05/12/2026); o robô que lê não tem sessão.
+    matchesPrefix(pathname, "/compartilhar") ||
     // Só fora de produção: a própria rota responde 404 em produção.
     matchesPrefix(pathname, "/api/dev")
   );

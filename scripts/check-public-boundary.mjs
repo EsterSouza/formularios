@@ -54,6 +54,8 @@ const PUBLICO = [
   // Link fixo das triagens: tela e um POST com limite por IP e teto do dia.
   "/triagem",
   "/api/triagem",
+  // Imagens de prévia dos links (arquivos estáticos em public/compartilhar).
+  "/compartilhar",
   // Só fora de produção; a rota responde 404 em produção (conferido em 2).
   "/api/dev",
 ];

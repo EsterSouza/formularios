@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComecarTriagem } from "@/components/ComecarTriagem";
 import { triagemDoLink } from "@/lib/catalogo";
+import { previa, type Previa } from "@/lib/compartilhar";
 import "../../formulario.css";
 
-export const metadata: Metadata = { title: "Formulário de triagem", robots: { index: false, follow: false } };
+export function generateMetadata({ params }: { params: { link: string } }): Metadata {
+  return previa(triagemDoLink(params.link) ? (params.link as Previa) : "geral");
+}
 
 /** Link fixo da triagem (/triagem/vistoria, /triagem/consultoria-360), igual para todas as clientes. */
 export default function Pagina({ params }: { params: { link: string } }) {
