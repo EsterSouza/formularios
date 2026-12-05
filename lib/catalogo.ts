@@ -11,6 +11,7 @@ import { definicaoSchema, type Definicao } from "./definicao";
 import { prisma } from "./prisma";
 import { PASTA } from "./pasta/acesso";
 import diagnosticoInicial from "@/modelos/diagnostico-inicial.json";
+import diagnosticoAlimentacao from "@/modelos/diagnostico-alimentacao.json";
 
 export type LinkFixo = {
   /** Caminho que a equipe manda para a cliente. */
@@ -33,9 +34,19 @@ export type ItemDoCatalogo = {
   painel: string;
   /** Definição do motor genérico; a pasta não tem (tela própria). */
   modelo?: unknown;
+  /** Quem assina o formulário no cabeçalho; sem isso, a Ester. */
+  consultora?: keyof typeof CONSULTORAS;
+};
+
+/** As consultoras que assinam os formulários, sobre a marca TreinaVISA (decisão de 03/12/2026). */
+const CONSULTORAS = {
+  ester: { slug: "ester", nome: "Ester Caiafa", titulo: "Consultora sanitária", area: "saude" },
+  "ana-roberta": { slug: "ana-roberta", nome: "Ana Roberta", titulo: "Consultora sanitária", area: "alimentos" },
 };
 
 export const DIAGNOSTICO = "diagnostico-inicial";
+/** Diagnóstico da vistoria de serviço de alimentação, da Ana Roberta (PV-050, 05/12/2026). */
+export const DIAGNOSTICO_ALIMENTACAO = "diagnostico-alimentacao";
 
 export const CATALOGO: ItemDoCatalogo[] = [
   {
@@ -58,9 +69,19 @@ export const CATALOGO: ItemDoCatalogo[] = [
     painel: `/formularios/f/${DIAGNOSTICO}`,
     modelo: diagnosticoInicial,
   },
+  {
+    slug: DIAGNOSTICO_ALIMENTACAO,
+    nome: "Diagnóstico sanitário",
+    resumo: "Serviço de alimentação: equipe, estrutura, água, equipamentos, cardápio, estoque, higiene, entrega, documentos e fotos.",
+    para: "Quem comprou a vistoria de serviço de alimentação",
+    links: [{ caminho: "/triagem/vistoria-alimentacao", rotulo: "Vistoria de alimentação", produto: "Vistoria de alimentação" }],
+    painel: `/formularios/f/${DIAGNOSTICO_ALIMENTACAO}`,
+    modelo: diagnosticoAlimentacao,
+    consultora: "ana-roberta",
+  },
 ];
 
-/** Triagem e serviço pelo trecho do link fixo ("vistoria", "consultoria-360"). */
+/** Triagem e serviço pelo trecho do link fixo ("vistoria", "consultoria-360", "vistoria-alimentacao"). */
 export function triagemDoLink(trecho: string) {
   for (const item of CATALOGO) {
     if (!item.modelo) continue;
@@ -77,15 +98,12 @@ export function triagemDoLink(trecho: string) {
 export async function garantirTriagem(item: ItemDoCatalogo) {
   if (!item.modelo) throw new Error(`${item.slug} não é do motor genérico.`);
   const definicao: Definicao = definicaoSchema.parse(item.modelo);
-  const ester = await prisma.consultora.upsert({
-    where: { slug: "ester" },
-    update: {},
-    create: { slug: "ester", nome: "Ester Caiafa", titulo: "Consultora sanitária", area: "saude" },
-  });
+  const quem = CONSULTORAS[item.consultora ?? "ester"];
+  const consultora = await prisma.consultora.upsert({ where: { slug: quem.slug }, update: {}, create: quem });
   const formulario = await prisma.formulario.upsert({
     where: { slug: item.slug },
     update: {},
-    create: { slug: item.slug, nome: item.nome, tipo: "triagem", consultoraId: ester.id },
+    create: { slug: item.slug, nome: item.nome, tipo: "triagem", consultoraId: consultora.id },
   });
   const ultima = await prisma.formularioVersao.findFirst({ where: { formularioId: formulario.id }, orderBy: { numero: "desc" } });
   if (!ultima || JSON.stringify(ultima.definicao) !== JSON.stringify(definicao)) {

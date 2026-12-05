@@ -107,7 +107,7 @@ describe("triagem: painel", () => {
     expect(enviado.status).toBe(200);
 
     const cartoes = (await (await inicio()).json()).formularios;
-    expect(cartoes.map((c: { slug: string }) => c.slug)).toEqual(["pasta-personalizada", "diagnostico-inicial"]);
+    expect(cartoes.map((c: { slug: string }) => c.slug)).toEqual(["pasta-personalizada", "diagnostico-inicial", "diagnostico-alimentacao"]);
     expect(cartoes[1]).toMatchObject({ total: 2, enviados: 1, preenchendo: 1 });
     expect(cartoes[1].links.map((l: { caminho: string }) => l.caminho)).toEqual(["/triagem/vistoria", "/triagem/consultoria-360"]);
 
@@ -211,5 +211,75 @@ describe("triagem: link guardado e apagar (painel)", () => {
     expect((await apagarTriagem(pedido(`/api/formularios/r/${c.id}`, { method: "DELETE" }), { params: { id: c.id } })).status).toBe(200);
     expect(await prisma.convite.count()).toBe(0);
     expect((await abrir(pedido(`/api/f/${codigo}`), t(codigo!))).status).toBe(404);
+  });
+});
+
+const RESPOSTA_ALIMENTACAO = {
+  nome: "Dona da Marmitaria",
+  email: "dona@marmita.test",
+  telefone: "(21) 99999-9999",
+  cargo: "Proprietário(a) ou sócio(a)",
+  tipos: ["Marmitaria ou comida congelada"],
+  descricao: "Marmitas congeladas",
+  consumo: ["Recebe por entrega"],
+  emCasa: "Sim",
+  tempo: "De 1 a 5 anos",
+  _naoSei: ["cnpj", "razao"],
+  endereco: "Rua das Flores, 10, Centro",
+  municipio: "Niterói, RJ",
+  alvaraPrefeitura: "Dispensado como MEI",
+  licenca: "Em andamento",
+  visita: "Não",
+  objetivo: "Tirar a licença sanitária",
+  pessoas: 2,
+  manipuladores: 2,
+  ambientes: ["Cozinha ou área de preparo"],
+  casaSeparacao: "Cômodo separado com porta",
+  casaEntrada: "Por entrada independente",
+  casaAcesso: "Não",
+  casaEquipamentos: "Sim, só da produção",
+  aguaOrigem: ["Rede pública"],
+  equipamentos: ["Freezer"],
+  risco: ["Carnes"],
+  pragas: "Empresa especializada",
+  entregador: ["Equipe própria"],
+};
+
+describe("triagem: alimentação (PV-050)", () => {
+  it("abre pelo link próprio, guarda o serviço e mostra casa e entrega só para quem tem", async () => {
+    const { res, codigo } = await novaTriagem("vistoria-alimentacao", "dona@marmita.test");
+    expect(res.status).toBe(201);
+    const visao = await (await abrir(pedido(`/api/f/${codigo}`), t(codigo!))).json();
+    expect(visao.definicao.titulo).toBe("Diagnóstico sanitário");
+    const convite = await prisma.convite.findFirstOrThrow({ where: { email: "dona@marmita.test" } });
+    expect(convite.produto).toBe("Vistoria de alimentação");
+    const form = await prisma.formulario.findUniqueOrThrow({ where: { slug: "diagnostico-alimentacao" }, include: { consultora: true } });
+    expect(form.consultora?.slug).toBe("ana-roberta");
+
+    // Sem as respostas obrigatórias, o envio trava.
+    expect((await enviar(pedido(`/api/f/x/enviar`, { method: "POST" }), t(codigo!))).status).not.toBe(200);
+
+    expect((await salvar(pedido(`/api/f/x`, { method: "PUT", body: JSON.stringify({ dados: RESPOSTA_ALIMENTACAO, etapa: 13, versaoDados: 0 }) }), t(codigo!))).status).toBe(200);
+    expect((await enviar(pedido(`/api/f/x/enviar`, { method: "POST" }), t(codigo!))).status).toBe(200);
+
+    const f = await (await ficha(new Request(`${BASE}/x`), { params: { id: convite.id } })).json();
+    const titulos = f.secoes.map((s: { titulo: string }) => s.titulo);
+    expect(titulos).toContain("Produção dentro de casa");
+    expect(titulos).toContain("Entrega");
+    expect(f.pendencias.filter((p: { bloqueia: boolean }) => p.bloqueia)).toEqual([]);
+    // O CPF fica de fora até a decisão da Ester (PV-049, decisão 3).
+    expect(JSON.stringify(visao.definicao)).not.toContain('"cpf"');
+  });
+
+  it("quem só atende no local e não produz em casa não vê casa nem entrega", async () => {
+    const { codigo } = await novaTriagem("vistoria-alimentacao", "bar@local.test");
+    const dados = { ...RESPOSTA_ALIMENTACAO, email: "bar@local.test", consumo: ["Consome no local"], emCasa: "Não" };
+    expect((await salvar(pedido(`/api/f/x`, { method: "PUT", body: JSON.stringify({ dados, etapa: 13, versaoDados: 0 }) }), t(codigo!))).status).toBe(200);
+    expect((await enviar(pedido(`/api/f/x/enviar`, { method: "POST" }), t(codigo!))).status).toBe(200);
+    const convite = await prisma.convite.findFirstOrThrow({ where: { email: "bar@local.test" } });
+    const f = await (await ficha(new Request(`${BASE}/x`), { params: { id: convite.id } })).json();
+    const titulos = f.secoes.map((s: { titulo: string }) => s.titulo);
+    expect(titulos).not.toContain("Produção dentro de casa");
+    expect(titulos).not.toContain("Entrega");
   });
 });
