@@ -8,6 +8,7 @@ import { secoesDaResposta } from "@/lib/pasta/leitura";
 import { ARQUIVOS_ALIMENTACAO, ATIVIDADE_ALIMENTACAO, PERGUNTAS_ALIMENTACAO, TIPOS_ALIMENTACAO, faltasDaAlimentacao } from "@/lib/pasta/alimentacao";
 import { ATIVIDADES } from "@/lib/pasta/opcoes";
 import { chaveValida, tipoAceito } from "@/lib/pasta/arquivos";
+import { isPublicPath } from "@/lib/auth/authorization";
 
 const blocos = Object.values(PERGUNTAS_ALIMENTACAO).flat();
 const campos = blocos.flatMap((b) => b.campos);
@@ -42,6 +43,12 @@ const ARQUIVOS = { espaco: [{}], logo: [{}], rubrica: [{}] } as never;
 const travas = (r: Record<string, unknown>, arq = ARQUIVOS) => calcularPendencias(r, arq).filter((p) => p.bloqueia);
 
 describe("alimentação: perguntas", () => {
+  it("o link da Ana abre sem login, e só ele", () => {
+    expect(isPublicPath("/pasta-alimentacao")).toBe(true);
+    expect(isPublicPath("/formularios/pasta-alimentacao")).toBe(false);
+    expect(isPublicPath("/pasta-alimentacao-x")).toBe(false);
+  });
+
   it("a atividade não aparece no Cadastro da Ester: alimentação tem link próprio, da Ana", () => {
     expect(ATIVIDADES).not.toContain(ATIVIDADE_ALIMENTACAO);
   });

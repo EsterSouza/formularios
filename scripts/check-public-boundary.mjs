@@ -49,6 +49,8 @@ const PUBLICO = [
   "/api/formulario",
   // Link fixo: só POST, com limite (conferido em 3).
   "/api/pasta",
+  // Link fixo da pasta de alimentação, da Ana: só a tela; o POST é /api/pasta.
+  "/pasta-alimentacao",
   // Link fixo das triagens: tela e um POST com limite por IP e teto do dia.
   "/triagem",
   "/api/triagem",

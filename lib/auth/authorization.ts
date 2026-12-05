@@ -39,6 +39,8 @@ export function isPublicPath(pathname: string): boolean {
     matchesPrefix(pathname, "/api/formulario") ||
     // Link fixo da pasta (03/12/2026): cria o formulário pelo CPF ou CNPJ, com limite por IP e por dia.
     pathname === "/api/pasta" ||
+    // Link fixo da pasta de alimentação, da Ana (PV-045, 05/12/2026); o formulário abre em /pasta/<código>.
+    pathname === "/pasta-alimentacao" ||
     // Link fixo das triagens (04/12/2026): cria o formulário pelo e-mail, com limite por IP e por dia.
     matchesPrefix(pathname, "/triagem") ||
     matchesPrefix(pathname, "/api/triagem") ||
