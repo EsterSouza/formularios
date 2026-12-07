@@ -3,12 +3,24 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Aviso, CopiarTexto } from "@/components/painel/ui";
+import { EmailDoLink } from "@/components/painel/EmailDoLink";
 
 /**
  * O link que a cliente recebeu: copiar para mandar de novo, abrir para editar e gerar outro
  * quando o antigo não ficou guardado, venceu ou vazou (04/12/2026, pedido da Ester).
+ * `email` (só na pasta da Ester) mostra o e-mail pronto com o link.
  */
-export function LinkDaCliente({ link, api, onMudou }: { link: string | null; api: string; onMudou: () => void }) {
+export function LinkDaCliente({
+  link,
+  api,
+  onMudou,
+  email,
+}: {
+  link: string | null;
+  api: string;
+  onMudou: () => void;
+  email?: { nome: string | null };
+}) {
   const [novo, setNovo] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -80,6 +92,7 @@ export function LinkDaCliente({ link, api, onMudou }: { link: string | null; api
       </div>
       {(novo || completo) && <p className="mudo">Abrir por aqui não conta como acesso da cliente. O que você mudar fica salvo para ela.</p>}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {email && (novo || completo) && <EmailDoLink key={novo || completo} link={novo || completo} nome={email.nome} />}
     </section>
   );
 }

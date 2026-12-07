@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, CopiarTexto, dataHora, Selo } from "@/components/painel/ui";
 import { VERSOES_PASTA } from "@/lib/pasta/opcoes";
+import { EmailDoLink } from "@/components/painel/EmailDoLink";
 
 type Item = { id: string; nome: string | null; email: string | null; versao: string | null; situacao: string;
   enviadoEm: string | null;
@@ -90,7 +91,7 @@ function NovoLink({ onCriado, pasta }: { onCriado: () => void; pasta?: "alimenta
   const [versao, setVersao] = useState(VERSOES_PASTA[0][0]);
   const [cpf, setCpf] = useState("");
   const [criando, setCriando] = useState(false);
-  const [msg, setMsg] = useState<{ tom: "erro" | "sucesso"; texto: string; link?: string } | null>(null);
+  const [msg, setMsg] = useState<{ tom: "erro" | "sucesso"; texto: string; link?: string; nome?: string } | null>(null);
 
   async function criar() {
     setCriando(true);
@@ -106,7 +107,7 @@ function NovoLink({ onCriado, pasta }: { onCriado: () => void; pasta?: "alimenta
         setMsg({ tom: "erro", texto: d.error || "Não deu para criar o link." });
         return;
       }
-      setMsg({ tom: "sucesso", texto: `Link criado. Vale até ${dataHora(d.expiraEm)}. Copie e mande para a cliente:`, link: d.link });
+      setMsg({ tom: "sucesso", texto: `Link criado. Vale até ${dataHora(d.expiraEm)}. Copie e mande para a cliente:`, link: d.link, nome });
       setNome("");
       setEmail("");
       setCpf("");
@@ -169,6 +170,7 @@ function NovoLink({ onCriado, pasta }: { onCriado: () => void; pasta?: "alimenta
             <p>{msg.texto}</p>
             {msg.link && <CopiarTexto texto={msg.link} />}
           </Aviso>
+          {msg.link && !pasta && <EmailDoLink key={msg.link} link={msg.link} nome={msg.nome ?? null} />}
         </div>
       )}
     </section>

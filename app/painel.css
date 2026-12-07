@@ -149,5 +149,12 @@
 .painel .link-cliente > .mudo:last-of-type{margin-top:10px}
 .painel .botao.perigo{background:#B42318;border-color:#B42318;color:#fff}
 .painel .apagar .linha-acoes.entre{justify-content:space-between}
+/* E-mail com o link da cliente (07/12/2026) */
+.painel .email-do-link{margin-top:20px;padding:20px;border-radius:12px;background:var(--acento-claro);border-left:4px solid var(--azul)}
+.painel .email-do-link h3{margin:0;font:600 17px var(--font-sora),Sora,Arial,sans-serif;color:var(--marinho)}
+.painel .email-do-link .form{margin-top:12px}
+.painel .email-do-link > .mudo{margin:14px 0 0}
+.painel .email-do-link .aviso{margin-top:12px}
+.painel .email-do-link iframe{display:block;width:100%;height:600px;margin-top:16px;border:1px solid var(--linha);border-radius:10px;background:#EEF1F7}
 .painel .apagar .linha-acoes .mudo{margin:0}
 .painel .topo .marca{text-decoration:none;font-size:inherit}

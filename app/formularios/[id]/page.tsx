@@ -77,7 +77,12 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
         <BaixarEnvio api={api} f={f} />
       </header>
 
-      <LinkDaCliente link={f.link} api={api} onMudou={carregar} />
+      <LinkDaCliente
+        link={f.link}
+        api={api}
+        onMudou={carregar}
+        email={f.lista === "/formularios/pasta" ? { nome: f.nome } : undefined}
+      />
 
       <div className="grade3">
         <section className="card">
