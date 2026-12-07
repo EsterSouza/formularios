@@ -107,19 +107,34 @@ describe("triagem: link fixo", () => {
     expect(servicos.map((c) => c.produto)).toEqual(["Consultoria 360º", "Vistoria"]);
   });
 
-  it("depois de enviar, o mesmo e-mail não reabre; link trocado no painel abre o novo", async () => {
+  it("depois de enviar, o mesmo e-mail abre o dela só para leitura; link trocado no painel abre o novo", async () => {
     const { codigo } = await novaTriagem();
     const conv = await prisma.convite.findFirstOrThrow();
-    await prisma.resposta.create({ data: { formularioId: conv.formularioId, versaoId: (await prisma.formularioVersao.findFirstOrThrow()).id, conviteId: conv.id, dados: {}, estado: "enviada" } });
-    const res = (await novaTriagem()).res;
-    expect(res.status).toBe(409);
-    expect((await res.json()).error).toContain("já foi enviado");
+    await prisma.resposta.create({ data: { formularioId: conv.formularioId, versaoId: (await prisma.formularioVersao.findFirstOrThrow()).id, conviteId: conv.id, dados: { telefone: "(21) 98888-7777" }, estado: "enviada", enviadaEm: new Date() } });
+    const volta = await novaTriagem();
+    expect(volta.res.status).toBe(200);
+    expect(volta.codigo).toBe(codigo);
+
+    // Só leitura: não salva, não manda nem apaga arquivo, e enviar de novo não cria outro evento.
+    const salvo = await salvar(pedido(`/api/f/${codigo}`, { method: "PUT", body: JSON.stringify({ dados: { telefone: "trocado" }, versaoDados: 0 }) }), t(codigo!));
+    expect(salvo.status).toBe(409);
+    expect((await salvo.json()).enviada).toBe(true);
+    const arquivo = new FormData();
+    arquivo.append("chave", "intimacao");
+    arquivo.append("arquivo", new File(["x"], "a.pdf", { type: "application/pdf" }));
+    expect((await subirArquivo(new NextRequest(`${BASE}/api/f/${codigo}/arquivo`, { method: "POST", body: arquivo }), t(codigo!))).status).toBe(409);
+    expect((await apagarArquivo(new NextRequest(`${BASE}/api/f/${codigo}/arquivo`, { method: "DELETE", body: JSON.stringify({ chave: "intimacao", indice: 0, nome: "a.pdf" }) }), t(codigo!))).status).toBe(409);
+    expect((await enviar(pedido(`/api/f/${codigo}/enviar`, { method: "POST" }), t(codigo!))).status).toBe(200);
+    expect(await prisma.evento.count()).toBe(0);
+    const r = await prisma.resposta.findFirstOrThrow();
+    expect(r.estado).toBe("enviada");
+    expect(r.dados).toMatchObject({ telefone: "(21) 98888-7777" });
 
     await prisma.resposta.deleteMany();
     const novo = (await (await outroLink(pedido(`/api/formularios/r/${conv.id}/link`, { method: "POST" }), { params: { id: conv.id } })).json()).link.split("/f/")[1];
-    const volta = await novaTriagem();
-    expect(volta.codigo).toBe(novo);
-    expect(volta.codigo).not.toBe(codigo);
+    const pelaNova = await novaTriagem();
+    expect(pelaNova.codigo).toBe(novo);
+    expect(pelaNova.codigo).not.toBe(codigo);
   });
 });
 
@@ -196,11 +211,11 @@ describe("triagem: arquivos", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
 
-    // Apagar reabre o envio.
-    expect((await apagarArquivo(new NextRequest(`${BASE}/x`, { method: "DELETE", body: JSON.stringify({ chave: "intimacaoArquivo", indice: 0, nome: "intimacao.pdf" }) }), t(codigo!))).status).toBe(200);
+    // Enviado fica só para leitura (07/12/2026): apagar é recusado e o arquivo continua.
+    expect((await apagarArquivo(new NextRequest(`${BASE}/x`, { method: "DELETE", body: JSON.stringify({ chave: "intimacaoArquivo", indice: 0, nome: "intimacao.pdf" }) }), t(codigo!))).status).toBe(409);
     const depois = await (await abrir(pedido(`/api/f/x`), t(codigo!))).json();
-    expect(depois.estado).toBe("parcial");
-    expect(depois.dados.intimacaoArquivo).toBeUndefined();
+    expect(depois.estado).toBe("enviada");
+    expect(depois.dados.intimacaoArquivo).toEqual(["intimacao.pdf"]);
 
     admin.negar = true;
     expect((await abrirArquivo(new NextRequest(url), { params: { id: convite.id } })).status).toBe(403);

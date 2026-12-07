@@ -23,6 +23,14 @@ export function limitar(req: Request, acao: string, max = 60, janelaMs = 60_000)
 
 export const naoEncontrado = () => NextResponse.json({ error: "Este link não abre mais." }, { status: 404, headers: SEM_CACHE });
 
+/**
+ * Formulário enviado fica só para leitura (07/12/2026, pedido da Ester): a cliente vê o que
+ * respondeu, mas não muda. Para corrigir, fala com a equipe.
+ */
+export const JA_ENVIADA = "Seu formulário já foi enviado. Para corrigir, fale com a gente no WhatsApp (21) 99339-7315.";
+export const jaEnviada = (estado: string | null | undefined) => estado === "enviada";
+export const recusaEnviada = () => NextResponse.json({ error: JA_ENVIADA, enviada: true }, { status: 409, headers: SEM_CACHE });
+
 /** Convite válido pelo token, com o formulário, a marca e a versão que vale para ele. */
 export async function abrirConvite(token: string) {
   // Código curto (link fixo das triagens, 04/12/2026) ou token longo dos convites antigos.

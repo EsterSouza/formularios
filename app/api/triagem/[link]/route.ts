@@ -17,7 +17,7 @@ const erro = (texto: string, status: number) => NextResponse.json({ error: texto
 /**
  * Link fixo da triagem (formularios.treinavisa.com.br/triagem/vistoria e /consultoria-360): cria o
  * formulário da cliente com nome e e-mail, guarda o serviço do link e devolve o código do link dela.
- * Uma triagem por e-mail em cada serviço: o mesmo e-mail de novo reabre a dela, até ela enviar.
+ * Uma triagem por e-mail em cada serviço: o mesmo e-mail de novo reabre a dela (enviada, só leitura).
  * O CNPJ ela digita dentro do formulário.
  */
 export async function POST(req: NextRequest, { params }: { params: { link: string } }) {
@@ -34,13 +34,13 @@ export async function POST(req: NextRequest, { params }: { params: { link: strin
     if (!emailValido(email)) return erro("Confira o e-mail.", 400);
 
     const formulario = await garantirTriagem(item);
-    // Quem fechou a página e voltou pelo link fixo com o mesmo e-mail continua o dela (07/12/2026).
+    // Quem fechou a página e voltou pelo link fixo com o mesmo e-mail continua o dela; se já
+    // enviou, vê o que respondeu, só para leitura (07/12/2026).
     const dela = await prisma.convite.findFirst({
       where: { formularioId: formulario.id, email, produto: link.produto ?? null, revogadoEm: null },
       orderBy: { criadoEm: "desc" },
-      select: { tokenCifrado: true, revogadoEm: true, expiraEm: true, resposta: { select: { estado: true } } },
+      select: { tokenCifrado: true, revogadoEm: true, expiraEm: true },
     });
-    if (dela?.resposta?.estado === "enviada") return erro(`Seu formulário já foi enviado. ${WHATSAPP}`, 409);
     const codigo = dela && codigoAberto(dela);
     if (codigo) return NextResponse.json({ codigo }, { headers: SEM_CACHE });
 

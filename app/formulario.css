@@ -274,3 +274,6 @@
   .fp .stepper button.falta .n{background:var(--err);border-color:var(--err);color:#fff}
   .fp .stepper button.falta:hover{background:var(--errbg)}
 }
+/* Formulário enviado: só leitura (07/12/2026). O fieldset some no desenho. */
+.fp fieldset.leitura{border:0;padding:0;margin:0;min-width:0}
+.fp fieldset.leitura:disabled{opacity:.85}

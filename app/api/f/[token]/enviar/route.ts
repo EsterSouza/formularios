@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { abrirConvite, limitar, naoEncontrado, SEM_CACHE, visao } from "@/lib/acesso";
+import { abrirConvite, jaEnviada, limitar, naoEncontrado, SEM_CACHE, visao } from "@/lib/acesso";
 import { bloqueios, calcularPendencias, comArquivos, limparDados } from "@/lib/regras";
 import { lerArquivos } from "@/lib/pasta/arquivos";
 import { prisma } from "@/lib/prisma";
@@ -18,6 +18,8 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   if (!aberto) return naoEncontrado();
   const resposta = aberto.convite.resposta;
   if (!resposta) return NextResponse.json({ error: "Responda o formulário antes de enviar." }, { status: 422 });
+  // Já enviado: não manda de novo (clique duplo, aba antiga). Fica só para leitura.
+  if (jaEnviada(resposta.estado)) return NextResponse.json(visao(aberto), { headers: SEM_CACHE });
 
   const dados = comArquivos(aberto.definicao, limparDados(aberto.definicao, resposta.dados), lerArquivos(resposta.arquivos));
   const pendencias = calcularPendencias(aberto.definicao, dados);

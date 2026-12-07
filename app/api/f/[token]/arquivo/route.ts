@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { abrirConvite, limitar, naoEncontrado, SEM_CACHE, type Aberto } from "@/lib/acesso";
+import { abrirConvite, jaEnviada, limitar, naoEncontrado, recusaEnviada, SEM_CACHE, type Aberto } from "@/lib/acesso";
 import { createSignedStorageUpload, deleteFormularioFile, saveStorageBuffer, storageDriver } from "@/lib/armazenamento";
 import { campoDeArquivo, conferirAnexo } from "@/lib/anexos";
 import { caminhoArquivo, lerArquivos, TAMANHO_MAXIMO_DIRETO_NA_ROTA, type ArquivoFormulario } from "@/lib/pasta/arquivos";
@@ -26,6 +26,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   try {
     const aberto = await abrirConvite(params.token);
     if (!aberto) return naoEncontrado();
+    if (jaEnviada(aberto.convite.resposta?.estado)) return recusaEnviada();
     const respostaId = await garantirResposta(aberto);
 
     if ((req.headers.get("content-type") || "").startsWith("multipart/form-data")) {
@@ -77,6 +78,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     const aberto = await abrirConvite(params.token);
     if (!aberto) return naoEncontrado();
     const resposta = aberto.convite.resposta;
+    if (jaEnviada(resposta?.estado)) return recusaEnviada();
     const corpo = (await req.json().catch(() => null)) as Record<string, unknown> | null;
     const { chave, indice, nome } = corpo ?? {};
     if (!resposta || !campoDeArquivo(aberto.definicao, chave) || typeof indice !== "number" || typeof nome !== "string") {
@@ -93,7 +95,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       const novos = { ...arquivos, [chave]: resto };
       if (!resto.length) delete novos[chave];
       const { count } = await prisma.resposta.updateMany({
-        where: { id: resposta.id, versaoArquivos: atual.versaoArquivos },
+        where: { id: resposta.id, versaoArquivos: atual.versaoArquivos, estado: { not: "enviada" } },
         data: { arquivos: JSON.parse(JSON.stringify(novos)), versaoArquivos: atual.versaoArquivos + 1, estado: "parcial" },
       });
       if (count === 1) {
@@ -146,7 +148,7 @@ async function anotar(aberto: Aberto, id: string, chave: string, registro: Arqui
     if (conferirAnexo(aberto.definicao, arquivos, chave, registro.tipo, registro.tamanho)) return null;
     const lista = Object.hasOwn(arquivos, chave) ? arquivos[chave] : [];
     const { count } = await prisma.resposta.updateMany({
-      where: { id, versaoArquivos: atual.versaoArquivos },
+      where: { id, versaoArquivos: atual.versaoArquivos, estado: { not: "enviada" } },
       data: { arquivos: JSON.parse(JSON.stringify({ ...arquivos, [chave]: [...lista, registro] })), versaoArquivos: atual.versaoArquivos + 1, estado: "parcial" },
     });
     if (count === 1) return lista.length;

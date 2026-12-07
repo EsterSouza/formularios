@@ -58,6 +58,12 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
           setConflito(d.error);
           return;
         }
+        if (res.status === 409 && d.enviada) {
+          // Enviado em outra aba: a tela passa a ser só de leitura.
+          parado.current = true;
+          setEstado((e) => ({ ...e, estado: "enviada" }));
+          return;
+        }
         if (!res.ok) throw new Error(d.error || "Não conseguimos salvar agora. Suas respostas continuam na tela.");
         versao.current = d.versaoDados;
         setEstado({ estado: d.estado, enviadaEm: d.enviadaEm });
@@ -211,10 +217,11 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
   function irPara(indice: number) {
     setMaisLonge((m) => Math.max(m, etapa + 1));
     setEtapa(indice);
+    window.scrollTo(0, 0);
+    if (estado.estado === "enviada") return; // só leitura: nada a salvar
     const salvavel = Math.min(indice, def.etapas.length - 1);
     pendente.current = { dados, etapa: salvavel };
     void salvarAgora();
-    window.scrollTo(0, 0);
   }
 
   async function salvarDepois() {
@@ -262,8 +269,10 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
   const naEnvio = etapa >= envioIndice;
   const atual = naEnvio ? null : def.etapas[etapa];
   const proxima = lista[posicao + 1];
-  const editouDepois = !!estado.enviadaEm && estado.estado !== "enviada";
-  const travas = pendencias.filter((p) => p.bloqueia);
+  /** Enviado: só leitura (07/12/2026, pedido da Ester). Para corrigir, ela fala com a equipe. */
+  const enviada = estado.estado === "enviada";
+  const editouDepois = !!estado.enviadaEm && !enviada;
+  const travas = enviada ? [] : pendencias.filter((p) => p.bloqueia);
   const passou = (indice: number) => naEnvio || indice < maisLonge;
   const faltasDa = (indice: number) => (passou(indice) ? travas.filter((p) => p.etapa === indice) : []);
   const faltasAqui = atual ? faltasDa(etapa) : [];
@@ -311,6 +320,12 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
               <button className="link" type="button" onClick={() => window.location.reload()}>Recarregar</button>
             </div>
           )}
+          {enviada && (
+            <p className="note o aviso-topo">
+              {estado.enviadaEm ? `Você enviou este formulário em ${new Date(estado.enviadaEm).toLocaleString("pt-BR")}.` : "Você já enviou este formulário."}{" "}
+              Ele fica só para leitura. Para corrigir, fale com a gente no WhatsApp (21) 99339-7315.
+            </p>
+          )}
           {editouDepois && !naEnvio && (
             <p className="note i aviso-topo">
               Você alterou respostas depois de enviar.{" "}
@@ -318,8 +333,8 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
             </p>
           )}
           <div className="head">
-            <h2>{atual ? atual.titulo : "Confira e envie"}</h2>
-            <p>{atual ? atual.descricao : "Veja o que ainda falta antes de enviar."}</p>
+            <h2>{atual ? atual.titulo : enviada ? "Formulário enviado" : "Confira e envie"}</h2>
+            <p>{atual ? atual.descricao : enviada ? "Use as etapas ao lado para ver o que você respondeu." : "Veja o que ainda falta antes de enviar."}</p>
             <div className={`saved${salvo.erro ? " err" : ""}`} role="status">{salvo.texto}</div>
           </div>
           {avisoDados && etapa === 0 && <SeusDados tipo="diagnostico" />}
@@ -331,6 +346,7 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
                   <ListaDoQueFalta itens={faltasAqui.map((p) => p.texto)} />
                 </div>
               )}
+              <fieldset className="leitura" disabled={enviada}>
               {atual.campos.filter((c) => campoVisivel(c, dados)).map((c) => (
                 <CampoTela
                   key={c.id}
@@ -350,6 +366,11 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
                   onOutro={(t) => mudarOutro(c.id, t)}
                 />
               ))}
+              </fieldset>
+            </div>
+          ) : enviada ? (
+            <div className="card">
+              <p className="note o" style={{ marginTop: 0 }}>{envio?.tom === "o" ? envio.texto : def.agradecimento}</p>
             </div>
           ) : (
             <>
@@ -383,9 +404,6 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
                   </p>
                 )}
                 {envio && <p className={`note ${envio.tom}`}>{envio.texto}</p>}
-                {!envio && estado.estado === "enviada" && estado.enviadaEm && (
-                  <p className="note o">Enviado em {new Date(estado.enviadaEm).toLocaleString("pt-BR")}. Se corrigir algo, envie de novo.</p>
-                )}
               </div>
             </>
           )}
@@ -411,16 +429,18 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
             <span />
           )}
           <div className="acoes">
-            <button className="link" type="button" disabled={!!conflito} onClick={() => void salvarDepois()}>
-              <span className="longo">Salvar e continuar depois</span>
-              <span className="curto">Salvar e sair</span>
-            </button>
+            {!enviada && (
+              <button className="link" type="button" disabled={!!conflito} onClick={() => void salvarDepois()}>
+                <span className="longo">Salvar e continuar depois</span>
+                <span className="curto">Salvar e sair</span>
+              </button>
+            )}
             {proxima ? (
               <button className="btn p" type="button" onClick={() => irPara(proxima.indice)}>
                 <span className="longo">Continuar para {proxima.nome}</span>
                 <span className="curto">Continuar</span>
               </button>
-            ) : (
+            ) : enviada ? null : (
               <button
                 className="btn p"
                 type="button"

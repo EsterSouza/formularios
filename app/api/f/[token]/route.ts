@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { abrirConvite, limitar, marcarAcesso, naoEncontrado, SEM_CACHE, visao } from "@/lib/acesso";
+import { abrirConvite, jaEnviada, limitar, marcarAcesso, naoEncontrado, recusaEnviada, SEM_CACHE, visao } from "@/lib/acesso";
 import { calcularPendencias, comArquivos, limparDados } from "@/lib/regras";
 import { lerArquivos } from "@/lib/pasta/arquivos";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +47,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     );
 
   const atual = aberto.convite.resposta;
+  if (jaEnviada(atual?.estado)) return recusaEnviada();
   if (!atual) {
     if (lida !== 0) return conflito();
     try {
@@ -66,11 +67,14 @@ export async function PUT(req: NextRequest, { params }: Params) {
     }
   } else {
     const { count } = await prisma.resposta.updateMany({
-      where: { id: atual.id, versaoDados: lida },
+      where: { id: atual.id, versaoDados: lida, estado: { not: "enviada" } },
       // A versão acompanha a troca para a mais nova (lib/acesso.ts), para o painel ler igual.
       data: { dados, etapa, versaoId: aberto.versao.id, versaoDados: lida + 1, estado: "parcial", pendencias: JSON.parse(JSON.stringify(pendencias)) },
     });
-    if (count !== 1) return conflito();
+    if (count !== 1) {
+      const relida = await prisma.resposta.findUnique({ where: { id: atual.id }, select: { estado: true } });
+      return jaEnviada(relida?.estado) ? recusaEnviada() : conflito();
+    }
   }
   const relido = await abrirConvite(params.token);
   return NextResponse.json(relido ? visao(relido) : {}, { headers: SEM_CACHE });
