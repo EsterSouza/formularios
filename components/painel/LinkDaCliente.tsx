@@ -97,6 +97,57 @@ export function LinkDaCliente({
   );
 }
 
+/**
+ * Diagnóstico enviado fica só para leitura. Se a cliente pedir para corrigir, a Ester libera aqui
+ * (07/12/2026): volta a "Preenchendo", com as respostas, e a cliente envia de novo pelo mesmo link.
+ */
+export function LiberarParaCorrigir({ api, onMudou }: { api: string; onMudou: () => void }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+
+  async function liberar() {
+    setOcupado(true);
+    setErro("");
+    try {
+      const r = await fetch(`${api}/liberar`, { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error);
+      setConfirmando(false);
+      onMudou();
+    } catch (e) {
+      setErro(e instanceof Error && e.message ? e.message : "Não deu para liberar. Tente de novo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>Corrigir depois do envio</h2>
+      <p className="mudo">O formulário enviado fica só para leitura. Se a cliente precisar corrigir, libere: as respostas continuam e ela corrige pelo mesmo link.</p>
+      <div className="linha-acoes">
+        {confirmando ? (
+          <>
+            <span>Ele volta para &quot;Preenchendo&quot; até ela enviar de novo.</span>
+            <button type="button" className="botao" disabled={ocupado} onClick={() => void liberar()}>
+              {ocupado ? "Liberando…" : "Sim, liberar"}
+            </button>
+            <button type="button" className="botao discreto" disabled={ocupado} onClick={() => setConfirmando(false)}>
+              Cancelar
+            </button>
+          </>
+        ) : (
+          <button type="button" className="botao" onClick={() => setConfirmando(true)}>
+            Liberar para corrigir
+          </button>
+        )}
+      </div>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+    </section>
+  );
+}
+
 /** Apagar de vez, em dois passos. Volta para a lista depois. */
 export function ApagarFormulario({ api, nome, voltar }: { api: string; nome: string; voltar: string }) {
   const router = useRouter();

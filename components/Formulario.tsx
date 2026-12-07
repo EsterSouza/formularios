@@ -271,6 +271,7 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
   const proxima = lista[posicao + 1];
   /** Enviado: só leitura (07/12/2026, pedido da Ester). Para corrigir, ela fala com a equipe. */
   const enviada = estado.estado === "enviada";
+  /** Já enviou e não está mais "enviada": a Ester liberou para corrigir pelo painel. */
   const editouDepois = !!estado.enviadaEm && !enviada;
   const travas = enviada ? [] : pendencias.filter((p) => p.bloqueia);
   const passou = (indice: number) => naEnvio || indice < maisLonge;
@@ -328,8 +329,8 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
           )}
           {editouDepois && !naEnvio && (
             <p className="note i aviso-topo">
-              Você alterou respostas depois de enviar.{" "}
-              <button className="link" type="button" onClick={() => irPara(envioIndice)}>Envie de novo</button>.
+              Seu formulário foi liberado para correção. Corrija o que precisar e{" "}
+              <button className="link" type="button" onClick={() => irPara(envioIndice)}>envie de novo</button>.
             </p>
           )}
           <div className="head">

@@ -20,6 +20,7 @@ import { GET as inicio } from "@/app/api/formularios/inicio/route";
 import { GET as lista } from "@/app/api/formularios/f/[slug]/route";
 import { DELETE as apagarTriagem, GET as ficha } from "@/app/api/formularios/r/[id]/route";
 import { POST as outroLink } from "@/app/api/formularios/r/[id]/link/route";
+import { POST as liberar } from "@/app/api/formularios/r/[id]/liberar/route";
 import { CATALOGO } from "@/lib/catalogo";
 import { definicaoSchema } from "@/lib/definicao";
 
@@ -135,6 +136,29 @@ describe("triagem: link fixo", () => {
     const pelaNova = await novaTriagem();
     expect(pelaNova.codigo).toBe(novo);
     expect(pelaNova.codigo).not.toBe(codigo);
+  });
+
+  it("o painel libera o enviado para corrigir; ela salva e envia de novo pelo mesmo link", async () => {
+    const { codigo } = await novaTriagem();
+    const conv = await prisma.convite.findFirstOrThrow();
+    const sim = (id = conv.id) => liberar(new Request(`${BASE}/x`, { method: "POST" }), { params: { id } });
+    // Sem resposta enviada não há o que liberar.
+    expect((await sim()).status).toBe(409);
+    await prisma.resposta.create({ data: { formularioId: conv.formularioId, versaoId: (await prisma.formularioVersao.findFirstOrThrow()).id, conviteId: conv.id, dados: { telefone: "(21) 98888-7777" }, estado: "enviada", enviadaEm: new Date() } });
+    const corrigir = () => salvar(pedido(`/api/f/${codigo}`, { method: "PUT", body: JSON.stringify({ dados: { telefone: "(21) 97777-6666" }, versaoDados: 0 }) }), t(codigo!));
+    expect((await corrigir()).status).toBe(409);
+
+    admin.negar = true;
+    expect((await sim()).status).toBe(403);
+    admin.negar = false;
+    expect((await sim("nao-existe")).status).toBe(404);
+    expect((await sim()).status).toBe(200);
+    expect((await sim()).status).toBe(409);
+
+    expect((await corrigir()).status).toBe(200);
+    const r = await prisma.resposta.findFirstOrThrow();
+    expect(r).toMatchObject({ estado: "parcial", dados: { telefone: "(21) 97777-6666" } });
+    expect(r.enviadaEm).not.toBeNull();
   });
 });
 

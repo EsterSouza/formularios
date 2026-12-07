@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, dataHora, Selo } from "@/components/painel/ui";
-import { ApagarFormulario, LinkDaCliente } from "@/components/painel/LinkDaCliente";
+import { ApagarFormulario, LiberarParaCorrigir, LinkDaCliente } from "@/components/painel/LinkDaCliente";
 
 type Ficha = {
   formulario: { nome: string; painel: string };
@@ -52,6 +52,7 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
         </p>
       </header>
       <LinkDaCliente link={f.link} api={api} onMudou={carregar} />
+      {f.situacao === "Enviado" && <LiberarParaCorrigir api={api} onMudou={carregar} />}
       <div className="grade3">
         <section className="card">
           <h2>Andamento</h2>
