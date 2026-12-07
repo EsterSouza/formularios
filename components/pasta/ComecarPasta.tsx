@@ -49,7 +49,7 @@ export function ComecarPasta({ pasta }: { pasta?: "alimentacao" }) {
         </header>
         <form className="card" onSubmit={comecar}>
           <h3>Comece seu formulário</h3>
-          <p className="help">Preencha seus dados para abrir o formulário da sua pasta.</p>
+          <p className="help">Preencha seus dados para abrir o formulário da sua pasta. Para continuar depois, volte a esta página e digite o mesmo e-mail e o mesmo CPF ou CNPJ.</p>
           <div className="q">
             <label className="lb" htmlFor="nome">Nome completo</label>
             <input id="nome" type="text" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} required />

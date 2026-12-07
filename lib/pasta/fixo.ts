@@ -4,7 +4,8 @@
  * e CPF ou CNPJ e o formulário dela nasce na hora.
  *
  * Regras:
- * - um formulário por CPF ou CNPJ (repetir pede para falar no WhatsApp);
+ * - um formulário por CPF ou CNPJ: com o mesmo e-mail, reabre o dela; com outro, pede para falar
+ *   no WhatsApp;
  * - limite por IP (`comecar` em acesso.ts) e um teto de formulários novos por dia;
  * - o formulário se liga sozinho à venda paga do ERP quando o e-mail bate com uma venda só;
  * - sem venda ligada, o envio fica parado ("aguardando_venda") até a Ester confirmar o pagamento
@@ -14,6 +15,9 @@
 import { prisma } from "@/lib/prisma";
 import { PASTA, type RespostaPasta } from "./acesso";
 import { hashesCpf, soDigitos } from "./cpf";
+import { codigoAberto } from "./linkGuardado";
+
+type LinkGuardado = Parameters<typeof codigoAberto>[0];
 
 export const ORIGEM_FIXO = "link-fixo";
 /** Formulários novos pelo link fixo em 24 horas; passou disso, a cliente fala no WhatsApp. */
@@ -62,6 +66,33 @@ export async function cnpjJaUsado(cnpj: unknown, exceto?: string, formularioId?:
     select: { dados: true },
   });
   return respostas.some((r) => soDigitos((r.dados as { cad?: { cnpj?: unknown } } | null)?.cad?.cnpj) === d);
+}
+
+/**
+ * Quem fechou a página e voltou pelo link fixo (07/12/2026): com o mesmo e-mail e o mesmo CPF ou
+ * CNPJ, devolve o código do link dela, para continuar de onde parou. Documento igual com outro
+ * e-mail não abre nada (segue o aviso de repetido). Sem cópia guardada do link, também não.
+ */
+export async function codigoParaVoltar(documento: string, email: string, formularioId: string): Promise<string | null> {
+  const vivo = { revogadoEm: null, email };
+  const campos = { tokenCifrado: true, revogadoEm: true, expiraEm: true } as const;
+  let achados: LinkGuardado[];
+  if (documento.length === 11) {
+    achados = await prisma.convite.findMany({ where: { ...vivo, formularioId, cpfHash: { in: hashesCpf(documento) } }, select: campos });
+  } else {
+    const respostas = await prisma.resposta.findMany({
+      where: { formularioId, convite: { is: vivo } },
+      select: { dados: true, convite: { select: campos } },
+    });
+    achados = respostas
+      .filter((r) => soDigitos((r.dados as { cad?: { cnpj?: unknown } } | null)?.cad?.cnpj) === documento)
+      .flatMap((r) => (r.convite ? [r.convite] : []));
+  }
+  for (const c of achados) {
+    const codigo = codigoAberto(c);
+    if (codigo) return codigo;
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------ *

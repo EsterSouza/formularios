@@ -1056,7 +1056,12 @@ describe("pasta: link fixo (/pasta)", () => {
     const vista = await (await abrir(pedido(`/api/formulario/x`), p(codigo))).json();
     expect(vista.compra).toMatchObject({ fixo: true, temCpf: true, temEmail: true });
 
-    const repetido = await comecar({ ...dados, documento: "52998224725" });
+    // Fechou e voltou com o mesmo e-mail e CPF: cai no formulário dela.
+    const volta = await comecar({ ...dados, email: "cliente@exemplo.test", documento: "52998224725" });
+    expect(volta.status).toBe(200);
+    expect((await volta.json()).codigo).toBe(codigo);
+    // Mesmo CPF com outro e-mail: não abre o dela.
+    const repetido = await comecar({ ...dados, email: "outra@exemplo.test", documento: "52998224725" });
     expect(repetido.status).toBe(409);
     expect((await repetido.json()).error).toContain("WhatsApp");
     // Formulário criado pela Ester com o mesmo CPF também conta.
@@ -1074,7 +1079,10 @@ describe("pasta: link fixo (/pasta)", () => {
     expect((r.dados as { cad: { cnpj: string } }).cad.cnpj).toBe("11222333000181");
     expect(r.convite.cpfHash).toBeNull();
     expect((await (await abrir(pedido(`/api/formulario/x`), p(codigo))).json()).compra).toMatchObject({ temCpf: false, fixo: true });
-    expect((await comecar({ ...dados, documento: "11222333000181" })).status).toBe(409);
+    const volta = await comecar({ ...dados, documento: "11222333000181" });
+    expect(volta.status).toBe(200);
+    expect((await volta.json()).codigo).toBe(codigo);
+    expect((await comecar({ ...dados, email: "outra@exemplo.test", documento: "11222333000181" })).status).toBe(409);
 
     // O CPF que ela informa depois não pode ser de outro formulário.
     await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Outra", cpf: CPF_DA_CLIENTE }) }));
@@ -1182,7 +1190,7 @@ describe("pasta: link fixo (/pasta)", () => {
 
     // A mesma cliente pode comprar as duas pastas; dentro da pasta da Ana o CNPJ não repete.
     expect((await comecar({ ...dados, documento: CNPJ })).status).toBe(201);
-    expect((await comecar({ ...dados, documento: CNPJ, pasta: "alimentacao" })).status).toBe(409);
+    expect((await comecar({ ...dados, email: "outra@exemplo.test", documento: CNPJ, pasta: "alimentacao" })).status).toBe(409);
 
     const daAna = (await (await listar(pedido("/api/formularios?pasta=alimentacao"))).json()).formularios as { id: string }[];
     const daEster = (await (await listar(pedido("/api/formularios"))).json()).formularios as { id: string }[];

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { criarLink, formularioDaPasta, limitar, logFormulario, PASTA, PASTA_ALIMENTACAO, SEM_CACHE } from "@/lib/pasta/acesso";
 import { ATIVIDADE_ALIMENTACAO } from "@/lib/pasta/alimentacao";
 import { cpfDaCompra, cpfValido, soDigitos } from "@/lib/pasta/cpf";
-import { cnpjJaUsado, cpfJaUsado, ligarVenda, ORIGEM_FIXO, passouDoTeto } from "@/lib/pasta/fixo";
+import { cnpjJaUsado, codigoParaVoltar, cpfJaUsado, ligarVenda, ORIGEM_FIXO, passouDoTeto } from "@/lib/pasta/fixo";
 import { cnpjValido } from "@/lib/pasta/opcoes";
 import { emailValido } from "@/lib/pasta/pendencias";
 
@@ -34,8 +34,10 @@ export async function POST(req: NextRequest) {
     const ehCpf = documento.length === 11;
     if (ehCpf ? !cpfValido(documento) : !cnpjValido(documento)) return erro("Confira o CPF ou CNPJ. Esse número não existe.", 400);
 
-    if (await passouDoTeto()) return erro(`Não conseguimos abrir um formulário novo agora. ${WHATSAPP}`, 429);
     const { id: formularioId } = await formularioDaPasta(pasta);
+    const dela = await codigoParaVoltar(documento, email, formularioId);
+    if (dela) return NextResponse.json({ codigo: dela }, { headers: SEM_CACHE });
+    if (await passouDoTeto()) return erro(`Não conseguimos abrir um formulário novo agora. ${WHATSAPP}`, 429);
     if (ehCpf ? await cpfJaUsado(documento, undefined, formularioId) : await cnpjJaUsado(documento, undefined, formularioId)) {
       return erro(`Já existe um formulário com este ${ehCpf ? "CPF" : "CNPJ"}. ${WHATSAPP}`, 409);
     }

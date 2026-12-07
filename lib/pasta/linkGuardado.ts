@@ -37,11 +37,18 @@ export function lerCodigo(guardado: string | null | undefined, segredo?: string)
  * link antigo sem cópia, revogado ou vencido. Aí o painel oferece gerar outro.
  */
 export function caminhoDoLink(
-  c: { tokenCifrado: string | null; revogadoEm: Date | null; expiraEm: Date | null },
+  c: LinkGuardado,
   prefixo: "/pasta/" | "/f/",
   agora = Date.now()
 ): string | null {
-  if (c.revogadoEm || !c.expiraEm || c.expiraEm.getTime() <= agora) return null;
-  const codigo = lerCodigo(c.tokenCifrado);
+  const codigo = codigoAberto(c, agora);
   return codigo ? `${prefixo}${codigo}` : null;
+}
+
+type LinkGuardado = { tokenCifrado: string | null; revogadoEm: Date | null; expiraEm: Date | null };
+
+/** O código do link que ainda abre (não revogado nem vencido), ou null. */
+export function codigoAberto(c: LinkGuardado, agora = Date.now()): string | null {
+  if (c.revogadoEm || !c.expiraEm || c.expiraEm.getTime() <= agora) return null;
+  return lerCodigo(c.tokenCifrado);
 }

@@ -77,6 +77,10 @@ describe("triagem: modelos", () => {
 });
 
 describe("triagem: link fixo", () => {
+  beforeEach(() => {
+    vi.stubEnv("FORMULARIOS_SEGREDO", "segredo-so-dos-testes");
+  });
+
   it("abre o formulário com nome e e-mail e devolve o código curto", async () => {
     const { res, codigo } = await novaTriagem();
     expect(res.status).toBe(201);
@@ -86,17 +90,36 @@ describe("triagem: link fixo", () => {
     expect(visao.definicao.titulo).toBe("Diagnóstico inicial");
   });
 
-  it("recusa link que não existe, nome curto, e-mail errado e o mesmo e-mail de novo", async () => {
+  it("recusa link que não existe, nome curto e e-mail errado; o mesmo e-mail reabre o dela", async () => {
     expect((await comecar(pedido("/api/triagem/pasta", { method: "POST", body: "{}" }), { params: { link: "pasta" } })).status).toBe(404);
     const ruim = (corpo: object) => comecar(pedido("/api/triagem/vistoria", { method: "POST", body: JSON.stringify(corpo) }), { params: { link: "vistoria" } });
     expect((await ruim({ nome: "Jo", email: "a@b.com" })).status).toBe(400);
     expect((await ruim({ nome: "Joana Silva", email: "joana" })).status).toBe(400);
-    expect((await novaTriagem("vistoria")).res.status).toBe(201);
-    expect((await novaTriagem("vistoria", "DONA@clinica.test")).res.status).toBe(409);
+    const primeira = await novaTriagem("vistoria");
+    expect(primeira.res.status).toBe(201);
+    const deNovo = await novaTriagem("vistoria", "DONA@clinica.test");
+    expect(deNovo.res.status).toBe(200);
+    expect(deNovo.codigo).toBe(primeira.codigo);
+    expect(await prisma.convite.count()).toBe(1);
     // O mesmo e-mail pode começar a triagem do outro serviço.
     expect((await novaTriagem("consultoria-360")).res.status).toBe(201);
     const servicos = await prisma.convite.findMany({ select: { produto: true }, orderBy: { produto: "asc" } });
     expect(servicos.map((c) => c.produto)).toEqual(["Consultoria 360º", "Vistoria"]);
+  });
+
+  it("depois de enviar, o mesmo e-mail não reabre; link trocado no painel abre o novo", async () => {
+    const { codigo } = await novaTriagem();
+    const conv = await prisma.convite.findFirstOrThrow();
+    await prisma.resposta.create({ data: { formularioId: conv.formularioId, versaoId: (await prisma.formularioVersao.findFirstOrThrow()).id, conviteId: conv.id, dados: {}, estado: "enviada" } });
+    const res = (await novaTriagem()).res;
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain("já foi enviado");
+
+    await prisma.resposta.deleteMany();
+    const novo = (await (await outroLink(pedido(`/api/formularios/r/${conv.id}/link`, { method: "POST" }), { params: { id: conv.id } })).json()).link.split("/f/")[1];
+    const volta = await novaTriagem();
+    expect(volta.codigo).toBe(novo);
+    expect(volta.codigo).not.toBe(codigo);
   });
 });
 

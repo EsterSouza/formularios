@@ -40,7 +40,7 @@ export function ComecarTriagem({ link, nome: titulo }: { link: string; nome: str
         </header>
         <form className="card" onSubmit={comecar}>
           <h3>Comece seu formulário</h3>
-          <p className="help">Digite seu nome e seu e-mail para abrir o formulário. Guarde o endereço da página seguinte para continuar depois.</p>
+          <p className="help">Digite seu nome e seu e-mail para abrir o formulário. Para continuar depois, volte a esta página e digite o mesmo e-mail.</p>
           <div className="q">
             <label className="lb" htmlFor="nome">Nome completo</label>
             <input id="nome" type="text" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} required />
