@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth/authorization";
 import { NextResponse } from "next/server";
+import { CATALOGO, garantirTriagem } from "./catalogo";
 import { definicaoSchema, type Dados, type Definicao } from "./definicao";
 import { calcularPendencias, comArquivos, limparDados, paraQuemResponde } from "./regras";
 import { lerArquivos } from "./pasta/arquivos";
@@ -34,13 +35,37 @@ export async function abrirConvite(token: string) {
   if (!convite || convite.revogadoEm || (convite.expiraEm && convite.expiraEm < new Date())) return null;
   // Formulário especial (tela própria, ex.: pasta personalizada) não abre pelo motor genérico.
   if (!convite.formulario.ativo || convite.formulario.especial) return null;
-  // Quem já começou continua na versão em que começou.
-  const versao = convite.resposta?.versaoId
-    ? await prisma.formularioVersao.findUnique({ where: { id: convite.resposta.versaoId } })
+  const resposta = convite.resposta;
+  let versao = resposta?.versaoId
+    ? await prisma.formularioVersao.findUnique({ where: { id: resposta.versaoId } })
     : convite.formulario.versoes[0];
+  // Quem ainda não enviou passa para a versão mais nova, desde que nenhuma pergunta dela tenha
+  // sumido (07/12/2026, pedido da Ester: regra nova vale também para quem está no meio). Quem já
+  // enviou continua na versão em que respondeu.
+  if (resposta?.estado !== "enviada") {
+    await publicarModelo(convite.formulario.slug);
+    const nova = await prisma.formularioVersao.findFirst({ where: { formularioId: convite.formularioId }, orderBy: { numero: "desc" } });
+    if (nova && (!versao || (nova.numero > versao.numero && semPerda(versao.definicao, nova.definicao)))) versao = nova;
+  }
   if (!versao) return null;
   const definicao = definicaoSchema.parse(versao.definicao);
   return { convite, versao, definicao };
+}
+
+const publicados = new Set<string>();
+/** Publica a versão do modelo do catálogo uma vez por processo, antes de abrir o convite. */
+async function publicarModelo(slug: string) {
+  if (publicados.has(slug)) return;
+  const item = CATALOGO.find((i) => i.slug === slug && i.modelo);
+  if (item) await garantirTriagem(item);
+  publicados.add(slug);
+}
+
+/** A versão nova mantém todas as perguntas da antiga, então nenhuma resposta se perde na troca. */
+function semPerda(antiga: unknown, nova: unknown): boolean {
+  const ids = (d: unknown) => new Set(definicaoSchema.parse(d).etapas.flatMap((e) => e.campos.map((c) => c.id)));
+  const novos = ids(nova);
+  return Array.from(ids(antiga)).every((id) => novos.has(id));
 }
 
 export type Aberto = NonNullable<Awaited<ReturnType<typeof abrirConvite>>>;

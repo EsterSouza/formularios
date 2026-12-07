@@ -105,6 +105,10 @@ export function calcularPendencias(def: Definicao, dados: Dados): Pendencia[] {
         out.push({ texto: `${rotuloCurto(campo.rotulo)}: ${formato}`, bloqueia: true, etapa: indice, campo: campo.id });
         continue;
       }
+      if (campo.obrigatorio && vazio(v) && campo.ou) {
+        if (vazio(dados[campo.ou.campo])) out.push({ texto: campo.ou.falta, bloqueia: true, etapa: indice, campo: campo.id });
+        continue;
+      }
       if (campo.obrigatorio && vazio(v)) {
         out.push({
           texto: campo.tipo === "aceite" ? `Falta aceitar: ${nome}.` : `Falta responder: ${nome}.`,

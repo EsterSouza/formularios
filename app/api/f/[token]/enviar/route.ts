@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   await prisma.$transaction([
     prisma.resposta.update({
       where: { id: resposta.id },
-      data: { estado: "enviada", enviadaEm: agora, pendencias: JSON.parse(JSON.stringify(pendencias)) },
+      data: { estado: "enviada", enviadaEm: agora, versaoId: aberto.versao.id, pendencias: JSON.parse(JSON.stringify(pendencias)) },
     }),
     prisma.evento.create({
       data: {

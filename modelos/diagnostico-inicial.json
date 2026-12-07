@@ -125,18 +125,23 @@
         {
           "id": "repNome",
           "tipo": "texto",
-          "rotulo": "Nome completo do representante legal"
+          "rotulo": "Nome completo do representante legal",
+          "dica": "Usamos no contrato.",
+          "obrigatorio": true
+        },
+        {
+          "id": "repCpf",
+          "tipo": "cpf",
+          "rotulo": "CPF do representante legal",
+          "dica": "Preencha o CPF ou o RG.",
+          "obrigatorio": true,
+          "ou": { "campo": "repRg", "falta": "Falta responder: CPF ou RG do representante legal." }
         },
         {
           "id": "repRg",
           "tipo": "texto",
           "rotulo": "RG e órgão expedidor do representante legal",
           "exemplo": "00.000.000-0 DETRAN RJ"
-        },
-        {
-          "id": "repCpf",
-          "tipo": "cpf",
-          "rotulo": "CPF do representante legal"
         },
         {
           "id": "repEstadoCivil",

@@ -50,6 +50,8 @@ const RESPOSTA_360 = {
   atividade: "Clínica ou centro de estética",
   situacao: "Já funciono",
   _naoSei: ["cnpj", "razao"],
+  repNome: "Maria da Silva",
+  repRg: "12.345.678-9 DETRAN RJ",
   municipio: "Niterói, RJ",
   servicos: "Limpeza de pele",
   profissionais: "Biomedicina",
@@ -225,6 +227,8 @@ const RESPOSTA_ALIMENTACAO = {
   emCasa: "Sim",
   tempo: "De 1 a 5 anos",
   _naoSei: ["cnpj", "razao"],
+  repNome: "Maria da Silva",
+  repRg: "12.345.678-9 DETRAN RJ",
   endereco: "Rua das Flores, 10, Centro",
   municipio: "Niterói, RJ",
   alvaraPrefeitura: "Dispensado como MEI",
@@ -267,8 +271,8 @@ describe("triagem: alimentação (PV-050)", () => {
     expect(titulos).toContain("Produção dentro de casa");
     expect(titulos).toContain("Entrega");
     expect(f.pendencias.filter((p: { bloqueia: boolean }) => p.bloqueia)).toEqual([]);
-    // O CPF fica de fora até a decisão da Ester (PV-049, decisão 3).
-    expect(JSON.stringify(visao.definicao)).not.toContain('"cpf"');
+    // Decisão 3 do PV-049, tomada em 07/12/2026: o contrato pede CPF ou RG do representante.
+    expect(JSON.stringify(visao.definicao)).toContain('"repCpf"');
   });
 
   it("respostas padronizadas (05/12): o que tem poucos jeitos de responder é de marcar", () => {
@@ -279,7 +283,7 @@ describe("triagem: alimentação (PV-050)", () => {
       "produtosLimpeza", "freqBancadas", "freqPiso", "lixo", "oleo", "embalagens", "bag", "raio", "uniforme", "doente"]) {
       expect(porId[id]?.opcoes?.length, id).toBeGreaterThan(1);
     }
-    expect(campos.filter((c) => c.tipo === "texto" || c.tipo === "textoLongo").length).toBeLessThanOrEqual(20);
+    expect(campos.filter((c) => c.tipo === "texto" || c.tipo === "textoLongo").length).toBeLessThanOrEqual(21); // 21 com o RG do representante (07/12)
   });
 
   it("quem só atende no local e não produz em casa não vê casa nem entrega", async () => {
@@ -292,5 +296,44 @@ describe("triagem: alimentação (PV-050)", () => {
     const titulos = f.secoes.map((s: { titulo: string }) => s.titulo);
     expect(titulos).not.toContain("Produção dentro de casa");
     expect(titulos).not.toContain("Entrega");
+  });
+});
+
+describe("triagem: regra nova vale para quem está no meio (07/12/2026)", () => {
+  beforeEach(limpar);
+  const FALTA_DOC = "Falta responder: CPF ou RG do representante legal.";
+  /** O modelo de antes: representante sem obrigação. */
+  const semObrigacao = (def: unknown) => {
+    const d = JSON.parse(JSON.stringify(def));
+    for (const e of d.etapas) for (const c of e.campos) if (/^rep/.test(c.id)) { delete c.obrigatorio; delete c.ou; }
+    return d;
+  };
+
+  it("rascunho aberto passa para a versão nova e trava sem o documento; enviada fica onde está", async () => {
+    const { codigo } = await novaTriagem();
+    const { codigo: outro } = await novaTriagem("consultoria-360", "outra@clinica.test");
+    const v1 = (await prisma.formularioVersao.findFirst())!;
+    const atual = v1.definicao;
+    await prisma.formularioVersao.update({ where: { id: v1.id }, data: { definicao: semObrigacao(atual) } });
+
+    // Uma cliente envia na versão antiga, sem representante; a outra só salva o rascunho.
+    const semRep = { ...RESPOSTA_360, repNome: "", repRg: "" };
+    expect((await salvar(pedido(`/api/f/${outro}`, { method: "PUT", body: JSON.stringify({ dados: semRep, versaoDados: 0 }) }), t(outro!))).status).toBe(200);
+    expect((await enviar(pedido(`/api/f/${outro}/enviar`, { method: "POST" }), t(outro!))).status).toBe(200);
+    expect((await salvar(pedido(`/api/f/${codigo}`, { method: "PUT", body: JSON.stringify({ dados: semRep, versaoDados: 0 }) }), t(codigo!))).status).toBe(200);
+
+    // Sai a versão nova, com o representante obrigatório.
+    await prisma.formularioVersao.create({ data: { formularioId: v1.formularioId, numero: 2, definicao: atual as object } });
+
+    const visao = await (await abrir(pedido(`/api/f/${codigo}`), t(codigo!))).json();
+    expect(visao.pendencias.map((p: { texto: string }) => p.texto)).toContain(FALTA_DOC);
+    expect((await enviar(pedido(`/api/f/${codigo}/enviar`, { method: "POST" }), t(codigo!))).status).toBe(422);
+    expect((await salvar(pedido(`/api/f/${codigo}`, { method: "PUT", body: JSON.stringify({ dados: { ...semRep, repNome: "Maria da Silva", repRg: "12.345.678-9 DETRAN RJ" }, versaoDados: 1 }) }), t(codigo!))).status).toBe(200);
+    expect((await enviar(pedido(`/api/f/${codigo}/enviar`, { method: "POST" }), t(codigo!))).status).toBe(200);
+
+    const respostas = await prisma.resposta.findMany({ include: { versao: true, convite: true } });
+    const numero = (email: string) => respostas.find((r) => r.convite?.email === email)!.versao!.numero;
+    expect(numero("dona@clinica.test")).toBe(2);
+    expect(numero("outra@clinica.test")).toBe(1);
   });
 });

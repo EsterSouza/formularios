@@ -59,6 +59,11 @@ const campoBase = z.object({
    */
   receita: z.record(z.string(), z.enum(DADOS_DA_RECEITA)).optional(),
   mostrarSe: condicaoSchema.optional(),
+  /**
+   * Obrigatório com alternativa: basta este campo ou o outro preenchido (CPF ou RG do
+   * representante, 07/12/2026). `falta` é o texto da pendência quando os dois estão vazios.
+   */
+  ou: z.object({ campo: z.string(), falta: z.string() }).optional(),
 });
 
 export const campoSchema = campoBase.superRefine((c, ctx) => {
@@ -101,7 +106,10 @@ export const definicaoSchema = z
     };
     for (const e of d.etapas) {
       conferir(e.mostrarSe, `Etapa "${e.id}"`);
-      for (const c of e.campos) conferir(c.mostrarSe, `Campo "${c.id}"`);
+      for (const c of e.campos) {
+        conferir(c.mostrarSe, `Campo "${c.id}"`);
+        if (c.ou && !ids.has(c.ou.campo)) ctx.addIssue({ code: "custom", message: `Campo "${c.id}": alternativa "${c.ou.campo}" não existe.` });
+      }
     }
   });
 export type Definicao = z.infer<typeof definicaoSchema>;

@@ -67,7 +67,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
   } else {
     const { count } = await prisma.resposta.updateMany({
       where: { id: atual.id, versaoDados: lida },
-      data: { dados, etapa, versaoDados: lida + 1, estado: "parcial", pendencias: JSON.parse(JSON.stringify(pendencias)) },
+      // A versão acompanha a troca para a mais nova (lib/acesso.ts), para o painel ler igual.
+      data: { dados, etapa, versaoId: aberto.versao.id, versaoDados: lida + 1, estado: "parcial", pendencias: JSON.parse(JSON.stringify(pendencias)) },
     });
     if (count !== 1) return conflito();
   }
