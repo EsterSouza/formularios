@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SeusDados } from "@/components/SeusDados";
 
 /** Link fixo da pasta: nome, e-mail e CPF ou CNPJ; abre o formulário da cliente. */
 export function ComecarPasta({ pasta }: { pasta?: "alimentacao" }) {
@@ -69,6 +70,7 @@ export function ComecarPasta({ pasta }: { pasta?: "alimentacao" }) {
               {enviando ? "Abrindo..." : "Começar"}
             </button>
           </div>
+          <SeusDados tipo="pasta" />
         </form>
       </main>
     </div>

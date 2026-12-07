@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SeusDados } from "./SeusDados";
 
 /** Link fixo da triagem: nome e e-mail; abre o formulário da cliente. */
 export function ComecarTriagem({ link, nome: titulo }: { link: string; nome: string }) {
@@ -55,6 +56,7 @@ export function ComecarTriagem({ link, nome: titulo }: { link: string; nome: str
               {enviando ? "Abrindo..." : "Começar"}
             </button>
           </div>
+          <SeusDados tipo="diagnostico" />
         </form>
       </main>
     </div>

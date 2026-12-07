@@ -16,5 +16,6 @@ export default async function Pagina({ params }: { params: { token: string } }) 
       </div>
     );
   }
-  return <Formulario token={params.token} inicial={visao(aberto)} />;
+  // Diagnósticos (triagens) mostram o aviso de dados na primeira etapa (07/12/2026).
+  return <Formulario token={params.token} inicial={visao(aberto)} avisoDados={aberto.convite.formulario.tipo === "triagem"} />;
 }

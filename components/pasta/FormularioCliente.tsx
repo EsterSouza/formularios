@@ -20,6 +20,7 @@ import {
   VERSOES_PASTA,
 } from "@/lib/pasta/opcoes";
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/pasta/termos";
+import { SeusDados } from "@/components/SeusDados";
 import { pedeEntrega, versaoEscolhida } from "@/lib/pasta/pendencias";
 import {
   AMBIENTES_ILPI,
@@ -1626,6 +1627,7 @@ export function FormularioCliente({ token }: { token: string }) {
             <p>{etapa.d}</p>
             <div className={`saved${salvo.erro ? " err" : ""}`} role="status">{salvo.texto}</div>
           </div>
+          {r.step === 0 && <SeusDados tipo="pasta" />}
           {etapa.id !== "rv" && faltasDa(r.step).length > 0 && (
             <div className="note w falta-nota aviso-topo" role="alert">
               <b>Falta nesta etapa:</b>

@@ -88,6 +88,11 @@
 .fp .found dd{margin:0;font-weight:600}
 .fp .note{border-radius:10px;padding:12px 14px;margin-top:14px;font-size:15px}
 .fp .note.i{background:var(--azulbg)}
+/* Aviso de dados (LGPD, 07/12/2026): faixa azul da marca na borda, texto na largura do card. */
+.fp .seus-dados{border-left:4px solid var(--azul);line-height:1.5}
+.fp .seus-dados b{color:var(--azul)}
+.fp .seus-dados p{margin:6px 0 0}
+.fp .seus-dados a{color:var(--azul);font-weight:600}
 .fp .note.w{background:var(--errbg);color:var(--err)}
 .fp .note.o{background:var(--okbg);color:var(--ok)}
 

@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import type { Campo, Dados, DadoDaReceita, Valor } from "@/lib/definicao";
 import { calcularPendencias, campoVisivel, cnpjValido, erroDeFormato, etapasVisiveis, paraQuemResponde } from "@/lib/regras";
 import type { Visao } from "@/lib/acesso";
+import { SeusDados } from "./SeusDados";
 
 /**
  * Desenha qualquer formulário da plataforma a partir da definição. Salva sozinho, com versão
  * (duas abas não se apagam), e só envia quando nada falta. O servidor confere tudo de novo.
  */
-export function Formulario({ token, inicial }: { token: string; inicial: Visao }) {
+export function Formulario({ token, inicial, avisoDados = false }: { token: string; inicial: Visao; avisoDados?: boolean }) {
   const api = `/api/f/${encodeURIComponent(token)}`;
   const def = inicial.definicao;
   const [dados, setDados] = useState<Dados>(inicial.dados);
@@ -321,6 +322,7 @@ export function Formulario({ token, inicial }: { token: string; inicial: Visao }
             <p>{atual ? atual.descricao : "Veja o que ainda falta antes de enviar."}</p>
             <div className={`saved${salvo.erro ? " err" : ""}`} role="status">{salvo.texto}</div>
           </div>
+          {avisoDados && etapa === 0 && <SeusDados tipo="diagnostico" />}
           {atual ? (
             <div className={`card${faltasAqui.length ? " falta" : ""}`}>
               {faltasAqui.length > 0 && (
