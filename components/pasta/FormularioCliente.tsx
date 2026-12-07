@@ -45,6 +45,13 @@ import {
   ROTULOS_ALIMENTACAO,
   TERCEIRIZADOS_ALIMENTACAO,
 } from "@/lib/pasta/alimentacao";
+import {
+  ATIVIDADE_ODONTO,
+  PERGUNTAS_ODONTO,
+  PROFISSOES_ODONTO,
+  ROTULOS_ODONTO,
+  TERCEIRIZADOS_ODONTO,
+} from "@/lib/pasta/odontologia";
 
 /* Formulário da Pasta Personalizada (PV-037): o protótipo v2 ligado às rotas do
    PV-036. A resposta é salva sozinha no servidor; arquivos sobem na hora; as
@@ -81,6 +88,9 @@ const ETAPAS_ALIMENTACAO: Etapa[] = ETAPAS.map((e) =>
       ? { id: e.id, n: "Equipe", t: EQUIPE_ALIMENTACAO.t, d: EQUIPE_ALIMENTACAO.d }
       : e
 );
+/** Odontologia (PV-052, 07/12): os aparelhos ficam; os serviços viram as perguntas da clínica. */
+const ETAPAS_ODONTO: Etapa[] = ETAPAS.map((e) => (e.id === "ap" || e.id === "sv" ? { id: e.id, ...ROTULOS_ODONTO[e.id] } : e));
+const PROFISSOES_DA_ODONTO = [...PROFISSOES.filter((x) => x !== "Outra"), ...PROFISSOES_ODONTO, "Outra"];
 /** Atividades que cadastram a equipe inteira e trocam aparelhos e serviços por perguntas próprias. */
 const ATIVIDADES_COM_EQUIPE = [ATIVIDADE_ILPI, ATIVIDADE_ALIMENTACAO];
 
@@ -116,6 +126,8 @@ interface Resposta {
   ilpi: Record<string, string | string[]>;
   /** Perguntas do serviço de alimentação (lib/pasta/alimentacao.ts), no mesmo formato. */
   alim: Record<string, string | string[]>;
+  /** Perguntas da clínica odontológica (lib/pasta/odontologia.ts), no mesmo formato. */
+  odonto: Record<string, string | string[]>;
 }
 
 type ArquivoVisto = { nome: string; tipo: string; tamanho: number; em: string };
@@ -150,6 +162,7 @@ const vazia = (): Resposta => ({
   entrega: { mesmo: false, endereco: "" },
   ilpi: {},
   alim: {},
+  odonto: {},
 });
 
 /** Junta o rascunho salvo com a resposta vazia, campo a campo, para versões antigas não quebrarem a tela. */
@@ -164,6 +177,7 @@ function completar(salva: Partial<Resposta>): Resposta {
     entrega: { ...base.entrega, ...salva.entrega },
     ilpi: { ...salva.ilpi },
     alim: { ...salva.alim },
+    odonto: { ...salva.odonto },
     // Na ILPI e na alimentação a pessoa que preenche cadastra a equipe inteira, inclusive ela.
     papel: ATIVIDADES_COM_EQUIPE.includes(salva.cad?.ativ ?? "") ? "admin" : salva.papel ?? base.papel,
     aparelhos: (salva.aparelhos ?? []).map((a): Aparelho => ({ ...novoAparelho(), ...(a as Partial<Aparelho>) })),
@@ -642,6 +656,7 @@ export function FormularioCliente({ token }: { token: string }) {
   const embel = r.cad.ativ === ATIVIDADE_EMBELEZAMENTO;
   const ilpi = r.cad.ativ === ATIVIDADE_ILPI;
   const alim = r.cad.ativ === ATIVIDADE_ALIMENTACAO;
+  const odonto = r.cad.ativ === ATIVIDADE_ODONTO;
   /** PV-045: a pasta de alimentação é da Ana; a cliente fala com ela, não com a Ester. */
   const quem = alim ? "Ana" : "Ester";
   /** Etapas que a cliente já passou (ou todas, na de envio): só nelas o que falta fica vermelho. */
@@ -650,7 +665,7 @@ export function FormularioCliente({ token }: { token: string }) {
   /** ILPI ou alimentação: equipe inteira e perguntas próprias no lugar de aparelhos e serviços. */
   const comEquipe = ilpi || alim;
   const equipeDoPerfil = ilpi ? EQUIPE_ILPI : alim ? EQUIPE_ALIMENTACAO : null;
-  const etapas: Etapa[] = ilpi ? ETAPAS_ILPI : alim ? ETAPAS_ALIMENTACAO : [...ETAPAS];
+  const etapas: Etapa[] = ilpi ? ETAPAS_ILPI : alim ? ETAPAS_ALIMENTACAO : odonto ? ETAPAS_ODONTO : [...ETAPAS];
   const etapa = etapas[r.step] ?? etapas[0];
   const sozinha = r.papel === "sozinha";
   const obra = r.cad.func === "obra";
@@ -930,7 +945,7 @@ export function FormularioCliente({ token }: { token: string }) {
               <label className="lb">Nome completo<Req /></label>
               <Texto ph="Como aparece no conselho" valor={r.eu.nome} onChange={(v) => mudar((n) => { n.eu.nome = v; })} />
             </div>
-            <ProfConselho p={r.eu} onChange={(campo, v) => mudar((n) => { n.eu[campo] = v; })} />
+            <ProfConselho p={r.eu} profissoes={odonto ? PROFISSOES_DA_ODONTO : PROFISSOES} onChange={(campo, v) => mudar((n) => { n.eu[campo] = v; })} />
           </div>
         )}
         {(r.papel === "equipe" || r.papel === "admin") && (
@@ -971,7 +986,7 @@ export function FormularioCliente({ token }: { token: string }) {
                   p={p}
                   onChange={(campo, v) => mudar((n) => { n.equipe[i][campo] = v; })}
                   naoSei={{ marcado: p.nsNum, onChange: (v) => mudar((n) => { n.equipe[i].nsNum = v; }) }}
-                  profissoes={ilpi ? [...PROFISSOES.filter((x) => x !== "Outra"), ...PROFISSOES_ILPI, "Outra"] : alim ? PROFISSOES_ALIMENTACAO : PROFISSOES}
+                  profissoes={ilpi ? [...PROFISSOES.filter((x) => x !== "Outra"), ...PROFISSOES_ILPI, "Outra"] : alim ? PROFISSOES_ALIMENTACAO : odonto ? PROFISSOES_DA_ODONTO : PROFISSOES}
                 />
                 {ilpi && (
                   <>
@@ -1241,7 +1256,7 @@ export function FormularioCliente({ token }: { token: string }) {
             <NaoSei marcado={e.nsColeta} onChange={(v) => mudar((n) => { n.est.nsColeta = v; })} />
           </div>
         </div>
-        {!embel && !alim && (
+        {!embel && !alim && !odonto && (
           <div className="card">
             <h3>Materiais e produtos</h3>
             <div className="q">
@@ -1274,7 +1289,7 @@ export function FormularioCliente({ token }: { token: string }) {
                   <div className="q">
                     <label className="lb">Serviço<Req /></label>
                     <select value={t.serv} onChange={(ev) => mudar((n) => { n.terc[i].serv = ev.target.value; })}>
-                      {["", ...TERCEIRIZADOS.filter((v) => !TERCEIRIZADOS_FIXOS.includes(v) && v !== "Outro"), ...(alim ? TERCEIRIZADOS_ALIMENTACAO : []), "Outro"].map((v) => (
+                      {["", ...TERCEIRIZADOS.filter((v) => !TERCEIRIZADOS_FIXOS.includes(v) && v !== "Outro"), ...(alim ? TERCEIRIZADOS_ALIMENTACAO : []), ...(odonto ? TERCEIRIZADOS_ODONTO : []), "Outro"].map((v) => (
                         <option key={v} value={v}>{v}</option>
                       ))}
                     </select>
@@ -1481,8 +1496,11 @@ export function FormularioCliente({ token }: { token: string }) {
    * serviços. Definidas em lib/pasta/ilpi.ts e lib/pasta/alimentacao.ts.
    */
   function sIlpi(qual: EtapaIlpi): ReactNode {
-    const chave = alim ? "alim" : "ilpi";
-    const perguntas = alim ? PERGUNTAS_ALIMENTACAO : PERGUNTAS_ILPI;
+    const chave = alim ? "alim" : odonto ? "odonto" : "ilpi";
+    const perguntas = alim ? PERGUNTAS_ALIMENTACAO : odonto ? PERGUNTAS_ODONTO : PERGUNTAS_ILPI;
+    // Odontologia (07/12): RT, substituto e supervisor são escolhidos entre as pessoas cadastradas.
+    const nomes = [...(r.papel !== "admin" && r.eu.nome ? [r.eu.nome] : []), ...r.equipe.map((p) => p.nome)].filter(Boolean);
+    const opcoesDe = (c: CampoIlpi) => (c.daEquipe ? [...nomes, ...(c.opcoes ?? [])] : c.opcoes ?? []);
     const d = r[chave];
     const valor = (id: string) => (typeof d[id] === "string" ? (d[id] as string) : "");
     const lista = (id: string) => (Array.isArray(d[id]) ? (d[id] as string[]) : []);
@@ -1516,8 +1534,9 @@ export function FormularioCliente({ token }: { token: string }) {
             <input id={id} type="number" min={0} inputMode="numeric" value={valor(c.id)} style={{ maxWidth: 160 }} onChange={(e) => por(c.id, e.target.value)} />
           )}
           {c.tipo === "textoLongo" && <textarea id={id} value={valor(c.id)} placeholder={ph} onChange={(e) => por(c.id, e.target.value)} />}
-          {c.tipo === "escolha" && <Radios nome={id} valor={valor(c.id)} opcoes={c.opcoes ?? []} onChange={(v) => por(c.id, v)} />}
-          {c.tipo === "multipla" && <Chips valores={lista(c.id)} opcoes={c.opcoes ?? []} onChange={(v) => por(c.id, v)} />}
+          {c.daEquipe && !nomes.length && <span className="hint">Cadastre as pessoas na etapa &quot;Quem atende&quot;.</span>}
+          {c.tipo === "escolha" && <Radios nome={id} valor={valor(c.id)} opcoes={opcoesDe(c)} onChange={(v) => por(c.id, v)} />}
+          {c.tipo === "multipla" && <Chips valores={lista(c.id)} opcoes={opcoesDe(c)} onChange={(v) => por(c.id, v)} />}
           {marcouOutro && (
             <div style={{ marginTop: 10 }}>
               <Texto ph="Escreva qual é" valor={valor(`${c.id}Outro`)} onChange={(v) => por(`${c.id}Outro`, v)} />
@@ -1546,7 +1565,7 @@ export function FormularioCliente({ token }: { token: string }) {
     cad: sCad,
     eq: sEq,
     ap: comEquipe ? () => sIlpi("ap") : sAp,
-    sv: comEquipe ? () => sIlpi("sv") : sSv,
+    sv: comEquipe || odonto ? () => sIlpi("sv") : sSv,
     es: sEs,
     ft: sFt,
     tm: sTm,

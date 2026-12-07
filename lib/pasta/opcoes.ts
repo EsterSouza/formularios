@@ -11,6 +11,8 @@ export const ATIVIDADES = [
   "Salão/Estúdio de embelezamento",
   "Consultório de saúde",
   "Clínica de saúde em geral, exceto odontologia",
+  // PV-052 (07/12/2026): perguntas próprias em lib/pasta/odontologia.ts (ATIVIDADE_ODONTO).
+  "Clínica ou consultório odontológico",
   "Outra",
 ];
 
@@ -91,6 +93,10 @@ export const CONSELHO: Record<string, string> = {
   Psicóloga: "CRP", "Assistente social": "CRESS", "Terapeuta ocupacional": "CREFITO",
   // Serviço de alimentação (05/12).
   "Técnica em nutrição": "CRN",
+  // Equipe odontológica (07/12): TSB, ASB e TPD também se inscrevem no CRO.
+  "Técnica em saúde bucal (TSB)": "CRO",
+  "Auxiliar em saúde bucal (ASB)": "CRO",
+  "Técnica em prótese dentária (TPD)": "CRO",
 };
 
 /** Terceirizados que toda pasta pede: aparecem sempre e não podem ser removidos (03/12). */

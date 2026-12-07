@@ -24,6 +24,8 @@ import {
 } from "./opcoes";
 import { ATIVIDADE_ILPI, faltasDaIlpi } from "./ilpi";
 import { ATIVIDADE_ALIMENTACAO, faltasDaAlimentacao } from "./alimentacao";
+import { ATIVIDADE_ODONTO, PERGUNTAS_ODONTO, faltasDaOdonto } from "./odontologia";
+import { campoIlpiVisivel } from "./ilpi";
 
 export interface Pendencia {
   texto: string;
@@ -86,6 +88,8 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   const ilpi = txt(cad.ativ) === ATIVIDADE_ILPI;
   // Serviço de alimentação (PV-045, 05/12): como a ILPI, troca aparelhos e serviços por perguntas próprias.
   const alim = txt(cad.ativ) === ATIVIDADE_ALIMENTACAO;
+  // Odontologia (PV-052, 07/12): as perguntas da clínica ficam no lugar dos serviços; aparelhos continuam.
+  const odonto = txt(cad.ativ) === ATIVIDADE_ODONTO;
   /** Coleta de resíduos sem empresa obrigatória: salão e alimentação (lixo comum, coleta da prefeitura). */
   const coletaLivre = embel || alim;
 
@@ -176,6 +180,18 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   // ILPI (04/12): no lugar de aparelhos e serviços, as perguntas da casa.
   if (ilpi) faltasDaIlpi(obj(r.ilpi), temArquivo).forEach((f) => falta(f.texto, E[f.etapa]));
   if (alim) faltasDaAlimentacao(obj(r.alim), temArquivo).forEach((f) => falta(f.texto, E[f.etapa]));
+  if (odonto) {
+    const dados = obj(r.odonto);
+    faltasDaOdonto(dados, temArquivo).forEach((f) => falta(f.texto, E[f.etapa]));
+    // RT, substituto e supervisor guardam o nome: se a pessoa saiu da equipe, a cliente escolhe de novo.
+    const nomes = [txt(eu.nome), ...equipe.map((p) => txt(p.nome))].filter(Boolean);
+    for (const c of PERGUNTAS_ODONTO.sv.flatMap((b) => b.campos)) {
+      if (!c.daEquipe || !campoIlpiVisivel(c, dados)) continue;
+      const v = dados[c.id];
+      const escolhidos = Array.isArray(v) ? v.map(String) : txt(v) ? [txt(v)] : [];
+      if (escolhidos.some((x) => !nomes.includes(x) && !(c.opcoes ?? []).includes(x))) falta(`Escolha de novo: ${c.rotulo.replace(/[?:.]$/, "")}.`, E.sv);
+    }
+  }
   // Aparelhos: cadastrar ou dizer que não usa (03/12).
   if (!ilpi && !alim) {
   if (!aparelhos.length && !sim(r.semAparelhos)) falta("Falta cadastrar os aparelhos ou marcar que não usa.", E.ap);
@@ -187,14 +203,14 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
       if (sim(a.nsLoc)) aviso(`a cliente não sabe a empresa que aluga o aparelho "${nome}".`);
       else falta(`Falta a empresa que aluga o aparelho "${nome}".`, E.ap);
     }
-    if (!servicos.some((s) => txt(s.ap) && txt(s.ap) === txt(a.id))) {
+    if (!odonto && !servicos.some((s) => txt(s.ap) && txt(s.ap) === txt(a.id))) {
       falta(`Falta escolher em qual serviço você usa o aparelho "${nome}".`, E.sv);
     }
   });
 
-  // Serviços
-  if (!servicos.some((s) => txt(s.proc))) falta("Falta cadastrar pelo menos um serviço.", E.sv);
-  servicos.forEach((s, i) => {
+  // Serviços (na odontologia, os procedimentos são marcados nas perguntas da clínica)
+  if (!odonto && !servicos.some((s) => txt(s.proc))) falta("Falta cadastrar pelo menos um serviço.", E.sv);
+  (odonto ? [] : servicos).forEach((s, i) => {
     const proc = txt(s.proc);
     if (!proc) {
       falta(`Falta o nome do serviço ${i + 1}.`, E.sv);
@@ -240,7 +256,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
       conferirCnpj(coletaCnpj, sim(est.nsColeta), "da empresa da coleta de resíduos", E.es);
     }
   }
-  if (!embel && !alim) {
+  if (!embel && !alim && !odonto) {
     if (!txt(est.ester)) falta("Falta responder sobre os materiais que entram na pele.", E.es);
     if (!txt(est.refri)) falta(ilpi ? "Falta responder se tem geladeira só para medicamentos." : "Falta responder se tem geladeira ou frigobar para produtos.", E.es);
     else if (txt(est.refri) === "Sim" && !txt(est.refriO)) falta("Falta dizer o que fica na geladeira.", E.es);

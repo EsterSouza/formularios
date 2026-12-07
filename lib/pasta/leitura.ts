@@ -8,6 +8,7 @@ import { pedeEntrega, versaoEscolhida } from "./pendencias";
 import type { ArquivosFormulario } from "./arquivos";
 import { ARQUIVOS_ILPI, ATIVIDADE_ILPI, secoesDaIlpi } from "./ilpi";
 import { ARQUIVOS_ALIMENTACAO, ATIVIDADE_ALIMENTACAO, secoesDaAlimentacao } from "./alimentacao";
+import { ARQUIVOS_ODONTO, ATIVIDADE_ODONTO, secoesDaOdonto } from "./odontologia";
 
 type Obj = Record<string, unknown>;
 export type Linha = [rotulo: string, valor: string];
@@ -46,6 +47,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
   const nomeDe = (k: string) => (k === "eu" ? txt(eu.nome) : txt(equipe[Number(k.slice(1))]?.nome));
   const ilpi = txt(cad.ativ) === ATIVIDADE_ILPI;
   const alim = txt(cad.ativ) === ATIVIDADE_ALIMENTACAO;
+  const odonto = txt(cad.ativ) === ATIVIDADE_ODONTO;
 
   const secoes: Secao[] = [
     {
@@ -78,6 +80,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
     },
     ...(ilpi ? secoesDaIlpi(obj(resposta.ilpi)) : []),
     ...(alim ? secoesDaAlimentacao(obj(resposta.alim)) : []),
+    ...(odonto ? secoesDaOdonto(obj(resposta.odonto)) : []),
     {
       titulo: "Aparelhos",
       linhas: resposta.semAparelhos
@@ -119,6 +122,8 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
   ];
   // ILPI e alimentação não têm as etapas de aparelhos e serviços: as perguntas delas ficam no lugar.
   if (ilpi || alim) secoes.splice(secoes.findIndex((s) => s.titulo === "Aparelhos"), 2);
+  // Odontologia (07/12): os aparelhos ficam; os serviços viram as perguntas da clínica.
+  if (odonto) secoes.splice(secoes.findIndex((s) => s.titulo === "Serviços"), 1);
   secoes.push(
     {
       titulo: "Estrutura",
@@ -168,6 +173,7 @@ const TITULOS: Record<string, string> = {
   ilpiEquipe: "Lista da equipe",
   ilpiCronograma: "Cronograma de atividades",
   ...ARQUIVOS_ALIMENTACAO,
+  ...ARQUIVOS_ODONTO,
   alimEquipe: "Lista da equipe",
 };
 

@@ -37,6 +37,11 @@ export type CampoIlpi = {
   sempre?: boolean;
   /** Anexo que substitui a resposta escrita: com ele, a pergunta deixa de ser obrigatória. */
   ouArquivo?: ArquivoIlpi;
+  /**
+   * As opções são as pessoas cadastradas em "Quem atende", seguidas das `opcoes` fixas
+   * (odontologia, 07/12/2026: RT, substituto, supervisor do raio X). Guarda o nome.
+   */
+  daEquipe?: boolean;
 };
 
 export type ArquivoIlpi = {
