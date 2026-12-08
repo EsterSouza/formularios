@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { respostaPorId } from "@/lib/pasta/acesso";
-import { DESTINO_PASTAVISA, entregarFila } from "@/lib/fila";
+import { DESTINO_PASTAVISA, entregarDepois } from "@/lib/fila";
 import { AGUARDANDO_VENDA, marcarNoErp, semVenda } from "@/lib/pasta/fixo";
 
 export const runtime = "nodejs";
@@ -36,6 +36,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "Essa venda já está ligada a outro formulário." }, { status: 409 });
   }
   if (venda) await marcarNoErp(venda);
-  void entregarFila().catch(() => undefined);
+  entregarDepois();
   return NextResponse.json({ id: r.id, venda: venda || null }, { headers: { "Cache-Control": "no-store" } });
 }

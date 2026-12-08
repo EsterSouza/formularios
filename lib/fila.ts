@@ -11,6 +11,7 @@
  * de um novo.
  */
 
+import { waitUntil } from "@vercel/functions";
 import { prisma } from "@/lib/prisma";
 
 export const DESTINO_PASTAVISA = "pastavisa";
@@ -67,4 +68,13 @@ export async function entregarFila(fetcher: typeof fetch = fetch): Promise<Resul
     }
   }
   return resultado;
+}
+
+/**
+ * Entrega depois de responder. Na Vercel, trabalho solto depois da resposta congela até o próximo
+ * acesso (08/12/2026: respostas chegaram ao PastaVISA com 20 h de atraso); o `waitUntil` mantém a
+ * função viva até a fila terminar. Fora da Vercel (testes, dev), a promessa só roda.
+ */
+export function entregarDepois(aoFalhar: (erro: unknown) => void = () => undefined) {
+  waitUntil(entregarFila().then(() => undefined, aoFalhar));
 }

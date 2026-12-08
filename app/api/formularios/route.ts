@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
+import { entregarDepois } from "@/lib/fila";
 import { criarLink, formularioDaPasta, PASTA, PASTA_ALIMENTACAO } from "@/lib/pasta/acesso";
 import { ATIVIDADE_ALIMENTACAO } from "@/lib/pasta/alimentacao";
 import { cpfDaCompra, cpfValido } from "@/lib/pasta/cpf";
@@ -18,6 +19,8 @@ const qualPasta = (v: unknown) => (v === "alimentacao" ? PASTA_ALIMENTACAO : PAS
 export async function GET(req: NextRequest) {
   const negado = await requireAdmin();
   if (negado) return negado;
+  // Rede de segurança: o que ficou na fila (PastaVISA fora do ar) sai quando a Ester abre o painel.
+  entregarDepois();
   const respostas = await prisma.resposta.findMany({
     where: { formulario: { slug: qualPasta(req.nextUrl.searchParams.get("pasta")) } },
     include: { convite: true },
