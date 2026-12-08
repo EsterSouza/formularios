@@ -142,7 +142,7 @@ function caber(texto: string, fonte: PDFFont, tamanho: number, largura: number):
 export async function montarPdf(dados: DadosDoPdf): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(textoParaPdf(dados.titulo));
-  doc.setCreator("Formulários TreinaVISA");
+  doc.setCreator("FichaVISA TreinaVISA");
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrito = await doc.embedFont(StandardFonts.HelveticaBold);
 

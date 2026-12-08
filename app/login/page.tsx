@@ -41,7 +41,7 @@ export default function Entrar() {
       <div className="entrar">
         <section className="caixa">
           <div className="lado">
-            <h1>TreinaVISA</h1>
+            <h1>FichaVISA</h1>
             <p>Formulários das clientes, num lugar só.</p>
           </div>
           <form onSubmit={entrar}>

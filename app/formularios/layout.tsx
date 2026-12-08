@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "../painel.css";
 
-export const metadata: Metadata = { title: "Formulários · Painel", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "FichaVISA · Painel", robots: { index: false, follow: false } };
 
 /** Painel da equipe: só administradora (middleware e requireAdmin em cada rota). */
 export default function LayoutDoPainel({ children }: { children: React.ReactNode }) {
@@ -11,7 +11,7 @@ export default function LayoutDoPainel({ children }: { children: React.ReactNode
       <header className="topo">
         <Link href="/formularios" className="marca" aria-label="Voltar ao início do painel">
           <b>TreinaVISA</b>
-          <span>Formulários</span>
+          <span>FichaVISA</span>
         </Link>
         <a href="/api/auth/logout">Sair</a>
       </header>
