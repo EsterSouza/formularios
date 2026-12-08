@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { entregarDepois, sincronizarComPastavisa } from "@/lib/fila";
+import { ligarVendasPendentes } from "@/lib/pasta/fixo";
 import { criarLink, formularioDaPasta, PASTA, PASTA_ALIMENTACAO } from "@/lib/pasta/acesso";
 import { ATIVIDADE_ALIMENTACAO } from "@/lib/pasta/alimentacao";
 import { cpfDaCompra, cpfValido } from "@/lib/pasta/cpf";
@@ -19,14 +20,18 @@ const qualPasta = (v: unknown) => (v === "alimentacao" ? PASTA_ALIMENTACAO : PAS
 export async function GET(req: NextRequest) {
   const negado = await requireAdmin();
   if (negado) return negado;
-  // Rede de segurança: o que ficou na fila (PastaVISA fora do ar) sai quando a Ester abre o painel.
+  const buscar = () =>
+    prisma.resposta.findMany({
+      where: { formulario: { slug: qualPasta(req.nextUrl.searchParams.get("pasta")) } },
+      include: { convite: true },
+      orderBy: { atualizadaEm: "desc" },
+      take: 500,
+    });
+  let respostas = await buscar();
+  // Quem estava "Sem venda" e a venda já chegou ao ERP: liga agora e relê a lista.
+  if ((await ligarVendasPendentes(respostas.flatMap((r) => (r.convite ? [{ ...r, convite: r.convite }] : [])))).size) respostas = await buscar();
+  // Rede de segurança: o que ficou na fila (PastaVISA fora do ar ou venda que acabou de ligar) sai agora.
   entregarDepois();
-  const respostas = await prisma.resposta.findMany({
-    where: { formulario: { slug: qualPasta(req.nextUrl.searchParams.get("pasta")) } },
-    include: { convite: true },
-    orderBy: { atualizadaEm: "desc" },
-    take: 500,
-  });
   const sinc = await sincronizarComPastavisa(respostas);
   const formularios = sinc.respostas.flatMap((r) =>
     r.convite

@@ -12,6 +12,8 @@
  *   no painel: a pasta só entra em produção depois disso.
  */
 
+import http from "node:http";
+import https from "node:https";
 import { prisma } from "@/lib/prisma";
 import { PASTA, type RespostaPasta } from "./acesso";
 import { hashesCpf, soDigitos } from "./cpf";
@@ -100,23 +102,42 @@ export async function codigoParaVoltar(documento: string, email: string, formula
  * ------------------------------------------------------------------ */
 
 type Venda = { id: string; status: string; email: string; versao: string };
+type RespostaErp = { status: number; corpo: string };
+
+/**
+ * Pedido ao ERP pelo node:https. O fetch do Node manda `Sec-Fetch-Mode: cors` como um navegador,
+ * e o ERP recusa com 401 tudo que parece navegador, mesmo com a chave certa (08/12/2026: por isso
+ * nenhuma cliente do link fixo tinha sido ligada à venda sozinha). Os testes trocam `pedir`.
+ */
+export const transporteErp = {
+  pedir(url: string, metodo: "GET" | "POST", headers: Record<string, string>): Promise<RespostaErp> {
+    return new Promise((resolver, rejeitar) => {
+      const alvo = new URL(url);
+      const req = (alvo.protocol === "http:" ? http : https).request(alvo, { method: metodo, headers, timeout: 10_000 }, (res) => {
+        let corpo = "";
+        res.setEncoding("utf8");
+        res.on("data", (parte: string) => (corpo += parte));
+        res.on("end", () => resolver({ status: res.statusCode ?? 502, corpo }));
+        res.on("error", rejeitar);
+      });
+      req.on("timeout", () => req.destroy(new Error("ERP demorou demais")));
+      req.on("error", rejeitar);
+      req.end();
+    });
+  },
+};
 
 function erp() {
   const url = process.env.ERP_URL?.trim().replace(/\/$/, "");
   const chave = process.env.ERP_CHAVE?.trim();
-  return url && chave ? { url, headers: { Authorization: `Bearer ${chave}` } } : null;
+  return url && chave ? { url, headers: { Authorization: `Bearer ${chave}`, Accept: "application/json" } } : null;
 }
 
 /** Avisa o ERP que a venda já tem formulário (sai da fila de "sem link"). Falha não atrapalha. */
-export async function marcarNoErp(vendaId: string, fetcher: typeof fetch = fetch): Promise<void> {
+export async function marcarNoErp(vendaId: string): Promise<void> {
   const e = erp();
   if (!e) return;
-  await fetcher(`${e.url}/api/integracao/pastas/${encodeURIComponent(vendaId)}/enviado`, {
-    method: "POST",
-    headers: e.headers,
-    signal: AbortSignal.timeout(10_000),
-    cache: "no-store",
-  }).catch(() => undefined);
+  await transporteErp.pedir(`${e.url}/api/integracao/pastas/${encodeURIComponent(vendaId)}/enviado`, "POST", e.headers).catch(() => undefined);
 }
 
 /**
@@ -124,15 +145,19 @@ export async function marcarNoErp(vendaId: string, fetcher: typeof fetch = fetch
  * vendas no mesmo e-mail a Ester resolve no painel. Sem `ERP_URL` e `ERP_CHAVE`, não faz nada.
  * Devolve true se ligou.
  */
-export async function ligarVenda(conviteId: string, email: string | null | undefined, fetcher: typeof fetch = fetch): Promise<boolean> {
+export async function ligarVenda(conviteId: string, email: string | null | undefined): Promise<boolean> {
   const e = erp();
   const alvo = email?.trim().toLowerCase();
   if (!e || !alvo) return false;
   try {
-    const res = await fetcher(`${e.url}/api/integracao/pastas`, { headers: e.headers, signal: AbortSignal.timeout(10_000), cache: "no-store" });
-    if (!res.ok) return false;
-    const { itens } = (await res.json()) as { itens?: Venda[] };
-    const vendas = (itens ?? []).filter((v) => v.status === "paga" && v.email?.trim().toLowerCase() === alvo);
+    const res = await transporteErp.pedir(`${e.url}/api/integracao/pastas?email=${encodeURIComponent(alvo)}`, "GET", e.headers);
+    if (res.status !== 200) {
+      console.error(JSON.stringify({ rota: "erp/vendas", status: res.status }));
+      return false;
+    }
+    const { itens } = JSON.parse(res.corpo) as { itens?: Venda[] };
+    // O ERP já buscou pelo e-mail (normalizado, em todas as identidades da pessoa).
+    const vendas = (itens ?? []).filter((v) => v.status === "paga");
     if (vendas.length !== 1) return false;
     const venda = vendas[0];
     const atual = await prisma.convite.findUnique({ where: { id: conviteId }, select: { produto: true } });
@@ -142,9 +167,31 @@ export async function ligarVenda(conviteId: string, email: string | null | undef
       data: { refExterna: venda.id, produto: atual?.produto || venda.versao || null },
     });
     if (!count) return false;
-    await marcarNoErp(venda.id, fetcher);
+    await marcarNoErp(venda.id);
     return true;
-  } catch {
+  } catch (erro) {
+    console.error(JSON.stringify({ rota: "erp/vendas", status: 500, erro: erro instanceof Error ? erro.name : typeof erro }));
     return false;
   }
+}
+
+/**
+ * Ao abrir a lista do painel, tenta de novo ligar quem está "Sem venda" (08/12/2026: a cliente
+ * começa logo depois de pagar, antes de a venda chegar ao ERP). Quem já enviou e esperava a venda
+ * volta para a fila do PastaVISA. Devolve os ids das respostas ligadas.
+ */
+export async function ligarVendasPendentes(
+  respostas: Array<Pick<RespostaPasta, "id" | "convite">>
+): Promise<Set<string>> {
+  const ligadas = new Set<string>();
+  if (!erp()) return ligadas;
+  const alvos = respostas.filter((r) => semVenda(r) && r.convite.email).slice(0, 20);
+  await Promise.all(
+    alvos.map(async (r) => {
+      if (!(await ligarVenda(r.convite.id, r.convite.email))) return;
+      ligadas.add(r.id);
+      await prisma.evento.updateMany({ where: { respostaId: r.id, situacao: AGUARDANDO_VENDA }, data: { situacao: "pendente" } });
+    })
+  );
+  return ligadas;
 }

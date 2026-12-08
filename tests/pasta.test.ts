@@ -62,6 +62,7 @@ import { deleteFormularioFile as apagarDeVerdade, refDaResposta } from "@/lib/ar
 import { entregarFila, sincronizarComPastavisa } from "@/lib/fila";
 import { POST as comecarRota } from "@/app/api/pasta/route";
 import { payloadDaPasta } from "@/lib/pasta/evento";
+import { transporteErp } from "@/lib/pasta/fixo";
 import { POST as confirmarVenda } from "@/app/api/formularios/[id]/venda/route";
 import { hashToken } from "@/lib/token";
 import { GET as pacote } from "@/app/api/formularios/[id]/pacote/route";
@@ -1170,7 +1171,7 @@ describe("pasta: link fixo (/pasta)", () => {
     expect((await confirmar(id)).status).toBe(409);
   });
 
-  it("liga sozinho à venda paga do ERP quando o e-mail bate com uma venda só", async () => {
+  it("liga sozinho à venda paga do ERP quando o e-mail bate com uma venda só, por node:https", async () => {
     vi.stubEnv("ERP_URL", "https://erp.test/");
     vi.stubEnv("ERP_CHAVE", "tv_secret_teste");
     const chamadas: string[] = [];
@@ -1179,13 +1180,19 @@ describe("pasta: link fixo (/pasta)", () => {
       { id: "venda-2", status: "reembolsada", email: "cliente@exemplo.test", versao: "Pasta digital" },
       { id: "venda-3", status: "paga", email: "outra@exemplo.test", versao: "Pasta digital" },
     ];
-    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-      chamadas.push(`${init?.method ?? "GET"} ${url}`);
-      return url.endsWith("/api/integracao/pastas") ? Response.json({ itens }) : new Response(null, { status: 204 });
-    }));
+    // O ERP recusa o fetch do Node (Sec-Fetch-Mode); o FichaVISA não pode usar fetch para ele.
+    const fetchProibido = vi.fn();
+    vi.stubGlobal("fetch", fetchProibido);
+    const pedir = vi.spyOn(transporteErp, "pedir").mockImplementation(async (url, metodo, headers) => {
+      chamadas.push(`${metodo} ${url}`);
+      expect(headers.Authorization).toBe("Bearer tv_secret_teste");
+      const email = new URL(url).searchParams.get("email");
+      return email !== null ? { status: 200, corpo: JSON.stringify({ itens: itens.filter((v) => v.email === email) }) } : { status: 204, corpo: "" };
+    });
     try {
       const { codigo } = await (await comecar({ ...dados, documento: "529.982.247-25" })).json();
       expect((await respostaDo(codigo)).convite).toMatchObject({ refExterna: "venda-1", produto: "Impressa colorida + digital" });
+      expect(chamadas).toContain("GET https://erp.test/api/integracao/pastas?email=cliente%40exemplo.test");
       expect(chamadas).toContain("POST https://erp.test/api/integracao/pastas/venda-1/enviado");
 
       // Duas vendas pagas no mesmo e-mail: não adivinha, fica para a Ester.
@@ -1195,7 +1202,20 @@ describe("pasta: link fixo (/pasta)", () => {
       ];
       const outro = await (await comecar({ ...dados, email: "dupla@exemplo.test", documento: CNPJ })).json();
       expect((await respostaDo(outro.codigo)).convite.refExterna).toBeNull();
+
+      // A cliente começou antes de a venda chegar ao ERP: abrir a lista do painel liga depois.
+      itens = [];
+      const cedo = await (await comecar({ ...dados, email: "cedo@exemplo.test", documento: "111.444.777-35" })).json();
+      expect((await respostaDo(cedo.codigo)).convite.refExterna).toBeNull();
+      itens = [{ id: "venda-6", status: "paga", email: "cedo@exemplo.test", versao: "Pasta digital" }];
+      const lista = (await (await listar(pedido("/api/formularios"))).json()).formularios as Array<{ id: string; semVenda: boolean }>;
+      const idCedo = (await respostaDo(cedo.codigo)).id;
+      const daCedo = lista.find((f) => f.id === idCedo);
+      expect(daCedo?.semVenda).toBe(false);
+      expect((await respostaDo(cedo.codigo)).convite.refExterna).toBe("venda-6");
+      expect(fetchProibido).not.toHaveBeenCalledWith(expect.stringContaining("erp.test"), expect.anything());
     } finally {
+      pedir.mockRestore();
       vi.unstubAllGlobals();
     }
   });
