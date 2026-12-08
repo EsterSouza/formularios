@@ -80,10 +80,14 @@ export function entregarDepois(aoFalhar: (erro: unknown) => void = () => undefin
 }
 
 /**
- * Quais respostas já viraram pasta no PastaVISA (`GET {PASTAVISA_URL}/api/integracao/formularios
- * ?ids=`). Fora do ar, sem integração ou resposta estranha: null, e a lista segue sem perguntar.
+ * Quais respostas já viraram pasta no PastaVISA e a versão marcada lá (`GET {PASTAVISA_URL}/api/
+ * integracao/formularios?ids=`). Fora do ar, sem integração ou resposta estranha: null, e a lista
+ * segue sem perguntar.
  */
-export async function emProducaoNoPastavisa(ids: string[], fetcher: typeof fetch = fetch): Promise<string[] | null> {
+export async function emProducaoNoPastavisa(
+  ids: string[],
+  fetcher: typeof fetch = fetch
+): Promise<{ ids: string[]; versoes: Record<string, string> } | null> {
   const url = process.env.PASTAVISA_URL?.trim().replace(/\/$/, "");
   const chave = process.env.PASTAVISA_INTEGRACAO_CHAVE?.trim();
   if (!url || !chave || !ids.length) return null;
@@ -94,8 +98,13 @@ export async function emProducaoNoPastavisa(ids: string[], fetcher: typeof fetch
       cache: "no-store",
     });
     if (!res.ok) return null;
-    const corpo = (await res.json()) as { emProducao?: unknown };
-    return Array.isArray(corpo.emProducao) ? corpo.emProducao.filter((i): i is string => typeof i === "string") : null;
+    const corpo = (await res.json()) as { emProducao?: unknown; versoes?: unknown };
+    if (!Array.isArray(corpo.emProducao)) return null;
+    const versoes: Record<string, string> = {};
+    if (corpo.versoes && typeof corpo.versoes === "object") {
+      for (const [id, v] of Object.entries(corpo.versoes)) if (typeof v === "string" && v.trim()) versoes[id] = v.trim().slice(0, 80);
+    }
+    return { ids: corpo.emProducao.filter((i): i is string => typeof i === "string"), versoes };
   } catch {
     return null;
   }
@@ -103,24 +112,27 @@ export async function emProducaoNoPastavisa(ids: string[], fetcher: typeof fetch
 
 /**
  * Etiquetas da lista do painel: entregue ao PastaVISA e, se a pasta já foi criada lá, trava a
- * resposta (`travadaEm`), que vira "Em produção" e a cliente não muda mais (08/12/2026).
+ * resposta (`travadaEm`), que vira "Em produção" e a cliente não muda mais (08/12/2026). Traz
+ * também a versão que a Ester marcou na pasta, que vale mais que a da compra.
  */
 export async function sincronizarComPastavisa<R extends { id: string; estado: string; travadaEm: Date | null }>(
   respostas: R[],
   fetcher: typeof fetch = fetch
-): Promise<{ respostas: R[]; noPastavisa: Set<string> }> {
+): Promise<{ respostas: R[]; noPastavisa: Set<string>; versoes: Record<string, string> }> {
   const enviadas = respostas.filter((r) => r.estado === "enviada").map((r) => r.id);
-  if (!enviadas.length) return { respostas, noPastavisa: new Set() };
+  if (!enviadas.length) return { respostas, noPastavisa: new Set(), versoes: {} };
   const entregues = await prisma.evento.findMany({
     where: { destino: DESTINO_PASTAVISA, situacao: "entregue", respostaId: { in: enviadas } },
     select: { respostaId: true },
   });
   const noPastavisa = new Set(entregues.map((e) => e.respostaId).filter((i): i is string => !!i));
-  const perguntar = respostas.filter((r) => noPastavisa.has(r.id) && !r.travadaEm).map((r) => r.id);
-  const prontas = perguntar.length ? await emProducaoNoPastavisa(perguntar, fetcher) : null;
-  if (!prontas?.length) return { respostas, noPastavisa };
+  const perguntar = respostas.filter((r) => noPastavisa.has(r.id)).map((r) => r.id);
+  const resposta = perguntar.length ? await emProducaoNoPastavisa(perguntar, fetcher) : null;
+  const versoes = resposta?.versoes ?? {};
+  const novas = (resposta?.ids ?? []).filter((id) => respostas.some((r) => r.id === id && !r.travadaEm));
+  if (!novas.length) return { respostas, noPastavisa, versoes };
   const agora = new Date();
-  await prisma.resposta.updateMany({ where: { id: { in: prontas }, travadaEm: null }, data: { travadaEm: agora } });
-  const travar = new Set(prontas);
-  return { respostas: respostas.map((r) => (travar.has(r.id) && !r.travadaEm ? { ...r, travadaEm: agora } : r)), noPastavisa };
+  await prisma.resposta.updateMany({ where: { id: { in: novas }, travadaEm: null }, data: { travadaEm: agora } });
+  const travar = new Set(novas);
+  return { respostas: respostas.map((r) => (travar.has(r.id) ? { ...r, travadaEm: agora } : r)), noPastavisa, versoes };
 }

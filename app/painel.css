@@ -172,3 +172,8 @@
 .painel .botao.perigo.contorno{background:#fff;color:#B42318}
 .painel .botao.perigo.contorno:hover{background:#FEF3F2}
 .painel td.acao-linha .apagar-linha{white-space:normal;min-width:190px;text-align:left}
+/* "Em produção" destaca a linha inteira, não só o selo (08/12/2026, a Ester achou parecido demais). */
+.painel tr.em-producao td{background:var(--acento-claro)}
+.painel tr.em-producao td:first-child{box-shadow:inset 6px 0 0 var(--azul)}
+.painel tr.em-producao:hover td{background:#DCE7F9}
+.painel .selo.producao{border-radius:6px;padding:4px 12px;font-size:14px;font-weight:700;letter-spacing:.02em}

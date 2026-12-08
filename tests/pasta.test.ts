@@ -746,15 +746,20 @@ describe("fila de entrega ao PastaVISA", () => {
     expect(url).toBe(`https://pastavisa.test/api/integracao/formularios?ids=${id}`);
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer chave-de-teste");
 
-    const comPasta = vi.fn(async () => Response.json({ emProducao: [id] }));
+    const comPasta = vi.fn(async () => Response.json({ emProducao: [id], versoes: { [id]: "Digital + Colorida" } }));
     const depois = await sincronizarComPastavisa(await respostas(), comPasta as unknown as typeof fetch);
     expect(depois.respostas[0].travadaEm).toBeInstanceOf(Date);
-    expect((await linha(id)).travadaEm).toBeInstanceOf(Date);
+    expect(depois.versoes[id]).toBe("Digital + Colorida");
+    const travadaEm = (await linha(id)).travadaEm;
+    expect(travadaEm).toBeInstanceOf(Date);
 
-    // Travada, não pergunta de novo; PastaVISA fora do ar não quebra a lista.
+    // Travada, segue perguntando só pela versão, sem mexer na trava; fora do ar, a lista abre sem ela.
+    await sincronizarComPastavisa(await respostas(), comPasta as unknown as typeof fetch);
+    expect((await linha(id)).travadaEm).toEqual(travadaEm);
     const fora = vi.fn(async () => new Response("", { status: 503 }));
-    await sincronizarComPastavisa(await respostas(), fora as unknown as typeof fetch);
-    expect(fora).not.toHaveBeenCalled();
+    const semResposta = await sincronizarComPastavisa(await respostas(), fora as unknown as typeof fetch);
+    expect(semResposta.versoes).toEqual({});
+    expect(semResposta.respostas[0].travadaEm).toEqual(travadaEm);
   });
 
   it("falha de rede fica pendente", async () => {

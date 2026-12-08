@@ -29,7 +29,9 @@ export async function GET(req: NextRequest) {
   });
   const sinc = await sincronizarComPastavisa(respostas);
   const formularios = sinc.respostas.flatMap((r) =>
-    r.convite ? [{ ...itemDaLista({ ...r, convite: r.convite }), noPastavisa: sinc.noPastavisa.has(r.id) }] : []
+    r.convite
+      ? [{ ...itemDaLista({ ...r, convite: r.convite }), noPastavisa: sinc.noPastavisa.has(r.id), versaoNoPastavisa: sinc.versoes[r.id] ?? null }]
+      : []
   );
   return NextResponse.json({ formularios }, { headers: PRIVADO });
 }

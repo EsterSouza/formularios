@@ -13,6 +13,7 @@ type Item = { id: string; nome: string | null; email: string | null; versao: str
   parouEm: string | null;
   semVenda: boolean;
   noPastavisa?: boolean;
+  versaoNoPastavisa?: string | null;
 };
 
 /**
@@ -65,12 +66,15 @@ export function PainelDaPasta({ pasta, titulo }: { pasta?: "alimentacao"; titulo
             </thead>
             <tbody>
               {itens.map((f) => (
-                <tr key={f.id}>
+                <tr key={f.id} className={f.situacao === "Em produção" ? "em-producao" : undefined}>
                   <td>
                     <Link href={`/formularios/${f.id}`}>{f.nome || "Sem nome"}</Link>
                     {f.email && <span className="mudo">{f.email}</span>}
                   </td>
-                  <td>{f.versao}</td>
+                  <td>
+                    {f.versaoNoPastavisa || f.versao}
+                    {f.versaoNoPastavisa && <span className="mudo">Marcada no PastaVISA</span>}
+                  </td>
                   <td>
                     <Selo situacao={f.situacao} />
                     {f.situacao === "Enviado" && f.noPastavisa && <Selo situacao="No PastaVISA" />}
