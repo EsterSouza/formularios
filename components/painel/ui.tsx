@@ -5,7 +5,8 @@ import { useState, type ReactNode } from "react";
 /** Cor de cada situação do formulário (lib/pasta/interna.ts). */
 export const TOM_DA_SITUACAO: Record<string, string> = {
   Enviado: "sucesso",
-  "Em produção": "info",
+  "Em produção": "producao",
+  "No PastaVISA": "info",
   "Liberado para corrigir": "atencao",
   Preenchendo: "neutro",
   "Não abriu": "atencao",

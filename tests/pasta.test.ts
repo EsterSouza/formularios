@@ -59,7 +59,7 @@ import { cifrarCpf, cpfConfere, cpfValido, decifrarCpf, hashCpf, mascararCpf } f
 import { zerarLimites } from "@/lib/pasta/acesso";
 import { calcularPendencias } from "@/lib/pasta/pendencias";
 import { deleteFormularioFile as apagarDeVerdade, refDaResposta } from "@/lib/armazenamento";
-import { entregarFila } from "@/lib/fila";
+import { entregarFila, sincronizarComPastavisa } from "@/lib/fila";
 import { POST as comecarRota } from "@/app/api/pasta/route";
 import { payloadDaPasta } from "@/lib/pasta/evento";
 import { POST as confirmarVenda } from "@/app/api/formularios/[id]/venda/route";
@@ -727,6 +727,34 @@ describe("fila de entrega ao PastaVISA", () => {
     const producao = vi.fn(async () => new Response("", { status: 409 }));
     expect(await entregarFila(producao as unknown as typeof fetch)).toMatchObject({ recusados: 1 });
     expect((await prisma.evento.findFirst({ where: { respostaId: outro } }))!.situacao).toBe("recusado");
+  });
+
+  it("lista marca o que chegou ao PastaVISA e trava o que virou pasta lá", async () => {
+    const id = await umEnvio();
+    const respostas = () => prisma.resposta.findMany({ where: { id } });
+    // Ainda na fila: sem etiqueta, e nem pergunta ao PastaVISA.
+    const nada = vi.fn();
+    expect((await sincronizarComPastavisa(await respostas(), nada as unknown as typeof fetch)).noPastavisa.has(id)).toBe(false);
+    expect(nada).not.toHaveBeenCalled();
+
+    await entregarFila(vi.fn(async () => new Response("{}", { status: 201 })) as unknown as typeof fetch);
+    const semPasta = vi.fn(async (..._a: unknown[]) => Response.json({ emProducao: [] }));
+    const antes = await sincronizarComPastavisa(await respostas(), semPasta as unknown as typeof fetch);
+    expect(antes.noPastavisa.has(id)).toBe(true);
+    expect(antes.respostas[0].travadaEm).toBeNull();
+    const [url, init] = semPasta.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://pastavisa.test/api/integracao/formularios?ids=${id}`);
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer chave-de-teste");
+
+    const comPasta = vi.fn(async () => Response.json({ emProducao: [id] }));
+    const depois = await sincronizarComPastavisa(await respostas(), comPasta as unknown as typeof fetch);
+    expect(depois.respostas[0].travadaEm).toBeInstanceOf(Date);
+    expect((await linha(id)).travadaEm).toBeInstanceOf(Date);
+
+    // Travada, não pergunta de novo; PastaVISA fora do ar não quebra a lista.
+    const fora = vi.fn(async () => new Response("", { status: 503 }));
+    await sincronizarComPastavisa(await respostas(), fora as unknown as typeof fetch);
+    expect(fora).not.toHaveBeenCalled();
   });
 
   it("falha de rede fica pendente", async () => {

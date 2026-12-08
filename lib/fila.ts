@@ -78,3 +78,49 @@ export async function entregarFila(fetcher: typeof fetch = fetch): Promise<Resul
 export function entregarDepois(aoFalhar: (erro: unknown) => void = () => undefined) {
   waitUntil(entregarFila().then(() => undefined, aoFalhar));
 }
+
+/**
+ * Quais respostas já viraram pasta no PastaVISA (`GET {PASTAVISA_URL}/api/integracao/formularios
+ * ?ids=`). Fora do ar, sem integração ou resposta estranha: null, e a lista segue sem perguntar.
+ */
+export async function emProducaoNoPastavisa(ids: string[], fetcher: typeof fetch = fetch): Promise<string[] | null> {
+  const url = process.env.PASTAVISA_URL?.trim().replace(/\/$/, "");
+  const chave = process.env.PASTAVISA_INTEGRACAO_CHAVE?.trim();
+  if (!url || !chave || !ids.length) return null;
+  try {
+    const res = await fetcher(`${url}/api/integracao/formularios?ids=${ids.slice(0, 200).map(encodeURIComponent).join(",")}`, {
+      headers: { Authorization: `Bearer ${chave}` },
+      signal: AbortSignal.timeout(4_000),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const corpo = (await res.json()) as { emProducao?: unknown };
+    return Array.isArray(corpo.emProducao) ? corpo.emProducao.filter((i): i is string => typeof i === "string") : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Etiquetas da lista do painel: entregue ao PastaVISA e, se a pasta já foi criada lá, trava a
+ * resposta (`travadaEm`), que vira "Em produção" e a cliente não muda mais (08/12/2026).
+ */
+export async function sincronizarComPastavisa<R extends { id: string; estado: string; travadaEm: Date | null }>(
+  respostas: R[],
+  fetcher: typeof fetch = fetch
+): Promise<{ respostas: R[]; noPastavisa: Set<string> }> {
+  const enviadas = respostas.filter((r) => r.estado === "enviada").map((r) => r.id);
+  if (!enviadas.length) return { respostas, noPastavisa: new Set() };
+  const entregues = await prisma.evento.findMany({
+    where: { destino: DESTINO_PASTAVISA, situacao: "entregue", respostaId: { in: enviadas } },
+    select: { respostaId: true },
+  });
+  const noPastavisa = new Set(entregues.map((e) => e.respostaId).filter((i): i is string => !!i));
+  const perguntar = respostas.filter((r) => noPastavisa.has(r.id) && !r.travadaEm).map((r) => r.id);
+  const prontas = perguntar.length ? await emProducaoNoPastavisa(perguntar, fetcher) : null;
+  if (!prontas?.length) return { respostas, noPastavisa };
+  const agora = new Date();
+  await prisma.resposta.updateMany({ where: { id: { in: prontas }, travadaEm: null }, data: { travadaEm: agora } });
+  const travar = new Set(prontas);
+  return { respostas: respostas.map((r) => (travar.has(r.id) && !r.travadaEm ? { ...r, travadaEm: agora } : r)), noPastavisa };
+}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
-import { entregarDepois } from "@/lib/fila";
+import { entregarDepois, sincronizarComPastavisa } from "@/lib/fila";
 import { criarLink, formularioDaPasta, PASTA, PASTA_ALIMENTACAO } from "@/lib/pasta/acesso";
 import { ATIVIDADE_ALIMENTACAO } from "@/lib/pasta/alimentacao";
 import { cpfDaCompra, cpfValido } from "@/lib/pasta/cpf";
@@ -27,7 +27,10 @@ export async function GET(req: NextRequest) {
     orderBy: { atualizadaEm: "desc" },
     take: 500,
   });
-  const formularios = respostas.flatMap((r) => (r.convite ? [itemDaLista({ ...r, convite: r.convite })] : []));
+  const sinc = await sincronizarComPastavisa(respostas);
+  const formularios = sinc.respostas.flatMap((r) =>
+    r.convite ? [{ ...itemDaLista({ ...r, convite: r.convite }), noPastavisa: sinc.noPastavisa.has(r.id) }] : []
+  );
   return NextResponse.json({ formularios }, { headers: PRIVADO });
 }
 

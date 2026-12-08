@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, CopiarTexto, dataHora, Selo } from "@/components/painel/ui";
+import { ApagarNaLinha } from "@/components/painel/ApagarNaLinha";
 
 type Item = { id: string; nome: string | null; email: string | null; produto: string | null; situacao: string; parouEm: string | null; ultimoAcessoEm: string | null; enviadoEm: string | null };
 type Lista = { nome: string; resumo: string; links: Array<{ caminho: string; rotulo: string }>; itens: Item[] };
@@ -13,13 +14,16 @@ export default function ListaDaTriagem({ params }: { params: { slug: string } })
   const [erro, setErro] = useState("");
   const [origem, setOrigem] = useState("");
 
-  useEffect(() => {
-    setOrigem(window.location.origin);
+  const carregar = useCallback(() => {
     fetch(`/api/formularios/f/${params.slug}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setLista)
       .catch(() => setErro("Não deu para carregar este formulário."));
   }, [params.slug]);
+  useEffect(() => {
+    setOrigem(window.location.origin);
+    carregar();
+  }, [carregar]);
 
   return (
     <>
@@ -54,6 +58,7 @@ export default function ListaDaTriagem({ params }: { params: { slug: string } })
                     <th>Situação</th>
                     <th>Último acesso</th>
                     <th>Enviado em</th>
+                    <th aria-label="Ações" />
                   </tr>
                 </thead>
                 <tbody>
@@ -70,6 +75,9 @@ export default function ListaDaTriagem({ params }: { params: { slug: string } })
                       </td>
                       <td className="mudo">{dataHora(f.ultimoAcessoEm)}</td>
                       <td>{dataHora(f.enviadoEm)}</td>
+                      <td className="acao-linha">
+                        <ApagarNaLinha api={`/api/formularios/r/${f.id}`} nome={f.nome || "este formulário"} onApagado={carregar} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>

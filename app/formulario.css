@@ -277,3 +277,6 @@
 /* Formulário enviado: só leitura (07/12/2026). O fieldset some no desenho. */
 .fp fieldset.leitura{border:0;padding:0;margin:0;min-width:0}
 .fp fieldset.leitura:disabled{opacity:.85}
+/* Assinatura: botão de limpar à vista, no canto do quadro (08/12/2026). */
+.fp .sig-caixa{position:relative}
+.fp .sig-caixa .sig-limpar{position:absolute;top:10px;right:10px;min-height:0;padding:8px 14px;font-size:15px}

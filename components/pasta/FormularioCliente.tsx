@@ -1689,12 +1689,18 @@ export function FormularioCliente({ token }: { token: string }) {
   );
 }
 
-/** Quadro da rubrica. Ao soltar o dedo, manda a imagem como arquivo "rubrica". */
+/**
+ * Quadro da rubrica. Ao soltar o dedo, manda a imagem como arquivo "rubrica". "Limpar assinatura"
+ * (08/12/2026) cancela o envio que estava para sair, para um quadro limpo nunca virar assinatura,
+ * e quadro sem traço não é enviado.
+ */
 function Rubrica({ temRubrica, estado, onPronta }: { temRubrica: boolean; estado?: string; onPronta: (arquivos: FileList) => void }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tracos = useRef(0);
   const avisar = useRef(onPronta);
   avisar.current = onPronta;
+  const [limpo, setLimpo] = useState(false);
 
   const preparar = useCallback(() => {
     const c = tela.current;
@@ -1708,20 +1714,32 @@ function Rubrica({ temRubrica, estado, onPronta }: { temRubrica: boolean; estado
     ctx.scale(dpr, dpr);
     ctx.lineWidth = 2.4;
     ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     ctx.strokeStyle = "#0B1F3A";
     return ctx;
   }, []);
+  const ctxAtual = useRef<CanvasRenderingContext2D | null>(null);
+
+  function limpar() {
+    if (espera.current) clearTimeout(espera.current);
+    espera.current = null;
+    tracos.current = 0;
+    ctxAtual.current = preparar();
+    setLimpo(true);
+  }
 
   useEffect(() => {
     const c = tela.current;
-    const ctx = preparar();
-    if (!c || !ctx) return;
+    ctxAtual.current = preparar();
+    if (!c || !ctxAtual.current) return;
     let desenhando = false;
     const ponto = (e: PointerEvent) => {
       const b = c.getBoundingClientRect();
       return [e.clientX - b.left, e.clientY - b.top] as const;
     };
     const desce = (e: PointerEvent) => {
+      const ctx = ctxAtual.current;
+      if (!ctx) return;
       desenhando = true;
       c.setPointerCapture(e.pointerId);
       const [x, y] = ponto(e);
@@ -1730,18 +1748,24 @@ function Rubrica({ temRubrica, estado, onPronta }: { temRubrica: boolean; estado
       if (espera.current) clearTimeout(espera.current);
     };
     const move = (e: PointerEvent) => {
-      if (!desenhando) return;
+      const ctx = ctxAtual.current;
+      if (!desenhando || !ctx) return;
       const [x, y] = ponto(e);
       ctx.lineTo(x, y);
       ctx.stroke();
+      tracos.current++;
     };
     const sobe = () => {
       if (!desenhando) return;
       desenhando = false;
+      if (!tracos.current) return;
+      setLimpo(false);
       // Espera a pessoa terminar a rubrica (vários traços) antes de mandar.
       espera.current = setTimeout(() => {
+        espera.current = null;
+        if (!tracos.current) return;
         c.toBlob((blob) => {
-          if (!blob) return;
+          if (!blob || !tracos.current) return;
           const dt = new DataTransfer();
           dt.items.add(new File([blob], "rubrica.png", { type: "image/png" }));
           avisar.current(dt.files);
@@ -1751,21 +1775,33 @@ function Rubrica({ temRubrica, estado, onPronta }: { temRubrica: boolean; estado
     c.addEventListener("pointerdown", desce);
     c.addEventListener("pointermove", move);
     c.addEventListener("pointerup", sobe);
+    c.addEventListener("pointercancel", sobe);
     return () => {
       c.removeEventListener("pointerdown", desce);
       c.removeEventListener("pointermove", move);
       c.removeEventListener("pointerup", sobe);
+      c.removeEventListener("pointercancel", sobe);
+      if (espera.current) clearTimeout(espera.current);
     };
   }, [preparar]);
 
   return (
     <div className="q">
-      <canvas className="sig" ref={tela} aria-label="Quadro para assinatura" />
-      <button className="link" type="button" onClick={() => preparar()}>
-        Apagar e assinar de novo
-      </button>
+      <div className="sig-caixa">
+        <canvas className="sig" ref={tela} aria-label="Quadro para assinatura" />
+        <button className="btn s sig-limpar" type="button" onClick={limpar}>
+          Limpar assinatura
+        </button>
+      </div>
       <span className="hint" role="status">
-        {estado || (temRubrica ? "Assinatura recebida. Se assinar de novo, vale a última." : "")}
+        {estado ||
+          (limpo
+            ? temRubrica
+              ? "Quadro limpo. Assine de novo. Até lá, vale a assinatura anterior."
+              : "Quadro limpo. Assine de novo."
+            : temRubrica
+              ? "Assinatura recebida. Para trocar, clique em Limpar assinatura e assine de novo."
+              : "")}
       </span>
     </div>
   );

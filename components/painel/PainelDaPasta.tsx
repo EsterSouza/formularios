@@ -5,12 +5,14 @@ import Link from "next/link";
 import { Aviso, CopiarTexto, dataHora, Selo } from "@/components/painel/ui";
 import { VERSOES_PASTA } from "@/lib/pasta/opcoes";
 import { EmailDoLink } from "@/components/painel/EmailDoLink";
+import { ApagarNaLinha } from "@/components/painel/ApagarNaLinha";
 
 type Item = { id: string; nome: string | null; email: string | null; versao: string | null; situacao: string;
   enviadoEm: string | null;
   ultimoAcessoEm: string | null;
   parouEm: string | null;
   semVenda: boolean;
+  noPastavisa?: boolean;
 };
 
 /**
@@ -58,6 +60,7 @@ export function PainelDaPasta({ pasta, titulo }: { pasta?: "alimentacao"; titulo
                 <th>Situação</th>
                 <th>Último acesso</th>
                 <th>Enviado em</th>
+                <th aria-label="Ações" />
               </tr>
             </thead>
             <tbody>
@@ -70,11 +73,15 @@ export function PainelDaPasta({ pasta, titulo }: { pasta?: "alimentacao"; titulo
                   <td>{f.versao}</td>
                   <td>
                     <Selo situacao={f.situacao} />
+                    {f.situacao === "Enviado" && f.noPastavisa && <Selo situacao="No PastaVISA" />}
                     {f.semVenda && <Selo situacao="Sem venda" />}
                     {f.parouEm && <span className="mudo">Parou em {f.parouEm}</span>}
                   </td>
                   <td className="mudo">{dataHora(f.ultimoAcessoEm)}</td>
                   <td>{dataHora(f.enviadoEm)}</td>
+                  <td className="acao-linha">
+                    <ApagarNaLinha api={`/api/formularios/${f.id}`} nome={f.nome || "este formulário"} onApagado={carregar} />
+                  </td>
                 </tr>
               ))}
             </tbody>
