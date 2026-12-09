@@ -42,10 +42,11 @@ const CHAVES_FIXAS: Record<string, RegExp> = {
   rubrica: /^image\/png$/,
   termos: TERMO_PROPRIO,
   // ILPI (04/12): documentos da casa e o anexo de cada assunto aceitam foto, PDF e Word;
-  // planta e cronograma, foto ou PDF.
+  // planta, foto ou PDF. Cronograma também em Word (09/12/2026: uma cliente tentou mandar o plano de
+  // trabalho e o cronograma em Word e o formulário recusou).
   ...Object.fromEntries(Object.keys(ARQUIVOS_ILPI).map((chave) => [chave, TERMO_PROPRIO])),
   ilpiPlanta: IMAGEM_OU_PDF,
-  ilpiCronograma: IMAGEM_OU_PDF,
+  ilpiCronograma: TERMO_PROPRIO,
   // Serviço de alimentação (05/12): o anexo de cada assunto aceita foto, PDF e Word.
   ...Object.fromEntries(Object.keys(ARQUIVOS_ALIMENTACAO).map((chave) => [chave, TERMO_PROPRIO])),
   // Odontologia (07/12): licença, rótulos e laudo do raio X em foto, PDF ou Word.

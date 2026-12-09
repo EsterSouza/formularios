@@ -173,3 +173,13 @@ describe("ILPI: painel", () => {
     expect(equipe).toContain("40 horas");
   });
 });
+
+describe("cronograma de atividades da ILPI (09/12/2026)", () => {
+  it("aceita Word, além de foto e PDF", async () => {
+    const { tipoAceito } = await import("@/lib/pasta/arquivos");
+    expect(tipoAceito("ilpiCronograma", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe(true);
+    expect(tipoAceito("ilpiCronograma", "application/msword")).toBe(true);
+    expect(tipoAceito("ilpiCronograma", "application/pdf")).toBe(true);
+    expect(tipoAceito("ilpiPlanta", "application/msword")).toBe(false);
+  });
+});
