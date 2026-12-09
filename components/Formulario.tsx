@@ -5,6 +5,7 @@ import type { Campo, Dados, DadoDaReceita, Valor } from "@/lib/definicao";
 import { calcularPendencias, campoVisivel, cnpjValido, erroDeFormato, etapasVisiveis, paraQuemResponde } from "@/lib/regras";
 import type { Visao } from "@/lib/acesso";
 import { SeusDados } from "./SeusDados";
+import { enviarDireto } from "@/lib/uploadDireto";
 
 /**
  * Desenha qualquer formulário da plataforma a partir da definição. Salva sozinho, com versão
@@ -150,10 +151,7 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || "não chegou");
     if (d.mode !== "direct") throw new Error("grande demais; mande um de até 4 MB");
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(d.supabaseUrl, d.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await supabase.storage.from(d.bucket).uploadToSignedUrl(d.path, d.token, arquivo, { contentType: tipo || undefined });
-    if (error) {
+    if (!(await enviarDireto(d, arquivo, tipo))) {
       // O registro já foi anotado na assinatura: tira, para não contar arquivo que não chegou.
       await fetch(`${api}/arquivo`, {
         method: "DELETE",

@@ -24,6 +24,10 @@ do PastaVISA (PV-037).
   pela rota de administradora.
 - Painel `/formularios` só para `admin` (Supabase Auth do PastaVISA). Rota interna nova chama
   `requireAdmin`; caminho público novo exige editar `scripts/check-public-boundary.mjs`.
+- Login e arquivos têm dois mundos, escolhidos por env até o app sair do Supabase:
+  `AUTH_PROVIDER=supabase|keycloak` e `FILE_STORAGE_DRIVER=supabase|s3`. Código novo não chama o
+  Supabase nem o S3 direto: login passa por `lib/auth/authorization.ts`, arquivo por
+  `lib/armazenamento.ts`. Contrato em [docs/AUTH-E-STORAGE.md](docs/AUTH-E-STORAGE.md).
 - Nunca gravar chave, token, senha ou dado de cliente no repositório. Ele está **público** até a
   plataforma ficar pronta (decisão de 03/12/2026); depois vira privado.
 
