@@ -20,6 +20,12 @@ export function condicaoAtende(cond: Condicao | undefined, dados: Dados): boolea
   if (!cond) return true;
   const v = dados[cond.campo];
   if (cond.preenchido !== undefined) return cond.preenchido === !vazio(v);
+  if (cond.nao) {
+    // Sem resposta não conta: o ponto de atenção só aparece depois que a pessoa respondeu.
+    if (vazio(v)) return false;
+    if (Array.isArray(v)) return !v.some((x) => cond.nao!.includes(x));
+    return !(typeof v === "string" && cond.nao.includes(v));
+  }
   if (cond.igual) {
     if (Array.isArray(v)) return v.some((x) => cond.igual!.includes(x));
     return typeof v === "string" && cond.igual.includes(v);
@@ -106,7 +112,7 @@ export function calcularPendencias(def: Definicao, dados: Dados): Pendencia[] {
         continue;
       }
       if (campo.obrigatorio && vazio(v) && campo.ou) {
-        if (vazio(dados[campo.ou.campo])) out.push({ texto: campo.ou.falta, bloqueia: true, etapa: indice, campo: campo.id });
+        if ([campo.ou.campo].flat().every((alt) => vazio(dados[alt]))) out.push({ texto: campo.ou.falta, bloqueia: true, etapa: indice, campo: campo.id });
         continue;
       }
       if (campo.obrigatorio && vazio(v)) {
@@ -118,7 +124,8 @@ export function calcularPendencias(def: Definicao, dados: Dados): Pendencia[] {
         });
         continue;
       }
-      if (campo.outro && v === "Outro" && !dados._outro?.[campo.id]?.trim()) {
+      const marcouOutro = v === "Outro" || (Array.isArray(v) && v.includes("Outro"));
+      if (campo.outro && marcouOutro && !dados._outro?.[campo.id]?.trim()) {
         out.push({ texto: `Falta escrever qual é: ${nome}.`, bloqueia: true, etapa: indice, campo: campo.id });
       }
     }
@@ -127,6 +134,20 @@ export function calcularPendencias(def: Definicao, dados: Dados): Pendencia[] {
 }
 
 export const bloqueios = (p: Pendencia[]) => p.filter((x) => x.bloqueia);
+
+/** Resposta em texto dentro de um alerta: data em dd/mm/aaaa, lista separada por vírgula. */
+function emTexto(v: Valor): string {
+  if (Array.isArray(v)) return v.join(", ");
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v.split("-").reverse().join("/");
+  return v === undefined || v === null ? "" : String(v);
+}
+
+/** Pontos de atenção da definição que batem com as respostas. Só a equipe vê. */
+export function alertasDe(def: Definicao, dados: Dados): string[] {
+  return def.alertas
+    .filter((a) => a.se.every((c) => condicaoAtende(c, dados)))
+    .map((a) => a.texto.replace(/\{(\w+)\}/g, (_, campo: string) => emTexto(dados[campo])));
+}
 export const paraQuemResponde = (p: Pendencia[]) => p.filter((x) => !x.interno);
 
 /** Tira dos dados o que a definição não conhece e o que não tem o tipo certo. */

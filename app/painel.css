@@ -177,3 +177,9 @@
 .painel tr.em-producao td:first-child{box-shadow:inset 6px 0 0 var(--azul)}
 .painel tr.em-producao:hover td{background:#DCE7F9}
 .painel .selo.producao{border-radius:6px;padding:4px 12px;font-size:14px;font-weight:700;letter-spacing:.02em}
+/* Pontos de atenção do diagnóstico (09/12/2026): faixa sólida da marca, a lista em cima do cartão. */
+.painel .card.alertas{padding:0;border-color:var(--azul)}
+.painel .card.alertas h2{margin:0;background:var(--azul);color:#fff;padding:14px 20px}
+.painel .card.alertas p.mudo{margin:12px 20px 0}
+.painel .card.alertas ul{margin:8px 0 0;padding:4px 20px 18px 40px;display:grid;gap:8px}
+.painel .card.alertas li::marker{color:var(--azul)}

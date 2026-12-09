@@ -99,12 +99,31 @@
           }
         },
         {
-          "id": "municipio",
-          "tipo": "texto",
-          "rotulo": "Município e estado",
-          "dica": "Usamos para achar as normas da sua cidade e do seu estado.",
-          "exemplo": "Niterói, RJ",
-          "obrigatorio": true
+          "id": "aparelhos",
+          "tipo": "multipla",
+          "rotulo": "Usa ou vai usar algum destes aparelhos?",
+          "dica": "Marque todos.",
+          "opcoes": [
+            "Laser",
+            "Luz intensa pulsada",
+            "Radiofrequência",
+            "Ultrassom microfocado",
+            "Criolipólise",
+            "Ultrassom de imagem",
+            "Eletroterapia ou correntes",
+            "Nenhum",
+            "Outro"
+          ],
+          "outro": true,
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Clínica ou centro de estética",
+              "Clínica, consultório ou serviço de saúde",
+              "Estúdio de embelezamento"
+            ]
+          }
         }
       ]
     },
@@ -118,10 +137,11 @@
           "id": "cnpj",
           "tipo": "cnpj",
           "rotulo": "CNPJ",
-          "dica": "Digite o CNPJ e puxaremos a razão social e o nome fantasia da Receita Federal. Confira antes de seguir.",
+          "dica": "Digite o CNPJ e puxaremos a razão social, o nome fantasia e o município da Receita Federal. Confira antes de seguir.",
           "receita": {
             "razao": "razao",
-            "fantasia": "fantasia"
+            "fantasia": "fantasia",
+            "municipio": "municipio"
           },
           "obrigatorio": true,
           "naoSei": true
@@ -137,6 +157,14 @@
           "id": "fantasia",
           "tipo": "texto",
           "rotulo": "Nome fantasia"
+        },
+        {
+          "id": "municipio",
+          "tipo": "texto",
+          "rotulo": "Município e estado",
+          "dica": "Do local do atendimento. Com o CNPJ, puxamos da Receita Federal. Confira se é a cidade certa.",
+          "exemplo": "Niterói, RJ",
+          "obrigatorio": true
         },
         {
           "id": "inscricao",
@@ -279,8 +307,8 @@
         {
           "id": "servicos",
           "tipo": "textoLongo",
-          "rotulo": "Quais serviços e procedimentos são feitos no local?",
-          "dica": "Liste pelo nome ou pela técnica.",
+          "rotulo": "Quais outros serviços são feitos no local?",
+          "dica": "Consultas, exames, massagem e o que mais fizer. Não repita os procedimentos e aparelhos que já marcou.",
           "obrigatorio": true
         },
         {
@@ -510,8 +538,8 @@
         {
           "id": "servicosFuturos",
           "tipo": "textoLongo",
-          "rotulo": "Quais serviços você vai oferecer no local?",
-          "dica": "Liste todos pelo nome ou pela técnica.",
+          "rotulo": "Quais outros serviços você vai oferecer no local?",
+          "dica": "Consultas, exames, massagem e o que mais for fazer. Não repita os procedimentos e aparelhos que já marcou.",
           "obrigatorio": true
         },
         {
@@ -558,12 +586,18 @@
           "opcoes": [
             "Toxina botulínica",
             "Preenchimento",
+            "Preenchimento corporal (glúteo)",
             "Bioestimulador",
             "Fios de sustentação",
             "Intradermoterapia ou enzimas",
+            "Injetáveis capilares (MMP)",
+            "Microagulhamento",
+            "Peeling químico",
             "Infiltração articular",
             "Escleroterapia (vasinhos)",
             "Medicação ou soro na veia",
+            "Implante hormonal",
+            "Sensor de glicose ou bomba de insulina",
             "Biópsia",
             "DIU",
             "Outro"
@@ -651,7 +685,7 @@
           "id": "plantaSala",
           "tipo": "arquivo",
           "rotulo": "Planta da sala onde operam",
-          "dica": "Mande em PDF ou foto. Pode ser a mesma planta que já mandou.",
+          "dica": "Já mandou a planta antes? Não precisa mandar de novo nem escrever as medidas.",
           "mostrarSe": {
             "campo": "invasivosTipo",
             "igual": [
@@ -662,13 +696,18 @@
         {
           "id": "salaCirurgica",
           "tipo": "texto",
-          "rotulo": "Sem a planta? Escreva as medidas da sala",
+          "rotulo": "Sem nenhuma planta? Escreva as medidas da sala",
           "dica": "Largura, comprimento e altura do teto.",
           "exemplo": "4 x 3,5 m, teto de 2,8 m",
           "naoSei": true,
           "obrigatorio": true,
           "ou": {
-            "campo": "plantaSala",
+            "campo": [
+              "plantaSala",
+              "plantaAtual",
+              "obraPlanta",
+              "plantaFutura"
+            ],
             "falta": "Falta responder: planta ou medidas da sala onde operam."
           },
           "mostrarSe": {
@@ -765,6 +804,8 @@
             "Resolver problemas no alvará ou na licença",
             "Tirar dúvidas sobre as normas sanitárias",
             "Melhorar o serviço",
+            "Montar a pasta de documentos (POPs, manuais, planos)",
+            "Treinar a equipe",
             "Outro"
           ],
           "obrigatorio": true
@@ -785,6 +826,373 @@
           "id": "adicionais",
           "tipo": "textoLongo",
           "rotulo": "Quer contar mais alguma coisa à consultora?"
+        }
+      ]
+    }
+  ],
+  "alertas": [
+    {
+      "texto": "Recebeu intimação. Prazo: {intimacaoPrazo}.",
+      "se": [
+        {
+          "campo": "situacao",
+          "igual": [
+            "Recebi intimação da Vigilância Sanitária"
+          ]
+        },
+        {
+          "campo": "intimacaoPrazo",
+          "preenchido": true
+        }
+      ]
+    },
+    {
+      "texto": "Funciona sem alvará sanitário vigente ({alvara}).",
+      "se": [
+        {
+          "campo": "alvara",
+          "igual": [
+            "Não",
+            "Em processo de obtenção"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Funciona sem responsável técnico habilitado.",
+      "se": [
+        {
+          "campo": "rt",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem POPs, manuais, planos e planilhas ({documentos}).",
+      "se": [
+        {
+          "campo": "documentos",
+          "igual": [
+            "Não",
+            "Em elaboração"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "A obra começa em {obraInicio}.",
+      "se": [
+        {
+          "campo": "situacao",
+          "igual": [
+            "Já funciono e vou ampliar ou reformar"
+          ]
+        },
+        {
+          "campo": "obraInicio",
+          "preenchido": true
+        }
+      ]
+    },
+    {
+      "texto": "Obra sem arquiteto ou engenheiro.",
+      "se": [
+        {
+          "campo": "obraArquiteto",
+          "igual": [
+            "Ainda não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Faz procedimento invasivo e respondeu que não esteriliza nem terceiriza. Confirmar se usa só material descartável.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Não cirúrgicos: injeta, infiltra ou punciona",
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "esterilizacao",
+          "igual": [
+            "Não",
+            "Não, porque não preciso"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Faz cirurgia e não esteriliza no local nem terceiriza.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "estruturaCirurgica",
+          "nao": [
+            "Esterilização no local (autoclave)"
+          ]
+        },
+        {
+          "campo": "esterilizacao",
+          "igual": [
+            "Não",
+            "Não, porque não preciso"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Vai fazer cirurgia e não marcou esterilização no local.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "estruturaCirurgica",
+          "nao": [
+            "Esterilização no local (autoclave)"
+          ]
+        },
+        {
+          "campo": "situacao",
+          "igual": [
+            "Ainda vou abrir",
+            "Já funciono e vou abrir uma filial"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Usa sedação: conferir a Resolução CFM 2.471/2026 (sedação em todos os níveis, inclusive ansiolítico).",
+      "se": [
+        {
+          "campo": "anestesiaSedacao",
+          "igual": [
+            "Sedação, inclusive comprimido para acalmar"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Usa anestesia geral ou raquidiana: conferir o tipo de unidade na Resolução CFM 1.886/2008.",
+      "se": [
+        {
+          "campo": "anestesiaSedacao",
+          "igual": [
+            "Anestesia geral ou raquidiana"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia feita por {profissaoCirurgia}: conferir se a profissão pode fazer cada cirurgia marcada.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "profissaoCirurgia",
+          "igual": [
+            "Dentista",
+            "Biomédico",
+            "Enfermeiro",
+            "Outro"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Faz preenchimento de glúteo: conferir o produto usado e a estrutura.",
+      "se": [
+        {
+          "campo": "naoCirurgicos",
+          "igual": [
+            "Preenchimento corporal (glúteo)"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem pia de escovação fora da sala.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "estruturaCirurgica",
+          "nao": [
+            "Pia para escovação das mãos fora da sala"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem sala de recuperação ou observação.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "estruturaCirurgica",
+          "nao": [
+            "Sala de recuperação ou observação"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem expurgo.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "estruturaCirurgica",
+          "nao": [
+            "Sala de lavagem de material sujo (expurgo)"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem desfibrilador (DEA) ou kit de emergência.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "estruturaCirurgica",
+          "nao": [
+            "Desfibrilador (DEA)",
+            "Carrinho ou kit de emergência"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem contrato com hospital de retaguarda.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "documentosCirurgia",
+          "nao": [
+            "Contrato com hospital de retaguarda"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem contrato de remoção (ambulância).",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "documentosCirurgia",
+          "nao": [
+            "Contrato com ambulância para remoção"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem checklist de cirurgia segura.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "documentosCirurgia",
+          "nao": [
+            "Checklist de cirurgia segura"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem laboratório para análise do que é retirado.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "documentosCirurgia",
+          "nao": [
+            "Laboratório para análise do que é retirado"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Cirurgia sem diretor técnico médico registrado.",
+      "se": [
+        {
+          "campo": "invasivosTipo",
+          "igual": [
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+          ]
+        },
+        {
+          "campo": "registrosCirurgia",
+          "nao": [
+            "Diretor técnico médico"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Usa aparelho ({aparelhos}): pedir registro na Anvisa e manutenção.",
+      "se": [
+        {
+          "campo": "aparelhos",
+          "preenchido": true
+        },
+        {
+          "campo": "aparelhos",
+          "nao": [
+            "Nenhum"
+          ]
         }
       ]
     }

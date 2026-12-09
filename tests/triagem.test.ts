@@ -57,6 +57,7 @@ const RESPOSTA_360 = {
   servicos: "Limpeza de pele",
   profissionais: "Biomedicina",
   invasivosTipo: ["Não tenho procedimento invasivo"],
+  aparelhos: ["Nenhum"],
   esterilizacao: "Não, porque não preciso",
   alvara: "Sim",
   rt: "Sim",

@@ -595,6 +595,16 @@ function CampoTela({
         ))}
       </div>
     );
+    // "Outro" marcado na lista abre o texto, como na escolha única (09/12/2026: a cliente marcou
+    // "Outro" em cirurgias e não tinha onde dizer qual).
+    if (c.outro && marcados.includes("Outro")) {
+      corpo = (
+        <>
+          {corpo}
+          <input type="text" style={{ marginTop: 10 }} placeholder="Escreva qual é" value={outro} onChange={(ev) => onOutro(ev.target.value)} />
+        </>
+      );
+    }
   } else if (c.tipo === "nps" || c.tipo === "nota") {
     const inicio = c.tipo === "nps" ? 0 : 1;
     const fim = c.tipo === "nps" ? 10 : (c.maximo ?? 5);

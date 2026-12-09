@@ -20,6 +20,8 @@ type Ficha = {
   versao: number;
   secoes: Array<{ titulo: string; linhas: Array<[string, string, Array<{ nome: string; url: string }>?]> }>;
   pendencias: Array<{ texto: string; bloqueia: boolean; interno?: boolean }>;
+  /** Pontos de atenção que a definição calcula das respostas; a cliente não vê. */
+  alertas?: string[];
 };
 
 /** Ficha de uma triagem: as respostas por etapa. */
@@ -79,6 +81,17 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
           )}
         </section>
       </div>
+      {!!f.alertas?.length && (
+        <section className="card alertas">
+          <h2>Pontos de atenção</h2>
+          <p className="mudo">Calculados das respostas. Só a equipe vê.</p>
+          <ul>
+            {f.alertas.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {f.secoes.map((s) => (
         <section key={s.titulo} className="card">
           <h2>{s.titulo}</h2>

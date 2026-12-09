@@ -6,7 +6,7 @@ import type { Convite, Resposta } from "@/app/generated/prisma/client";
 import { definicaoSchema, type Campo, type Valor } from "./definicao";
 import { CATALOGO, garantirTriagem } from "./catalogo";
 import { prisma } from "./prisma";
-import { calcularPendencias, campoVisivel, comArquivos, etapasVisiveis, limparDados } from "./regras";
+import { alertasDe, calcularPendencias, campoVisivel, comArquivos, etapasVisiveis, limparDados } from "./regras";
 import { lerArquivos } from "./pasta/arquivos";
 import { caminhoDoLink } from "./pasta/linkGuardado";
 import { deleteFormularioFile } from "./armazenamento";
@@ -126,6 +126,7 @@ export async function fichaDoConvite(id: string) {
     versao: versao.numero,
     secoes,
     pendencias: calcularPendencias(def, dados),
+    alertas: alertasDe(def, dados),
   };
 }
 

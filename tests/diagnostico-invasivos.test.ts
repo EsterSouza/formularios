@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import modelo from "@/modelos/diagnostico-inicial.json";
 import { definicaoSchema, type Dados } from "@/lib/definicao";
-import { calcularPendencias, etapasVisiveis } from "@/lib/regras";
+import { alertasDe, calcularPendencias, etapasVisiveis } from "@/lib/regras";
 
 const def = definicaoSchema.parse(modelo);
 const NC = "Não cirúrgicos: injeta, infiltra ou punciona";
@@ -34,6 +34,56 @@ describe("diagnóstico inicial: procedimento invasivo (09/12/2026)", () => {
     const cir = { ...base, invasivosTipo: [CI] };
     expect(faltam(cir)).toContain("salaCirurgica");
     expect(faltam({ ...cir, plantaSala: ["planta.pdf"] })).not.toContain("salaCirurgica");
+    // A planta mandada em "Como funciona" também vale.
+    expect(faltam({ ...cir, plantaAtual: ["planta.pdf"] })).not.toContain("salaCirurgica");
+  });
+
+  it("Outro marcado na lista pede o texto", () => {
+    const cir = { ...base, invasivosTipo: [CI], cirurgicos: ["Outro"] };
+    const p = calcularPendencias(def, cir).find((x) => x.campo === "cirurgicos");
+    expect(p?.texto).toMatch(/Falta escrever qual é/);
+    expect(calcularPendencias(def, { ...cir, _outro: { cirurgicos: "Ninfoplastia" } }).find((x) => x.campo === "cirurgicos")).toBeUndefined();
+  });
+
+  it("monta os pontos de atenção de uma clínica que amplia e faz cirurgia", () => {
+    const alertas = alertasDe(def, {
+      ...base,
+      invasivosTipo: [CI, NC],
+      naoCirurgicos: ["Toxina botulínica", "Preenchimento corporal (glúteo)"],
+      anestesiaSedacao: ["Anestesia local com injeção"],
+      profissaoCirurgia: ["Médico"],
+      esterilizacao: "Não",
+      estruturaCirurgica: ["Sala de limpeza (DML)", "Abrigo de lixo"],
+      documentosCirurgia: ["Termo de consentimento do paciente"],
+      registrosCirurgia: ["CNES", "Diretor técnico médico"],
+      obraInicio: "2026-12-18",
+      aparelhos: ["Laser"],
+    });
+    expect(alertas).toEqual(
+      expect.arrayContaining([
+        "A obra começa em 18/12/2026.",
+        "Faz cirurgia e não esteriliza no local nem terceiriza.",
+        "Faz preenchimento de glúteo: conferir o produto usado e a estrutura.",
+        "Cirurgia sem contrato com hospital de retaguarda.",
+        "Cirurgia sem pia de escovação fora da sala.",
+        "Usa aparelho (Laser): pedir registro na Anvisa e manutenção.",
+      ])
+    );
+    expect(alertas.join(" ")).not.toMatch(/sedação|diretor técnico|Cirurgia feita por/);
+  });
+
+  it("o que ainda não foi respondido não vira ponto de atenção", () => {
+    const alertas = alertasDe(def, { ...base, invasivosTipo: [CI] });
+    expect(alertas.filter((a) => a.startsWith("Cirurgia sem"))).toEqual([]);
+  });
+
+  it("sem nada marcado, nenhum ponto de atenção aparece", () => {
+    expect(alertasDe(def, { atividade: "Clínica ou centro de estética", situacao: "Já funciono", aparelhos: ["Nenhum"] })).toEqual([]);
+  });
+
+  it("o município vem do CNPJ", () => {
+    const cnpj = def.etapas.flatMap((e) => e.campos).find((c) => c.id === "cnpj");
+    expect(cnpj?.receita).toMatchObject({ municipio: "municipio" });
   });
 
   it("quem vai ampliar conta a obra", () => {

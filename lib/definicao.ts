@@ -13,6 +13,8 @@ export const condicaoSchema = z.object({
   entre: z.tuple([z.number(), z.number()]).optional(),
   /** Mostra só se a pessoa respondeu (true) ou não respondeu (false). */
   preenchido: z.boolean().optional(),
+  /** Vale se a pessoa respondeu e a resposta não é nenhum destes valores (escolha) ou não contém nenhum (múltipla). */
+  nao: z.array(z.string()).optional(),
 });
 export type Condicao = z.infer<typeof condicaoSchema>;
 
@@ -63,7 +65,7 @@ const campoBase = z.object({
    * Obrigatório com alternativa: basta este campo ou o outro preenchido (CPF ou RG do
    * representante, 07/12/2026). `falta` é o texto da pendência quando os dois estão vazios.
    */
-  ou: z.object({ campo: z.string(), falta: z.string() }).optional(),
+  ou: z.object({ campo: z.union([z.string(), z.array(z.string()).min(1)]), falta: z.string() }).optional(),
 });
 
 export const campoSchema = campoBase.superRefine((c, ctx) => {
@@ -91,6 +93,11 @@ export const definicaoSchema = z
     /** Mensagem depois do envio. */
     agradecimento: z.string().default("Recebido. Obrigada por responder."),
     etapas: z.array(etapaSchema).min(1),
+    /**
+     * Pontos de atenção que só a equipe vê no painel (09/12/2026, pedido da Ester: diagnóstico mais
+     * inteligente). Aparece quando todas as condições batem; `{campo}` no texto vira a resposta.
+     */
+    alertas: z.array(z.object({ texto: z.string().min(1), se: z.array(condicaoSchema).min(1) })).default([]),
   })
   .superRefine((d, ctx) => {
     const ids = new Set<string>();
@@ -108,7 +115,15 @@ export const definicaoSchema = z
       conferir(e.mostrarSe, `Etapa "${e.id}"`);
       for (const c of e.campos) {
         conferir(c.mostrarSe, `Campo "${c.id}"`);
-        if (c.ou && !ids.has(c.ou.campo)) ctx.addIssue({ code: "custom", message: `Campo "${c.id}": alternativa "${c.ou.campo}" não existe.` });
+        for (const alt of c.ou ? [c.ou.campo].flat() : []) {
+          if (!ids.has(alt)) ctx.addIssue({ code: "custom", message: `Campo "${c.id}": alternativa "${alt}" não existe.` });
+        }
+      }
+    }
+    d.alertas.forEach((a, i) => a.se.forEach((cond) => conferir(cond, `Alerta ${i + 1}`)));
+    for (const a of d.alertas) {
+      for (const [, campo] of a.texto.matchAll(/\{(\w+)\}/g)) {
+        if (!ids.has(campo)) ctx.addIssue({ code: "custom", message: `Alerta "${a.texto}": campo "${campo}" não existe.` });
       }
     }
   });
