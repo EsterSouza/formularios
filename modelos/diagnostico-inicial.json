@@ -407,7 +407,7 @@
           "tipo": "textoLongo",
           "rotulo": "O que vai mudar com a obra?",
           "dica": "Conte as salas novas, a área e o que vai passar a fazer nelas.",
-          "exemplo": "Vou anexar a sala ao lado, de 29 m², para pequenas cirurgias.",
+          "exemplo": "Uma sala nova e reforma da recepção",
           "obrigatorio": true,
           "mostrarSe": {
             "campo": "situacao",
