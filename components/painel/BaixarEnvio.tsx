@@ -71,8 +71,21 @@ function salvar(corpo: Blob, nome: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** Botões "Baixar PDF" e "Baixar fotos (zip)": o navegador baixa os arquivos e monta os dois. */
-export function BaixarEnvio({ api, f }: { api: string; f: FormularioParaBaixar }) {
+/**
+ * Botões "Baixar PDF" e "Baixar arquivos (zip)": o navegador baixa os arquivos e monta os dois.
+ * Serve à pasta e às triagens (diagnóstico); `titulo` e `rotuloVersao` mudam o cabeçalho do PDF.
+ */
+export function BaixarEnvio({
+  api,
+  f,
+  titulo = "Formulário da Pasta Personalizada",
+  rotuloVersao = "Versão da compra",
+}: {
+  api: string;
+  f: FormularioParaBaixar;
+  titulo?: string;
+  rotuloVersao?: string;
+}) {
   const [andamento, setAndamento] = useState("");
   const [erro, setErro] = useState("");
 
@@ -119,13 +132,13 @@ export function BaixarEnvio({ api, f }: { api: string; f: FormularioParaBaixar }
       setAndamento("Montando o PDF…");
       const { montarPdf } = await import("@/lib/pasta/pacote");
       const dados: DadosDoPdf = {
-        titulo: `Formulário da Pasta Personalizada: ${f.nome || "sem nome"}`,
+        titulo: `${titulo}: ${f.nome || "sem nome"}`,
         geradoEm: dataHora(new Date().toISOString()),
         resumo: (
           [
             ["Cliente", f.nome || ""],
             ["E-mail", f.email || ""],
-            ["Versão da compra", f.versao || ""],
+            [rotuloVersao, f.versao || ""],
             ["Situação", f.situacao],
             ["Enviado", dataHora(f.enviadoEm) || "Ainda não"],
             ["Aceite dos termos", f.aceiteEm ? `${f.aceiteNome || ""}, ${dataHora(f.aceiteEm)}` : "Ainda não"],
@@ -162,7 +175,7 @@ export function BaixarEnvio({ api, f }: { api: string; f: FormularioParaBaixar }
           Baixar PDF
         </button>
         <button type="button" className="botao secundario" disabled={ocupado} onClick={() => void zip()}>
-          Baixar fotos (zip)
+          Baixar arquivos (zip)
         </button>
         {andamento && <span className="mudo">{andamento}</span>}
       </div>

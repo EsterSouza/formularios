@@ -35,7 +35,7 @@ export const TIPOS = [
   "arquivo",
 ] as const;
 
-export const DADOS_DA_RECEITA = ["razao", "fantasia", "endereco", "municipio"] as const;
+export const DADOS_DA_RECEITA = ["razao", "fantasia", "endereco", "municipio", "socios", "cnaes"] as const;
 export type DadoDaReceita = (typeof DADOS_DA_RECEITA)[number];
 
 const campoBase = z.object({

@@ -16,6 +16,7 @@ import { GET as abrir, PUT as salvar } from "@/app/api/f/[token]/route";
 import { POST as enviar } from "@/app/api/f/[token]/enviar/route";
 import { DELETE as apagarArquivo, POST as subirArquivo } from "@/app/api/f/[token]/arquivo/route";
 import { GET as abrirArquivo } from "@/app/api/formularios/r/[id]/arquivo/route";
+import { GET as pacoteDaTriagem } from "@/app/api/formularios/r/[id]/pacote/route";
 import { GET as inicio } from "@/app/api/formularios/inicio/route";
 import { GET as lista } from "@/app/api/formularios/f/[slug]/route";
 import { DELETE as apagarTriagem, GET as ficha } from "@/app/api/formularios/r/[id]/route";
@@ -235,6 +236,15 @@ describe("triagem: arquivos", () => {
     const res = await abrirArquivo(new NextRequest(url), { params: { id: convite.id } });
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
+
+    // Baixar tudo (09/12/2026): a lista para o PDF e o zip, com a pasta da pergunta e o link.
+    const pacote = await (await pacoteDaTriagem(new Request(`${BASE}/x`), { params: { id: convite.id } })).json();
+    expect(pacote.nome).toMatch(/Diagnóstico inicial/);
+    expect(pacote.arquivos).toHaveLength(1);
+    expect(pacote.arquivos[0]).toMatchObject({ chave: "intimacaoArquivo", titulo: "Foto ou PDF da intimação", nome: "intimacao.pdf" });
+    expect(pacote.arquivos[0].caminho).toMatch(/^01 Foto ou PDF da intimação\/01 intimacao\.pdf$/);
+    expect((await abrirArquivo(new NextRequest(new URL(pacote.arquivos[0].url, BASE)), { params: { id: convite.id } })).status).toBe(200);
+    expect(JSON.stringify(pacote)).not.toMatch(/storage\/formularios/);
 
     // Enviado fica só para leitura (07/12/2026): apagar é recusado e o arquivo continua.
     expect((await apagarArquivo(new NextRequest(`${BASE}/x`, { method: "DELETE", body: JSON.stringify({ chave: "intimacaoArquivo", indice: 0, nome: "intimacao.pdf" }) }), t(codigo!))).status).toBe(409);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, dataHora, Selo } from "@/components/painel/ui";
 import { ApagarFormulario, LiberarParaCorrigir, LinkDaCliente } from "@/components/painel/LinkDaCliente";
+import { BaixarEnvio } from "@/components/painel/BaixarEnvio";
 
 type Ficha = {
   formulario: { nome: string; painel: string };
@@ -55,6 +56,27 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
       </header>
       <LinkDaCliente link={f.link} api={api} onMudou={carregar} />
       {f.situacao === "Enviado" && <LiberarParaCorrigir api={api} onMudou={carregar} />}
+      <BaixarEnvio
+        api={api}
+        titulo={f.formulario.nome}
+        rotuloVersao="Serviço"
+        f={{
+          nome: f.nome,
+          email: f.email,
+          versao: f.produto,
+          situacao: f.situacao,
+          cpfMascara: null,
+          enviadoEm: f.enviadoEm,
+          aceiteEm: null,
+          aceiteNome: null,
+          // Pontos de atenção entram no PDF da equipe, antes das respostas.
+          secoes: [
+            ...(f.alertas?.length ? [{ titulo: "Pontos de atenção", linhas: f.alertas.map((a): [string, string] => ["Atenção", a]) }] : []),
+            ...f.secoes.map((s) => ({ titulo: s.titulo, linhas: s.linhas.map(([rotulo, valor, arquivos]): [string, string] => [rotulo, valor || (arquivos ?? []).map((a) => a.nome).join(", ")]) })),
+          ],
+          pendencias: f.pendencias,
+        }}
+      />
       <div className="grade3">
         <section className="card">
           <h2>Andamento</h2>

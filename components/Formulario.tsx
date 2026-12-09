@@ -489,11 +489,26 @@ async function consultarReceita(cnpj: string): Promise<Record<DadoDaReceita, str
   };
   const j = await uma().catch((e) => (e instanceof Error && e.message === "nf" ? Promise.reject(e) : uma()));
   const t = (v: unknown) => (v ? String(v).trim() : "");
+  // 8630501 vira 8630-5/01, como no cartão CNPJ.
+  const cnae = (codigo: unknown, descricao: unknown) => {
+    const d = String(codigo ?? "").replace(/\D/g, "").padStart(7, "0");
+    return codigo ? `${d.slice(0, 4)}-${d.slice(4, 5)}/${d.slice(5)} ${t(descricao)}`.trim() : "";
+  };
+  type Socio = { nome_socio?: string; qualificacao_socio?: string };
+  type Cnae = { codigo?: number | string; descricao?: string };
+  const secundarios = (Array.isArray(j.cnaes_secundarios) ? (j.cnaes_secundarios as Cnae[]) : []).filter((c) => Number(c.codigo) > 0);
   return {
     razao: t(j.razao_social),
     fantasia: t(j.nome_fantasia),
     endereco: [j.logradouro, j.numero, j.complemento, j.bairro, j.municipio && `${j.municipio}/${j.uf}`, j.cep].map(t).filter(Boolean).join(", "),
     municipio: j.municipio ? `${t(j.municipio)}, ${t(j.uf)}` : "",
+    socios: (Array.isArray(j.qsa) ? (j.qsa as Socio[]) : []).map((s) => [t(s.nome_socio), t(s.qualificacao_socio)].filter(Boolean).join(", ")).filter(Boolean).join("\n"),
+    cnaes: [
+      cnae(j.cnae_fiscal, j.cnae_fiscal_descricao) && `Principal: ${cnae(j.cnae_fiscal, j.cnae_fiscal_descricao)}`,
+      ...secundarios.map((c) => `Secundário: ${cnae(c.codigo, c.descricao)}`),
+    ]
+      .filter(Boolean)
+      .join("\n"),
   };
 }
 

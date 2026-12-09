@@ -83,7 +83,7 @@ describe("diagnóstico inicial: procedimento invasivo (09/12/2026)", () => {
 
   it("o município vem do CNPJ", () => {
     const cnpj = def.etapas.flatMap((e) => e.campos).find((c) => c.id === "cnpj");
-    expect(cnpj?.receita).toMatchObject({ municipio: "municipio" });
+    expect(cnpj?.receita).toMatchObject({ municipio: "municipio", endereco: "endereco", socios: "socios", cnaes: "cnaes" });
   });
 
   it("quem vai ampliar conta a obra", () => {

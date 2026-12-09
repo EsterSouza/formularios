@@ -137,11 +137,14 @@
           "id": "cnpj",
           "tipo": "cnpj",
           "rotulo": "CNPJ",
-          "dica": "Digite o CNPJ e puxaremos a razão social, o nome fantasia e o município da Receita Federal. Confira antes de seguir.",
+          "dica": "Digite o CNPJ e puxaremos da Receita Federal a razão social, o endereço, os sócios e as atividades. Confira antes de seguir.",
           "receita": {
             "razao": "razao",
             "fantasia": "fantasia",
-            "municipio": "municipio"
+            "endereco": "endereco",
+            "municipio": "municipio",
+            "socios": "socios",
+            "cnaes": "cnaes"
           },
           "obrigatorio": true,
           "naoSei": true
@@ -165,6 +168,24 @@
           "dica": "Do local do atendimento. Com o CNPJ, puxamos da Receita Federal. Confira se é a cidade certa.",
           "exemplo": "Niterói, RJ",
           "obrigatorio": true
+        },
+        {
+          "id": "endereco",
+          "tipo": "textoLongo",
+          "rotulo": "Endereço da empresa",
+          "dica": "Vem da Receita Federal. Se o atendimento é em outro endereço, corrija."
+        },
+        {
+          "id": "socios",
+          "tipo": "textoLongo",
+          "rotulo": "Sócios",
+          "dica": "Vem da Receita Federal."
+        },
+        {
+          "id": "cnaes",
+          "tipo": "textoLongo",
+          "rotulo": "Atividades da empresa (CNAE)",
+          "dica": "Vem da Receita Federal."
         },
         {
           "id": "inscricao",
