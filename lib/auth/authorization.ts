@@ -1,19 +1,27 @@
 import type { User } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { authProvider } from "./provider";
+import { ROLES, SESSION_COOKIE, isSessionConfigured, readSession, type UserRole } from "./session";
 
 /**
- * Login do painel: Supabase Auth do MESMO projeto do PastaVISA (mesmos usuários), copiado de
- * `lib/auth/authorization.ts` de lá. O papel vem de `app_metadata.role`, que só o servidor do
- * Supabase grava. Aqui o painel inteiro é só de `admin` (respostas das clientes, CPF da etiqueta).
+ * Login do painel, por trás de uma interface só (`requireRole`, `requireAdmin`, `isAuthConfigured`).
+ * Quem responde sai de `AUTH_PROVIDER` (`lib/auth/provider.ts`):
+ * - `supabase` (padrão): Supabase Auth do MESMO projeto do PastaVISA (mesmos usuários), copiado de
+ *   `lib/auth/authorization.ts` de lá. O papel vem de `app_metadata.role`, que só o servidor do
+ *   Supabase grava.
+ * - `keycloak`: sessão própria em cookie depois do OIDC (`lib/auth/session.ts`); o papel vem dos
+ *   client roles do Keycloak, conferidos no login.
+ * Aqui o painel inteiro é só de `admin` (respostas das clientes, CPF da etiqueta).
  */
-export const ROLES = ["admin", "operador"] as const;
-export type UserRole = (typeof ROLES)[number];
+export { ROLES, type UserRole };
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+/** Papel do usuário do Supabase Auth (`app_metadata.role`). */
 export function getUserRole(user: Pick<User, "app_metadata"> | null | undefined): UserRole | null {
   const role = user?.app_metadata?.role;
   return ROLES.find((allowed) => allowed === role) ?? null;
@@ -58,12 +66,28 @@ export function isSupabaseAuthConfigured(): boolean {
   );
 }
 
+/** O login do provedor ativo tem as envs de que o middleware precisa. */
+export function isAuthConfigured(): boolean {
+  return authProvider() === "keycloak" ? isSessionConfigured() : isSupabaseAuthConfigured();
+}
+
+/** Papel de quem está logado, no provedor ativo. `logado` falso é sessão ausente ou vencida. */
+async function papelAtual(): Promise<{ logado: boolean; role: UserRole | null }> {
+  if (authProvider() === "keycloak") {
+    const store = await cookies();
+    const session = await readSession(store.get(SESSION_COOKIE)?.value);
+    return { logado: !!session, role: session?.role ?? null };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return { logado: false, role: null };
+  return { logado: true, role: getUserRole(data.user) };
+}
+
 export async function requireRole(allowed: readonly UserRole[] = ROLES) {
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) return NextResponse.json({ error: "Entre com a sua conta." }, { status: 401 });
-    const role = getUserRole(data.user);
+    const { logado, role } = await papelAtual();
+    if (!logado) return NextResponse.json({ error: "Entre com a sua conta." }, { status: 401 });
     if (!role || !allowed.includes(role)) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
     return null;
   } catch {
