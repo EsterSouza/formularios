@@ -20,8 +20,9 @@ export function leituraDaPasta(dados: Record<string, unknown>, arquivos: Arquivo
 /**
  * O que o PastaVISA recebe quando a pasta é enviada (contrato de
  * `POST {PASTAVISA_URL}/api/integracao/formularios`, 03/12/2026). Nunca leva o CPF (nem máscara,
- * HMAC ou cifrado) nem o token. A `ref` dos arquivos vai porque o PastaVISA lê do mesmo Storage;
- * ele só aceita ref `supabase://<bucket>/.../formularios/...`.
+ * HMAC ou cifrado) nem o token. A `ref` dos arquivos vai porque o PastaVISA lê do mesmo Storage,
+ * na forma do driver ativo (`supabase://<bucket>/...` ou `s3://<bucket>/...`, ver
+ * `lib/armazenamento.ts`); ele só aceita ref com o segmento `formularios/`.
  */
 export function payloadDaPasta(r: RespostaPasta, pendencias: Pendencia[], enviadaEm: Date) {
   const arquivos = lerArquivos(r.arquivos);

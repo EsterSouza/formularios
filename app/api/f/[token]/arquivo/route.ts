@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { abrirConvite, jaEnviada, limitar, naoEncontrado, recusaEnviada, SEM_CACHE, type Aberto } from "@/lib/acesso";
-import { createSignedStorageUpload, deleteFormularioFile, saveStorageBuffer, storageDriver } from "@/lib/armazenamento";
+import { aceitaUploadDireto, createSignedStorageUpload, deleteFormularioFile, saveStorageBuffer } from "@/lib/armazenamento";
 import { campoDeArquivo, conferirAnexo } from "@/lib/anexos";
 import { caminhoArquivo, lerArquivos, TAMANHO_MAXIMO_DIRETO_NA_ROTA, type ArquivoFormulario } from "@/lib/pasta/arquivos";
 import { limparDados } from "@/lib/regras";
@@ -17,8 +17,8 @@ const log = (erro: unknown) => console.error(JSON.stringify({ rota: "f-arquivo",
 /**
  * Sobe um arquivo de um campo `arquivo`. Dois caminhos, como na pasta:
  * - multipart (`chave` + `arquivo`, até 4 MB): o servidor grava no Storage;
- * - JSON (`chave`, `nome`, `tipo`, `tamanho`): com Supabase, devolve um upload assinado para o
- *   navegador mandar direto, sem o limite da Vercel (planta pesada).
+ * - JSON (`chave`, `nome`, `tipo`, `tamanho`): com Storage remoto (Supabase ou S3), devolve um
+ *   upload assinado para o navegador mandar direto, sem o limite da Vercel (planta pesada).
  */
 export async function POST(req: NextRequest, { params }: Params) {
   const limite = limitar(req, "f-arquivo", 40);
@@ -46,24 +46,18 @@ export async function POST(req: NextRequest, { params }: Params) {
       return NextResponse.json({ mode: "multipart" }, { headers: SEM_CACHE });
     }
 
-    if (storageDriver() !== "supabase") return NextResponse.json({ mode: "multipart" }, { headers: SEM_CACHE });
+    if (!aceitaUploadDireto()) return NextResponse.json({ mode: "multipart" }, { headers: SEM_CACHE });
     const corpo = (await req.json().catch(() => null)) as Record<string, unknown> | null;
     const { chave, nome, tipo, tamanho } = corpo ?? {};
     if (typeof nome !== "string" || !nome.trim()) return falha("Nome do arquivo ausente.");
     const recusa = conferirAnexo(aberto.definicao, await arquivosDe(respostaId), chave, tipo, tamanho);
     if (recusa) return falha(recusa);
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
-    if (!supabaseUrl || !supabaseAnonKey) return falha("Envio de arquivo indisponível agora.", 503);
-    const assinado = await createSignedStorageUpload(caminhoArquivo(respostaId, chave as string, nome));
+    const assinado = await createSignedStorageUpload(caminhoArquivo(respostaId, chave as string, nome), { tipo: tipo as string, tamanho: tamanho as number });
+    if (!assinado) return falha("Envio de arquivo indisponível agora.", 503);
     const registro = { ref: assinado.ref, nome: nome.slice(-120), tipo: tipo as string, tamanho: tamanho as number, em: new Date().toISOString() };
     const indice = await anotar(aberto, respostaId, chave as string, registro);
     if (indice === null) return falha("Limite de arquivos atingido.");
-    return NextResponse.json(
-      { mode: "direct", indice, supabaseUrl, supabaseAnonKey, bucket: assinado.bucket, path: assinado.path, token: assinado.token },
-      { headers: SEM_CACHE }
-    );
+    return NextResponse.json({ mode: "direct", indice, ...assinado.envio }, { headers: SEM_CACHE });
   } catch (erro) {
     log(erro);
     return falha("Não conseguimos receber o arquivo. Tente de novo.", 500);

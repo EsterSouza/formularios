@@ -21,6 +21,7 @@ import {
 } from "@/lib/pasta/opcoes";
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/pasta/termos";
 import { SeusDados } from "@/components/SeusDados";
+import { enviarDireto } from "@/lib/uploadDireto";
 import { pedeEntrega, versaoEscolhida } from "@/lib/pasta/pendencias";
 import {
   AMBIENTES_ILPI,
@@ -480,10 +481,7 @@ export function FormularioCliente({ token }: { token: string }) {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || "Não conseguimos receber o arquivo.");
     if (d.mode !== "direct") throw new Error("Arquivo grande demais. Envie um de até 4 MB.");
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(d.supabaseUrl, d.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await supabase.storage.from(d.bucket).uploadToSignedUrl(d.path, d.token, arquivo, { contentType: tipo || undefined });
-    if (error) throw new Error("O arquivo não terminou de subir. Tente de novo.");
+    if (!(await enviarDireto(d, arquivo, tipo))) throw new Error("O arquivo não terminou de subir. Tente de novo.");
   }
 
   async function subir(chave: string, lista: FileList | null) {

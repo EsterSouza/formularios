@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 /**
  * Lista dos arquivos da cliente para o navegador da Ester montar o PDF e o zip (só
  * administradora). Cada arquivo vem com o caminho no zip e um link de leitura que vence em 10
- * minutos; sem Supabase (no computador), o link é a rota de arquivo por posição.
+ * minutos; sem Storage remoto (no computador), o link é a rota de arquivo por posição.
  */
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const negado = await requireAdmin();

@@ -27,11 +27,16 @@ vi.mock("@/lib/armazenamento", async (importOriginal) => {
     }),
     storageFileExists: vi.fn(async (ref: string) => storage.existentes.has(ref)),
     storageDriver: vi.fn(() => "supabase"),
+    aceitaUploadDireto: vi.fn(() => true),
     createSignedStorageUpload: vi.fn(async (caminho: string) => ({
-      bucket: "pasta-visa",
-      path: `storage/formularios/${caminho}`,
-      token: "assinatura",
       ref: `supabase://pasta-visa/storage/formularios/${caminho}`,
+      envio: {
+        supabaseUrl: "https://projeto.supabase.test",
+        supabaseAnonKey: "chave-publica-de-teste",
+        bucket: "pasta-visa",
+        path: `storage/formularios/${caminho}`,
+        token: "assinatura",
+      },
     })),
     deleteFormularioFile: vi.fn(async () => {}),
     readStorageBuffer: vi.fn(async (ref: string) => {
@@ -259,8 +264,6 @@ describe("pasta: rascunho e arquivos", () => {
   });
 
   it("arquivo grande recebe upload assinado dentro da área da resposta", async () => {
-    vi.stubEnv("SUPABASE_URL", "https://projeto.supabase.test");
-    vi.stubEnv("SUPABASE_ANON_KEY", "chave-publica-de-teste");
     const { token, id } = await novoFormulario();
     const res = await subir(
       pedido(`/api/formulario/x/arquivo`, { method: "POST", ...json({ chave: "projeto", nome: "projeto.pdf", tipo: "application/pdf", tamanho: 12_000_000 }) }),
@@ -269,6 +272,8 @@ describe("pasta: rascunho e arquivos", () => {
     const corpo = await res.json();
     expect(corpo.mode).toBe("direct");
     expect(corpo.path).toMatch(new RegExp(`^storage/formularios/${id}/projeto/`));
+    // O navegador recebe os mesmos campos de sempre do Supabase.
+    expect(Object.keys(corpo).sort()).toEqual(["bucket", "mode", "path", "supabaseAnonKey", "supabaseUrl", "token"]);
   });
 
   it("apaga o arquivo pela chave, posição e nome", async () => {
