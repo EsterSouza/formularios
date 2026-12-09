@@ -627,11 +627,18 @@
           "obrigatorio": true
         },
         {
-          "id": "quemOpera",
-          "tipo": "textoLongo",
+          "id": "profissaoCirurgia",
+          "tipo": "multipla",
           "rotulo": "Quem faz as cirurgias?",
-          "dica": "Profissão e especialidade de cada um.",
-          "exemplo": "Dermatologista, cirurgião vascular, cirurgião plástico",
+          "dica": "Marque todas as profissões.",
+          "opcoes": [
+            "Médico",
+            "Dentista",
+            "Biomédico",
+            "Enfermeiro",
+            "Outro"
+          ],
+          "outro": true,
           "obrigatorio": true,
           "mostrarSe": {
             "campo": "invasivosTipo",

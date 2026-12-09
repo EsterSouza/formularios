@@ -25,7 +25,7 @@ describe("diagnóstico inicial: procedimento invasivo (09/12/2026)", () => {
   it("cirúrgico abre a estrutura, os registros e os documentos da cirurgia", () => {
     const f = faltam({ ...base, invasivosTipo: [CI] });
     expect(f).toEqual(
-      expect.arrayContaining(["cirurgicos", "anestesiaSedacao", "quemOpera", "salaCirurgica", "estruturaCirurgica", "registrosCirurgia", "documentosCirurgia"])
+      expect.arrayContaining(["cirurgicos", "anestesiaSedacao", "profissaoCirurgia", "salaCirurgica", "estruturaCirurgica", "registrosCirurgia", "documentosCirurgia"])
     );
     expect(f).not.toContain("naoCirurgicos");
   });
