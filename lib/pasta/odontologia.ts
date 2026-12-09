@@ -130,7 +130,7 @@ export const PERGUNTAS_ODONTO: PerguntasDaAtividade = {
           opcoes: ["Não", "Sim, só para a clínica", "Sim, e atende dentistas de fora"],
         },
       ],
-      arquivos: [anexo("odLicenca", "Foto da licença sanitária", "Foto ou PDF da licença atual.", { campo: "licenca", igual: ["Sim"] })],
+      arquivos: [anexo("odLicenca", "Foto da licença sanitária", "Foto, PDF ou Word da licença atual.", { campo: "licenca", igual: ["Sim"] })],
     },
     {
       titulo: "Procedimentos",
@@ -371,7 +371,7 @@ export const PERGUNTAS_ODONTO: PerguntasDaAtividade = {
           mostrarSe: { campo: "raioX", igual: RAIO_X },
         },
       ],
-      arquivos: [anexo("odLaudo", "Laudo radiométrico e testes do aparelho", "Foto ou PDF do último laudo.", { campo: "raioX", igual: RAIO_X })],
+      arquivos: [anexo("odLaudo", "Laudo radiométrico e testes do aparelho", "Foto, PDF ou Word do último laudo.", { campo: "raioX", igual: RAIO_X })],
     },
     {
       titulo: "Resíduos",

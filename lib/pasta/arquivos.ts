@@ -24,28 +24,32 @@ const IMAGEM_OU_PDF = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
 const TERMO_PROPRIO =
   /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/;
 
-/** Campos de arquivo da tela. `et<id>` é a foto da etiqueta de cada aparelho. */
+/**
+ * Campos de arquivo da tela. `et<id>` é a foto da etiqueta de cada aparelho. Desde 09/12/2026 (pedido
+ * da Ester) todo campo aceita foto, PDF e Word; só a logo (vai no documento), a assinatura e a
+ * etiqueta ficam em imagem ou PDF.
+ */
 const CHAVES_FIXAS: Record<string, RegExp> = {
   // Fotos do espaço num campo só, na ordem que a cliente quiser (03/12). As chaves por
   // ambiente abaixo ficam para rascunhos antigos.
-  espaco: IMAGEM_OU_PDF,
-  fachada: IMAGEM_OU_PDF,
-  recepcao: IMAGEM_OU_PDF,
-  salas: IMAGEM_OU_PDF,
-  banheiro: IMAGEM_OU_PDF,
-  dml: IMAGEM_OU_PDF,
-  abrigo: IMAGEM_OU_PDF,
-  refri: IMAGEM_OU_PDF,
-  projeto: IMAGEM_OU_PDF,
-  obra: IMAGEM_OU_PDF,
+  espaco: TERMO_PROPRIO,
+  fachada: TERMO_PROPRIO,
+  recepcao: TERMO_PROPRIO,
+  salas: TERMO_PROPRIO,
+  banheiro: TERMO_PROPRIO,
+  dml: TERMO_PROPRIO,
+  abrigo: TERMO_PROPRIO,
+  refri: TERMO_PROPRIO,
+  projeto: TERMO_PROPRIO,
+  obra: TERMO_PROPRIO,
   logo: /^(image\/(jpeg|png|webp|svg\+xml)|application\/pdf)$/,
   rubrica: /^image\/png$/,
   termos: TERMO_PROPRIO,
   // ILPI (04/12): documentos da casa e o anexo de cada assunto aceitam foto, PDF e Word;
-  // planta, foto ou PDF. Cronograma também em Word (09/12/2026: uma cliente tentou mandar o plano de
-  // trabalho e o cronograma em Word e o formulário recusou).
+  // planta e cronograma também (09/12/2026: uma cliente tentou mandar o plano de trabalho e o
+  // cronograma em Word e o formulário recusou).
   ...Object.fromEntries(Object.keys(ARQUIVOS_ILPI).map((chave) => [chave, TERMO_PROPRIO])),
-  ilpiPlanta: IMAGEM_OU_PDF,
+  ilpiPlanta: TERMO_PROPRIO,
   ilpiCronograma: TERMO_PROPRIO,
   // Serviço de alimentação (05/12): o anexo de cada assunto aceita foto, PDF e Word.
   ...Object.fromEntries(Object.keys(ARQUIVOS_ALIMENTACAO).map((chave) => [chave, TERMO_PROPRIO])),
@@ -60,8 +64,8 @@ const CHAVES_FIXAS: Record<string, RegExp> = {
 
 const CHAVE_ETIQUETA = /^et[a-z0-9]{1,12}$/;
 
-/** Teto por arquivo. Foto de celular passa de 4 MB; projeto em PDF pode passar de 10. */
-export const TAMANHO_MAXIMO = 25 * 1024 * 1024;
+/** Teto por arquivo, o mesmo do Storage (50 MB). Foto de celular passa de 4 MB; projeto em PDF pode passar de 10. */
+export const TAMANHO_MAXIMO = 50 * 1024 * 1024;
 /** Pelo corpo da requisição a Vercel recusa acima de ~4,5 MB; maior vai por upload direto. */
 export const TAMANHO_MAXIMO_DIRETO_NA_ROTA = 4 * 1024 * 1024;
 export const ARQUIVOS_POR_CHAVE = 20;
@@ -88,7 +92,7 @@ export function conferirArquivo(
   if (!chaveValida(chave)) return "Campo de arquivo desconhecido.";
   if (typeof tipo !== "string" || !tipoAceito(chave, tipo)) return "Tipo de arquivo não aceito neste campo.";
   if (typeof tamanho !== "number" || !Number.isFinite(tamanho) || tamanho <= 0) return "Arquivo vazio.";
-  if (tamanho > TAMANHO_MAXIMO) return "Arquivo grande demais. O limite é 25 MB.";
+  if (tamanho > TAMANHO_MAXIMO) return "Arquivo grande demais. O limite é 50 MB.";
   const total = Object.values(arquivos).reduce((soma, lista) => soma + lista.length, 0);
   if (total >= ARQUIVOS_POR_FORMULARIO) return "Limite de arquivos do formulário atingido.";
   const teto = chave === "espaco" ? ARQUIVOS_DO_ESPACO : ARQUIVOS_POR_CHAVE;

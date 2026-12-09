@@ -698,7 +698,7 @@ export function FormularioCliente({ token }: { token: string }) {
 
   /* ---------- peças ---------- */
   /** Chamado como função (não como <Arquivo/>) para o campo não ser recriado a cada letra. */
-  const Arquivo = ({ chave, rotulo, dica, obrigatorio, varios, aceita = "image/*,application/pdf" }: { chave: string; rotulo: string; dica?: string; obrigatorio?: boolean; varios?: boolean; aceita?: string }) => {
+  const Arquivo = ({ chave, rotulo, dica, obrigatorio, varios, aceita = "image/*,application/pdf,.doc,.docx" }: { chave: string; rotulo: string; dica?: string; obrigatorio?: boolean; varios?: boolean; aceita?: string }) => {
     const enviados = arquivos[chave] || [];
     const estado = subindo[chave];
     return (
@@ -1337,7 +1337,7 @@ export function FormularioCliente({ token }: { token: string }) {
           <div className="card">
             <h3>O espaço está em obra</h3>
             <p className="help">Envie o projeto arquitetônico ou as imagens 3D. Usaremos o projeto para descrever o seu espaço nos documentos.</p>
-            {Arquivo({ chave: "projeto", rotulo: "Projeto arquitetônico ou 3D", dica: "PDF ou imagem. Você pode enviar mais de um arquivo.", obrigatorio: true, varios: true })}
+            {Arquivo({ chave: "projeto", rotulo: "Projeto arquitetônico ou 3D", dica: "Foto, PDF ou Word. Você pode enviar mais de um arquivo.", obrigatorio: true, varios: true })}
             {Arquivo({ chave: "obra", rotulo: "Fotos da obra, se já tiver", varios: true })}
           </div>
           {logo}
@@ -1353,7 +1353,7 @@ export function FormularioCliente({ token }: { token: string }) {
             dica: "Fotografe da porta, mostrando cada ambiente inteiro: salas, banheiro, DML, abrigo de resíduos, recepção e fachada. Envie quantas quiser, na ordem que quiser.",
             obrigatorio: true,
             varios: true,
-            aceita: "image/*",
+            aceita: "image/*,application/pdf,.doc,.docx",
           })}
         </div>
         {logo}

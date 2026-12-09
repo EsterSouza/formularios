@@ -214,10 +214,10 @@ export const PERGUNTAS_ILPI: Record<EtapaIlpi, BlocoIlpi[]> = {
         {
           chave: "ilpiPlanta",
           rotulo: "Planta ou projeto da casa",
-          dica: "PDF ou imagem. Você pode enviar um arquivo por andar.",
+          dica: "Foto, PDF ou Word. Você pode enviar um arquivo por andar.",
           obrigatorio: true,
           mostrarSe: { campo: "planta", igual: [PLANTA_SIM] },
-          aceita: "image/*,application/pdf",
+          aceita: "image/*,application/pdf,.doc,.docx",
         },
       ],
     },

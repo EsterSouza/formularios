@@ -60,7 +60,7 @@ describe("ILPI: perguntas", () => {
     for (const c of chaves) expect(chaveValida(c)).toBe(true);
     const word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     expect(tipoAceito("ilpiContrato", word)).toBe(true);
-    expect(tipoAceito("ilpiPlanta", word)).toBe(false);
+    expect(tipoAceito("ilpiPlanta", word)).toBe(true);
   });
 });
 
@@ -180,6 +180,22 @@ describe("cronograma de atividades da ILPI (09/12/2026)", () => {
     expect(tipoAceito("ilpiCronograma", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe(true);
     expect(tipoAceito("ilpiCronograma", "application/msword")).toBe(true);
     expect(tipoAceito("ilpiCronograma", "application/pdf")).toBe(true);
-    expect(tipoAceito("ilpiPlanta", "application/msword")).toBe(false);
+  });
+});
+
+describe("todo campo aceita foto, PDF e Word até 50 MB (09/12/2026)", () => {
+  it("só a logo, a assinatura e a etiqueta ficam fora do Word", async () => {
+    const { tipoAceito, conferirArquivo } = await import("@/lib/pasta/arquivos");
+    const word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    for (const chave of ["espaco", "projeto", "ilpiPlanta", "ilpiCronograma", "ilpiDocs", "termos"]) {
+      expect(tipoAceito(chave, word)).toBe(true);
+      expect(tipoAceito(chave, "application/pdf")).toBe(true);
+      expect(tipoAceito(chave, "image/jpeg")).toBe(true);
+    }
+    expect(tipoAceito("logo", word)).toBe(false);
+    expect(tipoAceito("rubrica", word)).toBe(false);
+    expect(tipoAceito("etabc123", word)).toBe(false);
+    expect(conferirArquivo({}, "espaco", "image/jpeg", 50 * 1024 * 1024)).toBeNull();
+    expect(conferirArquivo({}, "espaco", "image/jpeg", 50 * 1024 * 1024 + 1)).toMatch(/50 MB/);
   });
 });
