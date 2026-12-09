@@ -73,9 +73,30 @@
           "opcoes": [
             "Ainda vou abrir",
             "Já funciono",
+            "Já funciono e vou ampliar ou reformar",
             "Já funciono e vou abrir uma filial",
             "Recebi intimação da Vigilância Sanitária"
           ]
+        },
+        {
+          "id": "invasivosTipo",
+          "tipo": "multipla",
+          "rotulo": "Tem ou vai ter procedimento invasivo?",
+          "dica": "Marque os dois se fizer os dois tipos.",
+          "opcoes": [
+            "Não cirúrgicos: injeta, infiltra ou punciona",
+            "Cirúrgicos: corta, retira, enxerta ou dá ponto",
+            "Não tenho procedimento invasivo"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Clínica ou centro de estética",
+              "Clínica, consultório ou serviço de saúde",
+              "Estúdio de embelezamento"
+            ]
+          }
         },
         {
           "id": "municipio",
@@ -135,7 +156,10 @@
           "rotulo": "CPF do representante legal",
           "dica": "Preencha o CPF ou o RG.",
           "obrigatorio": true,
-          "ou": { "campo": "repRg", "falta": "Falta responder: CPF ou RG do representante legal." }
+          "ou": {
+            "campo": "repRg",
+            "falta": "Falta responder: CPF ou RG do representante legal."
+          }
         },
         {
           "id": "repRg",
@@ -204,6 +228,7 @@
         "campo": "situacao",
         "igual": [
           "Já funciono",
+          "Já funciono e vou ampliar ou reformar",
           "Já funciono e vou abrir uma filial",
           "Recebi intimação da Vigilância Sanitária"
         ]
@@ -276,24 +301,6 @@
             "campo": "atividade",
             "igual": [
               "Clínica, consultório ou serviço de saúde"
-            ]
-          }
-        },
-        {
-          "id": "invasivos",
-          "tipo": "escolha",
-          "rotulo": "Há procedimentos invasivos, cirúrgicos ou não cirúrgicos?",
-          "opcoes": [
-            "Sim",
-            "Não"
-          ],
-          "obrigatorio": true,
-          "mostrarSe": {
-            "campo": "atividade",
-            "igual": [
-              "Clínica ou centro de estética",
-              "Clínica, consultório ou serviço de saúde",
-              "Estúdio de embelezamento"
             ]
           }
         },
@@ -394,6 +401,62 @@
           "tipo": "arquivo",
           "rotulo": "Planta baixa do local",
           "dica": "Mande em PDF ou foto, se tiver."
+        },
+        {
+          "id": "obraMudanca",
+          "tipo": "textoLongo",
+          "rotulo": "O que vai mudar com a obra?",
+          "dica": "Conte as salas novas, a área e o que vai passar a fazer nelas.",
+          "exemplo": "Vou anexar a sala ao lado, de 29 m², para pequenas cirurgias.",
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "situacao",
+            "igual": [
+              "Já funciono e vou ampliar ou reformar"
+            ]
+          }
+        },
+        {
+          "id": "obraInicio",
+          "tipo": "data",
+          "rotulo": "Quando a obra começa?",
+          "naoSei": true,
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "situacao",
+            "igual": [
+              "Já funciono e vou ampliar ou reformar"
+            ]
+          }
+        },
+        {
+          "id": "obraArquiteto",
+          "tipo": "escolha",
+          "rotulo": "Já tem arquiteto ou engenheiro na obra?",
+          "opcoes": [
+            "Sim, com projeto pronto",
+            "Sim, o projeto está em andamento",
+            "Ainda não"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "situacao",
+            "igual": [
+              "Já funciono e vou ampliar ou reformar"
+            ]
+          }
+        },
+        {
+          "id": "obraPlanta",
+          "tipo": "arquivo",
+          "rotulo": "Planta ou projeto da obra",
+          "dica": "Mande em PDF ou foto, se já tiver.",
+          "mostrarSe": {
+            "campo": "situacao",
+            "igual": [
+              "Já funciono e vou ampliar ou reformar"
+            ]
+          }
         }
       ]
     },
@@ -459,13 +522,6 @@
           "obrigatorio": true
         },
         {
-          "id": "invasivosFuturos",
-          "tipo": "textoLongo",
-          "rotulo": "Vai ter procedimentos invasivos, cirúrgicos ou não cirúrgicos? Quais?",
-          "dica": "Se não vai ter, escreva \"Não se aplica\".",
-          "obrigatorio": true
-        },
-        {
           "id": "localFuturo",
           "tipo": "textoLongo",
           "rotulo": "Descreva o futuro local",
@@ -480,6 +536,210 @@
         }
       ],
       "descricao": "Vai abrir uma filial? Responda sobre a filial."
+    },
+    {
+      "id": "invasivos",
+      "nome": "Procedimentos",
+      "titulo": "Seus procedimentos invasivos",
+      "descricao": "Marque o que faz hoje e o que vai passar a fazer.",
+      "mostrarSe": {
+        "campo": "invasivosTipo",
+        "igual": [
+          "Não cirúrgicos: injeta, infiltra ou punciona",
+          "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+        ]
+      },
+      "campos": [
+        {
+          "id": "naoCirurgicos",
+          "tipo": "multipla",
+          "rotulo": "Quais procedimentos não cirúrgicos?",
+          "dica": "Marque todos.",
+          "opcoes": [
+            "Toxina botulínica",
+            "Preenchimento",
+            "Bioestimulador",
+            "Fios de sustentação",
+            "Intradermoterapia ou enzimas",
+            "Infiltração articular",
+            "Escleroterapia (vasinhos)",
+            "Medicação ou soro na veia",
+            "Biópsia",
+            "DIU",
+            "Outro"
+          ],
+          "outro": true,
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Não cirúrgicos: injeta, infiltra ou punciona"
+            ]
+          }
+        },
+        {
+          "id": "cirurgicos",
+          "tipo": "multipla",
+          "rotulo": "Quais procedimentos cirúrgicos?",
+          "dica": "Marque todos.",
+          "opcoes": [
+            "Blefaroplastia (pálpebra)",
+            "Rinoplastia (nariz)",
+            "Otoplastia (orelha)",
+            "Correção do lóbulo da orelha",
+            "Lifting de face ou pescoço",
+            "Lip lift (lábio)",
+            "Bichectomia",
+            "Lipo de papada",
+            "Mamoplastia (prótese, aumento ou redução)",
+            "Abdominoplastia",
+            "Lipoaspiração",
+            "Enxerto de gordura",
+            "Ninfoplastia ou cirurgia íntima",
+            "Retirada de lesão de pele (sinal, cisto, tumor)",
+            "Correção de cicatriz ou queloide",
+            "Transplante capilar",
+            "Varizes por cirurgia, laser ou radiofrequência",
+            "Unha encravada",
+            "Outro"
+          ],
+          "outro": true,
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+            ]
+          }
+        },
+        {
+          "id": "anestesiaSedacao",
+          "tipo": "multipla",
+          "rotulo": "Usa anestesia ou sedação?",
+          "dica": "Marque todos. Comprimido para acalmar antes do procedimento também é sedação.",
+          "opcoes": [
+            "Não uso",
+            "Anestésico em pomada ou spray",
+            "Anestesia local com injeção",
+            "Sedação, inclusive comprimido para acalmar",
+            "Anestesia geral ou raquidiana"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "quemOpera",
+          "tipo": "textoLongo",
+          "rotulo": "Quem faz as cirurgias?",
+          "dica": "Profissão e especialidade de cada um.",
+          "exemplo": "Dermatologista, cirurgião vascular, cirurgião plástico",
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+            ]
+          }
+        },
+        {
+          "id": "plantaSala",
+          "tipo": "arquivo",
+          "rotulo": "Planta da sala onde operam",
+          "dica": "Mande em PDF ou foto. Pode ser a mesma planta que já mandou.",
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+            ]
+          }
+        },
+        {
+          "id": "salaCirurgica",
+          "tipo": "texto",
+          "rotulo": "Sem a planta? Escreva as medidas da sala",
+          "dica": "Largura, comprimento e altura do teto.",
+          "exemplo": "4 x 3,5 m, teto de 2,8 m",
+          "naoSei": true,
+          "obrigatorio": true,
+          "ou": {
+            "campo": "plantaSala",
+            "falta": "Falta responder: planta ou medidas da sala onde operam."
+          },
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+            ]
+          }
+        },
+        {
+          "id": "estruturaCirurgica",
+          "tipo": "multipla",
+          "rotulo": "O que o local já tem?",
+          "dica": "Marque o que já existe. Se ainda vai montar, marque Nenhum ainda.",
+          "opcoes": [
+            "Pia para escovação das mãos fora da sala",
+            "Sala de recuperação ou observação",
+            "Vestiário ou troca de roupa",
+            "Sala de limpeza (DML)",
+            "Sala de lavagem de material sujo (expurgo)",
+            "Esterilização no local (autoclave)",
+            "Oxigênio",
+            "Desfibrilador (DEA)",
+            "Carrinho ou kit de emergência",
+            "Gerador ou nobreak",
+            "Abrigo de lixo",
+            "Nenhum ainda"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+            ]
+          }
+        },
+        {
+          "id": "registrosCirurgia",
+          "tipo": "multipla",
+          "rotulo": "O que a clínica já tem registrado?",
+          "dica": "Marque o que já existe.",
+          "opcoes": [
+            "CNES",
+            "Registro da empresa no CRM",
+            "Diretor técnico médico",
+            "Responsável técnico de enfermagem",
+            "Nenhum ainda"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+            ]
+          }
+        },
+        {
+          "id": "documentosCirurgia",
+          "tipo": "multipla",
+          "rotulo": "Quais destes documentos você já tem?",
+          "dica": "Marque o que já existe.",
+          "opcoes": [
+            "Contrato com hospital de retaguarda",
+            "Contrato com ambulância para remoção",
+            "Termo de consentimento do paciente",
+            "Checklist de cirurgia segura",
+            "Laboratório para análise do que é retirado",
+            "Nenhum ainda"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "invasivosTipo",
+            "igual": [
+              "Cirúrgicos: corta, retira, enxerta ou dá ponto"
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "objetivos",

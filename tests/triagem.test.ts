@@ -56,7 +56,7 @@ const RESPOSTA_360 = {
   municipio: "Niterói, RJ",
   servicos: "Limpeza de pele",
   profissionais: "Biomedicina",
-  invasivos: "Não",
+  invasivosTipo: ["Não tenho procedimento invasivo"],
   esterilizacao: "Não, porque não preciso",
   alvara: "Sim",
   rt: "Sim",
