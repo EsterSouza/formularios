@@ -97,19 +97,31 @@ export async function fichaDoConvite(id: string) {
   const def = definicaoSchema.parse(versao.definicao);
   const dados = comArquivos(def, limparDados(def, c.resposta?.dados ?? c.preenchido ?? {}), lerArquivos(c.resposta?.arquivos));
   const naoSei = new Set(dados._naoSei ?? []);
+  // Dados da Receita gravados depois do envio, em campos que a versão dela não tinha (11/12/2026:
+  // endereço, sócios e CNAEs completados pelo CNPJ). `limparDados` tira o que a versão não conhece.
+  const bruto = (c.resposta?.dados ?? c.preenchido ?? {}) as Record<string, unknown>;
+  const idsDaVersao = new Set(def.etapas.flatMap((e) => e.campos.map((campo) => campo.id)));
+  const recente = await ultimaVersao(c.formularioId);
+  const camposRecentes = recente ? definicaoSchema.parse(recente.definicao).etapas.flatMap((e) => e.campos) : [];
+  const daReceita = (campo: Campo): Linha[] =>
+    // As ligações com a Receita da versão mais nova: a antiga não sabia do endereço.
+    Object.keys({ ...campo.receita, ...camposRecentes.find((x) => x.id === campo.id)?.receita })
+      .filter((alvo) => !idsDaVersao.has(alvo) && typeof bruto[alvo] === "string" && (bruto[alvo] as string).trim())
+      .map((alvo) => [camposRecentes.find((x) => x.id === alvo)?.rotulo ?? alvo, (bruto[alvo] as string).trim()]);
   const secoes = etapasVisiveis(def, dados).map(({ etapa }) => ({
     titulo: etapa.titulo,
     linhas: etapa.campos
       .filter((campo) => campoVisivel(campo, dados))
-      .map((campo): Linha => {
-        if (naoSei.has(campo.id)) return [campo.rotulo, "Não tem essa informação"];
-        if (campo.tipo !== "arquivo") return [campo.rotulo, valorEmTexto(campo, dados[campo.id], dados._outro?.[campo.id])];
-        // Arquivo abre pela rota do painel, pela chave e pela posição; o caminho nunca sai daqui.
-        const nomes = Array.isArray(dados[campo.id]) ? (dados[campo.id] as string[]) : [];
-        const links = nomes.map((nome, i) => ({ nome, url: `/api/formularios/r/${c.id}/arquivo?chave=${encodeURIComponent(campo.id)}&i=${i}` }));
-        return [campo.rotulo, nomes.length ? "" : "Não mandou", links];
-      }),
+      .flatMap((campo): Linha[] => [linhaDe(campo), ...daReceita(campo)]),
   }));
+  function linhaDe(campo: Campo): Linha {
+    if (naoSei.has(campo.id)) return [campo.rotulo, "Não tem essa informação"];
+    if (campo.tipo !== "arquivo") return [campo.rotulo, valorEmTexto(campo, dados[campo.id], dados._outro?.[campo.id])];
+    // Arquivo abre pela rota do painel, pela chave e pela posição; o caminho nunca sai daqui.
+    const nomes = Array.isArray(dados[campo.id]) ? (dados[campo.id] as string[]) : [];
+    const links = nomes.map((nome, i) => ({ nome, url: `/api/formularios/r/${c!.id}/arquivo?chave=${encodeURIComponent(campo.id)}&i=${i}` }));
+    return [campo.rotulo, nomes.length ? "" : "Não mandou", links];
+  }
   return {
     id: c.id,
     formulario: { slug: c.formulario.slug, nome: c.formulario.nome, painel: item?.painel ?? "/formularios" },

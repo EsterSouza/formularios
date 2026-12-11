@@ -98,7 +98,7 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
     });
   }
   /** CNPJ com os 14 números: busca na Receita Federal e preenche os campos ligados a ele. */
-  async function buscarReceita(c: Campo, valor: string) {
+  async function buscarReceita(c: Campo, valor: string, soVazios = false) {
     const d = valor.replace(/\D/g, "");
     if (!c.receita || d.length !== 14 || !cnpjValido(d) || consultado.current[c.id] === d) return;
     consultado.current[c.id] = d;
@@ -119,7 +119,7 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
       const n: Dados = { ...dd };
       const naoSei = new Set(dd._naoSei ?? []);
       for (const [alvo, dado] of Object.entries(c.receita!)) {
-        if (!j[dado]) continue;
+        if (!j[dado] || (soVazios && String(dd[alvo] ?? "").trim())) continue;
         n[alvo] = j[dado];
         naoSei.delete(alvo);
       }
@@ -240,6 +240,22 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
       setEnvio({ texto: e instanceof Error ? e.message : "Não conseguimos enviar agora.", tom: "w" });
     }
   }
+
+  /**
+   * CNPJ já digitado e campo da Receita vazio (resposta começada antes do campo existir, 11/12/2026):
+   * ao abrir a etapa, completa só o que está vazio, sem mexer no que a cliente escreveu.
+   */
+  const enviadaAgora = estado.estado === "enviada";
+  useEffect(() => {
+    if (enviadaAgora) return;
+    for (const c of def.etapas[etapa]?.campos ?? []) {
+      if (!c.receita) continue;
+      const faltam = Object.keys(c.receita).some((alvo) => !String(dados[alvo] ?? "").trim() && !(dados._naoSei ?? []).includes(alvo));
+      if (faltam) void buscarReceita(c, String(dados[c.id] ?? ""), true);
+    }
+    // Só ao trocar de etapa: a digitação do CNPJ já chama a busca pelo onBlur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etapa, enviadaAgora]);
 
   useEffect(() => {
     const sair = () => {

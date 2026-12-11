@@ -409,4 +409,28 @@ describe("triagem: regra nova vale para quem está no meio (07/12/2026)", () => 
     expect(numero("dona@clinica.test")).toBe(2);
     expect(numero("outra@clinica.test")).toBe(1);
   });
+  it("enviada antes do endereço existir: a ficha mostra o que veio da Receita depois (11/12/2026)", async () => {
+    const { codigo } = await novaTriagem();
+    const v1 = (await prisma.formularioVersao.findFirst())!;
+    const atual = v1.definicao as { etapas: Array<{ campos: Array<{ id: string }> }> };
+    const semEndereco = JSON.parse(JSON.stringify(atual));
+    for (const e of semEndereco.etapas) e.campos = e.campos.filter((c: { id: string }) => !["endereco", "socios", "cnaes"].includes(c.id));
+    // A versão antiga só ligava razão, fantasia e município ao CNPJ.
+    for (const e of semEndereco.etapas) for (const c of e.campos) if (c.receita) c.receita = { razao: "razao", fantasia: "fantasia", municipio: "municipio" };
+    await prisma.formularioVersao.update({ where: { id: v1.id }, data: { definicao: semEndereco } });
+    expect((await salvar(pedido(`/api/f/${codigo}`, { method: "PUT", body: JSON.stringify({ dados: { ...RESPOSTA_360, _naoSei: [], cnpj: "00.000.000/0001-91", razao: "Clínica Teste" }, versaoDados: 0 }) }), t(codigo!))).status).toBe(200);
+    expect((await enviar(pedido(`/api/f/${codigo}/enviar`, { method: "POST" }), t(codigo!))).status).toBe(200);
+    await prisma.formularioVersao.create({ data: { formularioId: v1.formularioId, numero: 2, definicao: atual as object } });
+
+    // Completado pela Receita direto na resposta enviada, que continua na versão 1.
+    const r = (await prisma.resposta.findFirst())!;
+    await prisma.resposta.update({ where: { id: r.id }, data: { dados: { ...(r.dados as object), endereco: "Rua A, 10, Centro, NITEROI/RJ", socios: "Fulana, Sócio" } } });
+    const convite = await prisma.convite.findFirstOrThrow({ where: { email: "dona@clinica.test" } });
+    const f = await (await ficha(new Request(`${BASE}/x`), { params: { id: convite.id } })).json();
+    const linhas = f.secoes.flatMap((s: { linhas: unknown[][] }) => s.linhas);
+    expect(f.versao).toBe(1);
+    expect(linhas).toContainEqual(["Endereço da empresa", "Rua A, 10, Centro, NITEROI/RJ"]);
+    expect(linhas).toContainEqual(["Sócios", "Fulana, Sócio"]);
+    expect(linhas.find((l: unknown[]) => l[0] === "Atividades da empresa (CNAE)")).toBeUndefined();
+  });
 });
