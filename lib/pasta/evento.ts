@@ -17,6 +17,11 @@ export function leituraDaPasta(dados: Record<string, unknown>, arquivos: Arquivo
   };
 }
 
+/** Pasta de alimentação (PV-045) chega aos outros sistemas com o nome dela, para não misturar. */
+export function formularioDaPasta(dados: Record<string, unknown>): string {
+  return (dados.cad as { ativ?: unknown } | undefined)?.ativ === ATIVIDADE_ALIMENTACAO ? PASTA_ALIMENTACAO : PASTA;
+}
+
 /**
  * O que o PastaVISA recebe quando a pasta é enviada (contrato de
  * `POST {PASTAVISA_URL}/api/integracao/formularios`, 03/12/2026). Nunca leva o CPF (nem máscara,
@@ -29,8 +34,7 @@ export function payloadDaPasta(r: RespostaPasta, pendencias: Pendencia[], enviad
   const dados = lerResposta(r.dados);
   return {
     origemId: r.id,
-    // Pasta de alimentação (PV-045) chega ao PastaVISA com o nome dela, para não misturar.
-    formulario: (dados.cad as { ativ?: unknown } | undefined)?.ativ === ATIVIDADE_ALIMENTACAO ? PASTA_ALIMENTACAO : PASTA,
+    formulario: formularioDaPasta(dados),
     enviadaEm: enviadaEm.toISOString(),
     compra: { nome: r.convite.nome, email: emailDaCliente(r), versao: r.convite.produto, vendaId: r.convite.refExterna },
     dados,

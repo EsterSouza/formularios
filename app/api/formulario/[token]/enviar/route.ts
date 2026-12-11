@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { refDaResposta, storageFileExists } from "@/lib/armazenamento";
 import { DESTINO_PASTAVISA, entregarDepois } from "@/lib/fila";
+import { DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
 import { ENVIADA, limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE } from "@/lib/pasta/acesso";
 import { lerArquivos, type ArquivosFormulario } from "@/lib/pasta/arquivos";
-import { payloadDaPasta } from "@/lib/pasta/evento";
+import { formularioDaPasta, payloadDaPasta } from "@/lib/pasta/evento";
 import { AGUARDANDO_VENDA, cnpjJaUsado, hashCpfJaUsado, ligarVenda, ORIGEM_FIXO, semVenda } from "@/lib/pasta/fixo";
 import { bloqueios, calcularPendencias, paraCliente } from "@/lib/pasta/pendencias";
 import { dadosDaCompra, emProducao, formularioEnviado, formularioTravado, jaEnviado, lerResposta, visaoPublica } from "@/lib/pasta/visao";
@@ -20,7 +21,8 @@ const CHAVES_OBRIGATORIAS = ["espaco", "salas", "banheiro", "dml", "abrigo", "pr
 /**
  * Envia a resposta salva. O servidor refaz as pendências e recusa o envio sem fotos (ou projeto),
  * logo, aceite e rubrica, não importa o que a tela diga. Grava o aceite (data e nome de quem
- * assinou) e põe o envio na fila para o PastaVISA (`Evento`, destino `pastavisa`).
+ * assinou) e põe o envio na fila para o PastaVISA (`Evento`, destino `pastavisa`) e para o fluxo de
+ * formulários do n8n, que registra no ERP (`lib/n8n.ts`; não espera a venda).
  */
 export async function POST(req: NextRequest, { params }: Params) {
   const limite = limitar(req, "enviar");
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       // Um envio novo substitui o que ainda não foi entregue: o PastaVISA nunca recebe o velho
       // depois do novo.
       await tx.evento.updateMany({
-        where: { respostaId: resposta.id, destino: DESTINO_PASTAVISA, situacao: { in: ["pendente", AGUARDANDO_VENDA] } },
+        where: { respostaId: resposta.id, destino: { in: [DESTINO_PASTAVISA, DESTINO_N8N] }, situacao: { in: ["pendente", AGUARDANDO_VENDA] } },
         data: { situacao: "substituido" },
       });
       await tx.evento.create({
@@ -104,6 +106,26 @@ export async function POST(req: NextRequest, { params }: Params) {
           destino: DESTINO_PASTAVISA,
           ...(aguardaVenda ? { situacao: AGUARDANDO_VENDA } : {}),
           payload: JSON.parse(JSON.stringify(payloadDaPasta({ ...enviada, convite: resposta.convite }, pendencias, agora))),
+        },
+      });
+      await tx.evento.create({
+        data: {
+          tipo: "resposta.enviada",
+          respostaId: resposta.id,
+          destino: DESTINO_N8N,
+          payload: JSON.parse(
+            JSON.stringify(
+              envioParaN8n({
+                respostaId: resposta.id,
+                slug: formularioDaPasta(dados),
+                pasta: true,
+                dados,
+                convite: resposta.convite,
+                origem: enviada.origem,
+                enviadaEm: agora,
+              })
+            )
+          ),
         },
       });
       return true;
