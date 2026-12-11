@@ -105,6 +105,13 @@ export function triagemDoLink(trecho: string) {
  * Garante o formulário da triagem no banco e publica versão nova quando o modelo muda. Quem já
  * começou continua na versão em que começou (lib/acesso.ts).
  */
+/** JSON com as chaves dos objetos em ordem alfabética, para comparar conteúdo. */
+export function semOrdem(v: unknown): string {
+  return JSON.stringify(v, (_k, x) =>
+    x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x
+  );
+}
+
 export async function garantirTriagem(item: ItemDoCatalogo) {
   if (!item.modelo) throw new Error(`${item.slug} não é do motor genérico.`);
   const definicao: Definicao = definicaoSchema.parse(item.modelo);
@@ -116,7 +123,9 @@ export async function garantirTriagem(item: ItemDoCatalogo) {
     create: { slug: item.slug, nome: item.nome, tipo: "triagem", consultoraId: consultora.id },
   });
   const ultima = await prisma.formularioVersao.findFirst({ where: { formularioId: formulario.id }, orderBy: { numero: "desc" } });
-  if (!ultima || JSON.stringify(ultima.definicao) !== JSON.stringify(definicao)) {
+  // O Postgres (jsonb) devolve as chaves em outra ordem: comparar sem ordem, senão cada servidor
+  // novo publicava uma versão igual (11/12/2026: versões 93 a 98 idênticas).
+  if (!ultima || semOrdem(ultima.definicao) !== semOrdem(definicao)) {
     await prisma.formularioVersao
       .create({ data: { formularioId: formulario.id, numero: (ultima?.numero ?? 0) + 1, definicao } })
       // Dois pedidos ao mesmo tempo: o índice único (formulário, número) segura o segundo.

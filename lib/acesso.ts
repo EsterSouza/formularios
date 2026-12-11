@@ -47,13 +47,14 @@ export async function abrirConvite(token: string) {
   let versao = resposta?.versaoId
     ? await prisma.formularioVersao.findUnique({ where: { id: resposta.versaoId } })
     : convite.formulario.versoes[0];
-  // Quem ainda não enviou passa para a versão mais nova, desde que nenhuma pergunta dela tenha
-  // sumido (07/12/2026, pedido da Ester: regra nova vale também para quem está no meio). Quem já
-  // enviou continua na versão em que respondeu.
+  // Quem ainda não enviou passa para a versão mais nova, desde que nenhuma RESPOSTA dela se perca
+  // (07/12/2026, pedido da Ester: regra nova vale também para quem está no meio; 11/12/2026: conta
+  // o que ela respondeu, não as perguntas, para pergunta tirada que ela nem viu não travar a troca).
+  // Quem já enviou continua na versão em que respondeu.
   if (resposta?.estado !== "enviada") {
     await publicarModelo(convite.formulario.slug);
     const nova = await prisma.formularioVersao.findFirst({ where: { formularioId: convite.formularioId }, orderBy: { numero: "desc" } });
-    if (nova && (!versao || (nova.numero > versao.numero && semPerda(versao.definicao, nova.definicao)))) versao = nova;
+    if (nova && (!versao || (nova.numero > versao.numero && semPerda(versao.definicao, nova.definicao, resposta?.dados, resposta?.arquivos)))) versao = nova;
   }
   if (!versao) return null;
   const definicao = definicaoSchema.parse(versao.definicao);
@@ -69,11 +70,20 @@ async function publicarModelo(slug: string) {
   publicados.add(slug);
 }
 
-/** A versão nova mantém todas as perguntas da antiga, então nenhuma resposta se perde na troca. */
-function semPerda(antiga: unknown, nova: unknown): boolean {
-  const ids = (d: unknown) => new Set(definicaoSchema.parse(d).etapas.flatMap((e) => e.campos.map((c) => c.id)));
-  const novos = ids(nova);
-  return Array.from(ids(antiga)).every((id) => novos.has(id));
+/**
+ * Na versão nova, tudo o que a cliente já respondeu continua igual: a pergunta existe e a resposta
+ * cabe nas opções dela. Arquivo enviado precisa de campo de arquivo com a mesma chave.
+ */
+export function semPerda(antiga: unknown, nova: unknown, dados: unknown, arquivos?: unknown): boolean {
+  const defAntiga = definicaoSchema.parse(antiga);
+  const defNova = definicaoSchema.parse(nova);
+  const antes = limparDados(defAntiga, dados ?? {});
+  const depois = limparDados(defNova, dados ?? {}) as Record<string, unknown>;
+  const vazio = (v: unknown) => v === "" || v === false || (Array.isArray(v) && !v.length);
+  const igual = Object.entries(antes).every(([k, v]) => vazio(v) || JSON.stringify(depois[k]) === JSON.stringify(v));
+  const camposDeArquivo = new Set(defNova.etapas.flatMap((e) => e.campos.filter((c) => c.tipo === "arquivo").map((c) => c.id)));
+  const arquivosFicam = Object.entries(lerArquivos(arquivos)).every(([k, l]) => !l.length || camposDeArquivo.has(k));
+  return igual && arquivosFicam;
 }
 
 export type Aberto = NonNullable<Awaited<ReturnType<typeof abrirConvite>>>;

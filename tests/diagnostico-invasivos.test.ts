@@ -91,3 +91,36 @@ describe("diagnóstico inicial: procedimento invasivo (09/12/2026)", () => {
     expect(faltam({ ...base, situacao: "Já funciono" })).not.toContain("obraMudanca");
   });
 });
+
+describe("troca de versão de quem está preenchendo (11/12/2026)", () => {
+  const def = (campos: unknown[]) => ({ titulo: "T", etapas: [{ id: "a", nome: "A", titulo: "A", campos }] });
+  const antiga = def([
+    { id: "nome", tipo: "texto", rotulo: "Nome" },
+    { id: "velha", tipo: "escolha", rotulo: "Velha", opcoes: ["Sim", "Não"] },
+    { id: "cor", tipo: "escolha", rotulo: "Cor", opcoes: ["Azul", "Rosa"] },
+  ]);
+  const nova = def([
+    { id: "nome", tipo: "texto", rotulo: "Nome" },
+    { id: "cor", tipo: "escolha", rotulo: "Cor", opcoes: ["Azul"] },
+    { id: "endereco", tipo: "textoLongo", rotulo: "Endereço" },
+  ]);
+
+  it("pergunta tirada que ela não respondeu não trava a troca", async () => {
+    const { semPerda } = await import("@/lib/acesso");
+    expect(semPerda(antiga, nova, { nome: "Ana", cor: "Azul" })).toBe(true);
+  });
+
+  it("resposta que sumiria ou opção que saiu mantêm a versão antiga", async () => {
+    const { semPerda } = await import("@/lib/acesso");
+    expect(semPerda(antiga, nova, { nome: "Ana", velha: "Sim" })).toBe(false);
+    expect(semPerda(antiga, nova, { nome: "Ana", cor: "Rosa" })).toBe(false);
+  });
+});
+
+describe("modelo igual não vira versão nova (11/12/2026)", () => {
+  it("a comparação ignora a ordem das chaves, que o Postgres muda", async () => {
+    const { semOrdem } = await import("@/lib/catalogo");
+    expect(semOrdem({ b: 1, a: { d: [1, { y: 2, x: 1 }], c: "x" } })).toBe(semOrdem({ a: { c: "x", d: [1, { x: 1, y: 2 }] }, b: 1 }));
+    expect(semOrdem({ a: 1 })).not.toBe(semOrdem({ a: 2 }));
+  });
+});
