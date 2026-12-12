@@ -113,6 +113,17 @@ de novo, e nada se perde.
 6. **Triagens da vistoria e da consultoria, formulários da Ana Roberta, NPS automático** depois da entrega,
    lembrete de formulário parado.
 
+## Registro no ERP pelo n8n (11/12/2026)
+
+O forms.app sai e o adaptador dele no n8n foi desligado (Michel, 11/12/2026). Todo envio (triagens,
+pasta, pesquisas) entra na fila também com o destino `n8n-formularios` (`lib/n8n.ts`) e vai ao fluxo
+"Treinavisa · Marketing · Formulários dos sites", que confere o contrato e registra no ERP, como nas
+páginas de diagnóstico. Vão o nome do formulário (`fichavisa-<slug>`), nome, e-mail, telefone,
+produto, id da venda, como o convite chegou, UTM e o link do envio no painel. As respostas, o CPF, o
+RG e os arquivos não vão. O `evento_id` é `fichavisa-<id do evento>`: a mesma entrega repetida não
+duplica, e um envio novo da mesma resposta (depois de liberada para corrigir) vira outro registro. A
+pasta vai ao n8n sem esperar a venda. Liga com `N8N_FORMULARIOS_URL` e `N8N_FORMULARIOS_SEGREDO`.
+
 ## O que depende da Ester
 
 - Repositório: criado público em 03/12/2026 a pedido da Ester ("para não gastar com as horas");

@@ -3,13 +3,16 @@ import { abrirConvite, jaEnviada, limitar, naoEncontrado, SEM_CACHE, visao } fro
 import { bloqueios, calcularPendencias, comArquivos, limparDados } from "@/lib/regras";
 import { lerArquivos } from "@/lib/pasta/arquivos";
 import { prisma } from "@/lib/prisma";
+import { entregarDepois } from "@/lib/fila";
+import { DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
  * Envia a resposta salva. O servidor refaz as pendências: se falta algo, recusa, não importa o que
- * a tela diga. O envio entra na fila de eventos para o sistema que mandou o convite.
+ * a tela diga. O envio entra na fila de eventos para o sistema que mandou o convite e para o fluxo
+ * de formulários do n8n, que registra no ERP (`lib/n8n.ts`).
  */
 export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   const limite = limitar(req, "enviar", 10);
@@ -47,7 +50,29 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
         },
       },
     }),
+    prisma.evento.create({
+      data: {
+        tipo: "resposta.enviada",
+        respostaId: resposta.id,
+        destino: DESTINO_N8N,
+        payload: JSON.parse(
+          JSON.stringify(
+            envioParaN8n({
+              respostaId: resposta.id,
+              slug: aberto.convite.formulario.slug,
+              pasta: false,
+              dados,
+              convite: aberto.convite,
+              origem: resposta.origem,
+              enviadaEm: agora,
+            })
+          )
+        ),
+      },
+    }),
   ]);
+  // Tenta entregar já; o que não for fica na fila.
+  entregarDepois((erro) => console.error(JSON.stringify({ rota: "fila", status: 500, erro: erro instanceof Error ? erro.name : typeof erro })));
   const relido = await abrirConvite(params.token);
   return NextResponse.json(relido ? visao(relido) : {}, { headers: SEM_CACHE });
 }

@@ -318,9 +318,21 @@ describe("pasta: envio conferido no servidor", () => {
     expect(l.aceiteEm).toBeInstanceOf(Date);
     expect((l.pendencias as { bloqueia: boolean }[]).some((x) => x.bloqueia)).toBe(false);
 
-    const eventos = await prisma.evento.findMany({ where: { respostaId: id } });
+    const eventos = await prisma.evento.findMany({ where: { respostaId: id, destino: "pastavisa" } });
     expect(eventos).toHaveLength(1);
     expect(eventos[0]).toMatchObject({ destino: "pastavisa", tipo: "resposta.enviada", situacao: "pendente" });
+    // O mesmo envio vai ao fluxo de formulários do n8n (ERP), sem esperar a venda e só com o contato.
+    const n8n = await prisma.evento.findMany({ where: { respostaId: id, destino: "n8n-formularios" } });
+    expect(n8n).toHaveLength(1);
+    expect(n8n[0]).toMatchObject({ tipo: "resposta.enviada", situacao: "pendente" });
+    expect(n8n[0].payload).toMatchObject({
+      formulario: "fichavisa-pasta-personalizada",
+      site: "formularios.treinavisa.com.br",
+      nome: "Cliente",
+      email: "c@exemplo.test",
+      campos: { produto: "Pasta digital", venda: "v-9", painel: `https://formularios.treinavisa.com.br/formularios/${id}` },
+    });
+    expect(Object.keys(n8n[0].payload as object).sort()).toEqual(["campos", "email", "enviado_em", "formulario", "nome", "site"]);
     const payload = eventos[0].payload as Record<string, unknown>;
     expect(payload).toMatchObject({
       origemId: id,
@@ -428,8 +440,10 @@ describe("pasta: CPF da compra e trava depois do envio (LGPD)", () => {
     expect((await salvarAlgo(token)).status).toBe(200);
     expect((await mandar(token)).status).toBe(200);
     // O envio novo substitui o que não foi entregue: o PastaVISA nunca recebe o velho depois.
-    const eventos = await prisma.evento.findMany({ where: { respostaId: id }, orderBy: { criadoEm: "asc" } });
-    expect(eventos.map((e) => e.situacao)).toEqual(["substituido", "pendente"]);
+    for (const destino of ["pastavisa", "n8n-formularios"]) {
+      const eventos = await prisma.evento.findMany({ where: { respostaId: id, destino }, orderBy: { criadoEm: "asc" } });
+      expect(eventos.map((e) => e.situacao)).toEqual(["substituido", "pendente"]);
+    }
 
     await passar24h(id);
     const depois = await (await abrir(pedido(`/api/formulario/x`), p(token))).json();
