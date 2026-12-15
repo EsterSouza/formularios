@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { refDaResposta, storageFileExists } from "@/lib/armazenamento";
 import { DESTINO_PASTAVISA, entregarDepois } from "@/lib/fila";
-import { DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
+import { caminhoNoPainel, DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
+import { criarAvisos } from "@/lib/avisos";
 import { ENVIADA, limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE } from "@/lib/pasta/acesso";
 import { lerArquivos, type ArquivosFormulario } from "@/lib/pasta/arquivos";
 import { formularioDaPasta, payloadDaPasta } from "@/lib/pasta/evento";
@@ -133,6 +134,13 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (!gravou) {
       return NextResponse.json({ error: "Suas respostas mudaram enquanto enviava. Clique em Enviar de novo." }, { status: 409, headers: SEM_CACHE });
     }
+    await criarAvisos({
+      respostaId: resposta.id,
+      slug: formularioDaPasta(dados),
+      cliente: resposta.convite.nome,
+      detalhe: [resposta.convite.produto, aguardaVenda ? "Falta confirmar o pagamento no painel" : null].filter(Boolean).join(" · "),
+      caminho: caminhoNoPainel({ pasta: true, respostaId: resposta.id }),
+    });
     // Tenta entregar já; se o PastaVISA não responder, o evento fica na fila.
     entregarDepois((erro) => logFormulario("fila", 500, erro, respostaId));
     const enviado = await reler(resposta.id);

@@ -217,6 +217,9 @@ function Acoes({ api, f, onMudou }: { api: string; f: Formulario; onMudou: () =>
   const [confirmando, setConfirmando] = useState(false);
   const [venda, setVenda] = useState("");
 
+  const marcarProducao = (emProducao: boolean) =>
+    void pedir("producao", { emProducao }, () => ({ texto: emProducao ? "Marcado como em produção. A cliente não muda mais as respostas." : "Saiu de produção." }));
+
   async function pedir(caminho: string, corpo: object, ok: (d: { link?: string }) => { texto: string; link?: string }) {
     setOcupado(true);
     setMsg(null);
@@ -277,6 +280,11 @@ function Acoes({ api, f, onMudou }: { api: string; f: Formulario; onMudou: () =>
             onClick={() => void pedir("liberar", {}, () => ({ texto: "Liberado. A cliente já pode corrigir pelo mesmo link." }))}
           >
             Liberar para a cliente corrigir
+          </button>
+        )}
+        {f.estado === "enviada" && (
+          <button type="button" className="botao secundario" disabled={ocupado} onClick={() => marcarProducao(!f.travado)}>
+            {f.travado ? "Tirar de produção" : "Marcar como em produção"}
           </button>
         )}
         {!f.travado &&

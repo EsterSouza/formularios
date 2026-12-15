@@ -13,7 +13,10 @@ export default function LayoutDoPainel({ children }: { children: React.ReactNode
           <b>TreinaVISA</b>
           <span>FichaVISA</span>
         </Link>
-        <a href="/api/auth/logout">Sair</a>
+        <nav>
+          <Link href="/formularios/avisos">Avisos</Link>
+          <a href="/api/auth/logout">Sair</a>
+        </nav>
       </header>
       <main>{children}</main>
     </div>

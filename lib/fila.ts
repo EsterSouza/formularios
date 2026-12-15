@@ -17,6 +17,7 @@
 import { waitUntil } from "@vercel/functions";
 import { prisma } from "@/lib/prisma";
 import { alvoN8n, DESTINO_N8N } from "@/lib/n8n";
+import { entregarAvisos } from "@/lib/avisos";
 
 export const DESTINO_PASTAVISA = "pastavisa";
 const MAXIMO_TENTATIVAS = 20;
@@ -116,7 +117,8 @@ async function entregarDestino(destino: Destino, alvo: Alvo, fetcher: typeof fet
  * função viva até a fila terminar. Fora da Vercel (testes, dev), a promessa só roda.
  */
 export function entregarDepois(aoFalhar: (erro: unknown) => void = () => undefined) {
-  waitUntil(entregarFila().then(() => undefined, aoFalhar));
+  // Os avisos da equipe não esperam o PastaVISA nem o n8n responderem.
+  waitUntil(Promise.all([entregarFila().then(() => undefined, aoFalhar), entregarAvisos().catch(aoFalhar)]).then(() => undefined));
 }
 
 /**
@@ -166,8 +168,7 @@ export async function sincronizarComPastavisa<R extends { id: string; estado: st
     select: { respostaId: true },
   });
   const noPastavisa = new Set(entregues.map((e) => e.respostaId).filter((i): i is string => !!i));
-  const perguntar = respostas.filter((r) => noPastavisa.has(r.id)).map((r) => r.id);
-  const resposta = perguntar.length ? await emProducaoNoPastavisa(perguntar, fetcher) : null;
+  const resposta = noPastavisa.size ? await emProducaoNoPastavisa(Array.from(noPastavisa), fetcher) : null;
   const versoes = resposta?.versoes ?? {};
   const novas = (resposta?.ids ?? []).filter((id) => respostas.some((r) => r.id === id && !r.travadaEm));
   if (!novas.length) return { respostas, noPastavisa, versoes };

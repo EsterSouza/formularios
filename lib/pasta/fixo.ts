@@ -15,7 +15,7 @@
 import http from "node:http";
 import https from "node:https";
 import { prisma } from "@/lib/prisma";
-import { PASTA, type RespostaPasta } from "./acesso";
+import { logFormulario, PASTA, type RespostaPasta } from "./acesso";
 import { hashesCpf, soDigitos } from "./cpf";
 import { codigoAberto } from "./linkGuardado";
 
@@ -152,7 +152,7 @@ export async function ligarVenda(conviteId: string, email: string | null | undef
   try {
     const res = await transporteErp.pedir(`${e.url}/api/integracao/pastas?email=${encodeURIComponent(alvo)}`, "GET", e.headers);
     if (res.status !== 200) {
-      console.error(JSON.stringify({ rota: "erp/vendas", status: res.status }));
+      logFormulario("erp-vendas", res.status);
       return false;
     }
     const { itens } = JSON.parse(res.corpo) as { itens?: Venda[] };
@@ -170,7 +170,7 @@ export async function ligarVenda(conviteId: string, email: string | null | undef
     await marcarNoErp(venda.id);
     return true;
   } catch (erro) {
-    console.error(JSON.stringify({ rota: "erp/vendas", status: 500, erro: erro instanceof Error ? erro.name : typeof erro }));
+    logFormulario("erp-vendas", 500, erro);
     return false;
   }
 }

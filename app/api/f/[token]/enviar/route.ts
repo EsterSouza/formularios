@@ -4,7 +4,8 @@ import { bloqueios, calcularPendencias, comArquivos, limparDados } from "@/lib/r
 import { lerArquivos } from "@/lib/pasta/arquivos";
 import { prisma } from "@/lib/prisma";
 import { entregarDepois } from "@/lib/fila";
-import { DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
+import { caminhoNoPainel, DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
+import { criarAvisos } from "@/lib/avisos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
           JSON.stringify(
             envioParaN8n({
               respostaId: resposta.id,
+              conviteId: aberto.convite.id,
               slug: aberto.convite.formulario.slug,
               pasta: false,
               dados,
@@ -71,6 +73,14 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
       },
     }),
   ]);
+  await criarAvisos({
+    respostaId: resposta.id,
+    slug: aberto.convite.formulario.slug,
+    formulario: aberto.convite.formulario.nome,
+    cliente: aberto.convite.nome ?? (typeof dados.nome === "string" ? dados.nome : null),
+    detalhe: aberto.convite.produto ?? "",
+    caminho: caminhoNoPainel({ pasta: false, respostaId: resposta.id, conviteId: aberto.convite.id }),
+  });
   // Tenta entregar já; o que não for fica na fila.
   entregarDepois((erro) => console.error(JSON.stringify({ rota: "fila", status: 500, erro: erro instanceof Error ? erro.name : typeof erro })));
   const relido = await abrirConvite(params.token);

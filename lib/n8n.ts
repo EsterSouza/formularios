@@ -60,9 +60,11 @@ function utmDaResposta(origem: unknown): Record<string, string> | undefined {
 
 export type EnvioFormulario = {
   respostaId: string;
+  /** A ficha do motor genérico abre pelo convite, não pela resposta. */
+  conviteId?: string | null;
   /** O slug do formulário aqui (na pasta, `pasta-personalizada` ou `pasta-alimentacao`). */
   slug: string;
-  /** Pasta tem tela própria no painel (`/formularios/<id>`); o motor genérico, `/formularios/r/<id>`. */
+  /** Pasta tem tela própria no painel (`/formularios/<id>`); o motor genérico, `/formularios/r/<id do convite>`. */
   pasta: boolean;
   dados: unknown;
   convite: { nome?: string | null; email?: string | null; produto?: string | null; refExterna?: string | null; origem?: string | null } | null;
@@ -70,6 +72,10 @@ export type EnvioFormulario = {
   origem?: unknown;
   enviadaEm: Date;
 };
+
+/** Onde o envio abre no painel. */
+export const caminhoNoPainel = (e: Pick<EnvioFormulario, "pasta" | "respostaId" | "conviteId">) =>
+  e.pasta ? `/formularios/${encodeURIComponent(e.respostaId)}` : `/formularios/r/${encodeURIComponent(e.conviteId ?? e.respostaId)}`;
 
 /**
  * O corpo para o fluxo de formulários, sem o `evento_id`: ele é posto na entrega, com o id do
@@ -82,7 +88,7 @@ export function envioParaN8n(e: EnvioFormulario): Objeto {
   const c = e.convite ?? {};
   const email = texto(254, c.email, dados.email, cad.email);
   const campos: Objeto = {
-    painel: `https://${SITE_FORMULARIOS}/formularios/${e.pasta ? "" : "r/"}${encodeURIComponent(e.respostaId)}`,
+    painel: `https://${SITE_FORMULARIOS}${caminhoNoPainel(e)}`,
   };
   const produto = texto(200, c.produto);
   const venda = texto(200, c.refExterna);

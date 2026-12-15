@@ -149,6 +149,22 @@ model Evento {
   @@index([situacao, criadoEm])
 }
 
+/// Quem da equipe é avisado quando uma cliente envia um formulário (15/12/2026).
+model Avisado {
+  id       String   @id @default(cuid())
+  /// push (um navegador), email ou whatsapp
+  canal    String
+  /// Endereço do push, e-mail ou telefone com +55
+  destino  String   @unique
+  /// Nome da pessoa ou do aparelho
+  nome     String
+  /// todos, alimentacao ou demais
+  quais    String   @default("todos")
+  /// Só no push: { p256dh, auth }
+  chaves   Json?
+  criadoEm DateTime @default(now())
+}
+
 /// Chave de cada sistema que conversa com a plataforma. Só o sha256 fica no banco.
 model ChaveIntegracao {
   id          String    @id @default(cuid())

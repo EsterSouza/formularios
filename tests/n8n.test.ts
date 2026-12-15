@@ -167,6 +167,8 @@ describe("n8n: envio da triagem e entrega", () => {
 
   it("o envio grava o evento do n8n, com o contato e sem o RG", async () => {
     const id = await triagemEnviada();
+    // A ficha da triagem abre pelo convite.
+    const { conviteId } = await prisma.resposta.findUniqueOrThrow({ where: { id } });
     const ev = await prisma.evento.findFirstOrThrow({ where: { respostaId: id, destino: "n8n-formularios" } });
     expect(ev).toMatchObject({ tipo: "resposta.enviada", situacao: "pendente" });
     expect(ev.payload).toMatchObject({
@@ -174,7 +176,7 @@ describe("n8n: envio da triagem e entrega", () => {
       nome: "Pessoa Ficticia",
       email: "pessoa@exemplo.test",
       telefone: "(21) 90000-0000",
-      campos: { produto: "Consultoria 360º", convite: "link-fixo", painel: `https://formularios.treinavisa.com.br/formularios/r/${id}` },
+      campos: { produto: "Consultoria 360º", convite: "link-fixo", painel: `https://formularios.treinavisa.com.br/formularios/r/${conviteId}` },
     });
     expect(JSON.stringify(ev.payload)).not.toContain("DETRAN");
   });

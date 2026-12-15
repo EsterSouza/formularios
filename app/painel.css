@@ -15,6 +15,7 @@
 .painel .topo b{font:600 17px var(--font-sora),Sora,Arial,sans-serif}
 .painel .topo span{color:#C9DAF8;margin-left:10px;font-size:14px}
 .painel .topo a{color:#fff;font-size:14px}
+.painel .topo nav{display:flex;gap:24px;align-items:center}
 .painel main{max-width:1200px;margin:0 auto;padding:28px 32px 64px;display:grid;gap:20px}
 .painel .cabeca{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .painel .descricao{color:var(--mudo);margin-top:4px}
@@ -137,6 +138,8 @@
 .painel td{padding:12px}
 .painel tbody tr:hover td{background:#F8FAFE}
 .painel .card:has(>table){padding:0}
+.painel .card:has(>table)>h2:first-child{margin:0}
+.painel .card>h2:first-child+table{margin-top:0}
 .painel .card>table th:first-child,.painel .card>table td:first-child{padding-left:20px}
 .painel .copiar code{background:var(--acento-claro);padding:10px 12px;font-size:15px}
 .painel input:focus,.painel select:focus{border-color:var(--acento)}
@@ -183,3 +186,14 @@
 .painel .card.alertas p.mudo{margin:12px 20px 0}
 .painel .card.alertas ul{margin:8px 0 0;padding:4px 20px 18px 40px;display:grid;gap:8px}
 .painel .card.alertas li::marker{color:var(--azul)}
+
+/* Avisos: um cartão por canal, com a cor da marca em bloco no topo */
+.painel .canais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.painel .canal{display:flex;flex-direction:column;background:var(--cartao);border:1px solid var(--linha);border-radius:16px;overflow:hidden}
+.painel .canal header{background:var(--azul);color:#fff;padding:20px 24px;display:grid;gap:6px;align-content:start;min-height:148px}
+.painel .canal:nth-child(2) header{background:#C2306F}
+.painel .canal:nth-child(3) header{background:var(--marinho)}
+.painel .canal header h2{color:#fff;font-size:20px}
+.painel .canal header p{color:rgba(255,255,255,.9);font-size:15px}
+.painel .canal form{display:grid;gap:14px;padding:20px 24px 24px;flex:1;align-content:start}
+@media (max-width:900px){.painel .canais{grid-template-columns:1fr}.painel .canal header{min-height:0}}
