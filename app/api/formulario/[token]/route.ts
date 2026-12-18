@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { avisarPortalDepois } from "@/lib/aviso-portal";
 import { marcarAcesso } from "@/lib/acesso";
 import { limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE, type RespostaPasta } from "@/lib/pasta/acesso";
 import { emProducao, formularioEnviado, formularioTravado, jaEnviado, lerResposta, TAMANHO_MAXIMO_RESPOSTA, visaoPublica } from "@/lib/pasta/visao";
@@ -17,6 +18,8 @@ export async function GET(req: NextRequest, { params }: Params) {
     const resposta = await respostaPorToken(params.token);
     if (!resposta) return naoEncontrado();
     await marcarAcesso(resposta.convite.id);
+    // Primeira abertura: no portal do InspecVISA a pasta sai de "em espera" para "em preenchimento".
+    if (!resposta.convite.abertoEm) avisarPortalDepois([resposta.id]);
     return NextResponse.json(visaoPublica(resposta), { headers: SEM_CACHE });
   } catch (erro) {
     logFormulario("abrir", 500, erro);

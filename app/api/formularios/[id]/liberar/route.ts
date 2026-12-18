@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
+import { avisarPortalDepois } from "@/lib/aviso-portal";
 import { PARCIAL, respostaPorId } from "@/lib/pasta/acesso";
 import { cpfDaCompra, cpfValido } from "@/lib/pasta/cpf";
 
@@ -39,5 +40,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return true;
   });
   if (!ok) return NextResponse.json({ error: "A produção dessa pasta já começou." }, { status: 409 });
+  if (!soCpf) avisarPortalDepois([r.id]);
   return NextResponse.json({ id: r.id, liberado: !soCpf, cpfTrocado: trocaCpf }, { headers: { "Cache-Control": "no-store" } });
 }
