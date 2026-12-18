@@ -155,7 +155,8 @@
 
 /* ---------- busca de aparelho ---------- */
 .fp .busca{position:relative}
-.fp .busca .lista{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:6px;background:var(--card);border:1.5px solid var(--azul);border-radius:12px;box-shadow:0 12px 28px light-dark(rgba(11,31,58,.14),rgba(0,0,0,.5));max-height:min(380px,55vh);overflow:auto}
+/* No fluxo, e não flutuando: o cartão corta o que passa da borda e o rodapé fixo cobriria o resto. */
+.fp .busca .lista{list-style:none;margin:4px 0 0;padding:6px;background:var(--card);border:1.5px solid var(--azul);border-radius:12px;box-shadow:0 12px 28px light-dark(rgba(11,31,58,.14),rgba(0,0,0,.5));max-height:min(380px,55vh);overflow:auto}
 .fp .busca .lista button{display:block;width:100%;min-height:48px;text-align:left;border:0;background:none;border-radius:8px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}
 .fp .busca .lista button.on{background:var(--azulbg)}
 .fp .busca .lista b{display:block;font-weight:700;font-size:16px}
