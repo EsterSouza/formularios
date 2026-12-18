@@ -34,7 +34,8 @@ function pessoa(p: Obj): string {
   return junta(txt(p.cargo), prof, registro, vinculo, txt(p.carga), txt(p.turno));
 }
 
-export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): Secao[] {
+/** `emailDaCompra`: o e-mail que vale para "usar o mesmo e-mail" (o da compra ou o comercial digitado). */
+export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, emailDaCompra: string | null = null): Secao[] {
   const cad = obj(resposta.cad);
   const rf = obj(cad.rf);
   const eu = obj(resposta.eu);
@@ -54,6 +55,8 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null): 
       titulo: "Cadastro",
       linhas: linhas([
         ["E-mail comercial (a compra veio sem)", txt(cad.email)],
+        ["Telefone", alim ? "" : txt(cad.telefone)],
+        ["E-mail", alim ? "" : cad.mesmoEmail === true ? emailDaCompra || "o mesmo da compra" : txt(cad.emailDoc)],
         ["CNPJ", cad.semCnpj ? "Ainda não tem CNPJ" : txt(cad.cnpj)],
         ["Razão social", txt(rf.razao)],
         ["Nome fantasia", txt(rf.fantasia) || txt(cad.fantasia)],

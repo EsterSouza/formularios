@@ -23,7 +23,7 @@ function ilpiCompleta(): Record<string, string | string[]> {
 }
 
 const RESPOSTA_ILPI = {
-  cad: { cnpj: "00000000000000", rf: { razao: "Lar" }, confere: "sim", ativ: ATIVIDADE_ILPI, func: "sim", horario: "24 horas", versao: "Pasta digital" },
+  cad: { cnpj: "00000000000000", rf: { razao: "Lar" }, confere: "sim", ativ: ATIVIDADE_ILPI, func: "sim", horario: "24 horas", versao: "Pasta digital", telefone: "(21) 3333-4444", mesmoEmail: true },
   papel: "admin",
   equipe: [{ nome: "Ana Enfermeira", vinc: "CLT", prof: "Enfermeira", num: "123", uf: "RJ", cargo: "Responsável técnica", carga: "40 horas", turno: "Segunda a sexta, 8h às 17h" }],
   est: {

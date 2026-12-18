@@ -131,6 +131,16 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     if (!txt(cad.email)) falta("Falta o e-mail comercial.", E.cad);
     else if (!emailValido(txt(cad.email))) falta("Confira o e-mail comercial.", E.cad);
   }
+  // Telefone e e-mail que vão nos documentos (17/12/2026). Alimentação pede o telefone nas perguntas dela.
+  if (!alim) {
+    const tel = txt(cad.telefone).replace(/\D/g, "");
+    if (!tel) falta("Falta o telefone comercial.", E.cad);
+    else if (tel.length < 10) falta("Confira o telefone comercial. Digite com o DDD.", E.cad);
+    if (!sim(cad.mesmoEmail)) {
+      if (!txt(cad.emailDoc)) falta("Falta o e-mail que vai nos documentos.", E.cad);
+      else if (!emailValido(txt(cad.emailDoc))) falta("Confira o e-mail que vai nos documentos.", E.cad);
+    }
+  }
   // Compra sem CPF: a cliente informa (vai cifrado para o convite, nunca para a resposta).
   if (compra.temCpf === false) falta("Falta o CPF de quem comprou.", E.cad);
   if (compra.temCpf) {

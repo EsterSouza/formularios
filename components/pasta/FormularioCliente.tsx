@@ -109,7 +109,7 @@ interface Resposta {
   /** Versão gravada no servidor: duas abas abertas não se apagam sem aviso. */
   _v?: number;
   step: number;
-  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string; cpfConfere: string; email: string };
+  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string; cpfConfere: string; email: string; telefone: string; mesmoEmail: boolean; emailDoc: string };
   papel: string;
   eu: { nome: string; prof: string; profOutra: string; uf: string; num: string };
   equipe: Pessoa[];
@@ -147,7 +147,7 @@ interface Visao {
 
 const vazia = (): Resposta => ({
   step: 0,
-  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "", cpfConfere: "", email: "" },
+  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "", cpfConfere: "", email: "", telefone: "", mesmoEmail: false, emailDoc: "" },
   papel: "",
   eu: { nome: "", prof: "", profOutra: "", uf: "", num: "" },
   equipe: [],
@@ -892,6 +892,26 @@ export function FormularioCliente({ token }: { token: string }) {
             <label className="lb" htmlFor="hor">Horário de funcionamento{!obra && <Req />}</label>
             <Texto id="hor" ph="Ex.: seg a sex, 9h às 19h; sáb, 9h às 14h" valor={c.horario} onChange={(v) => mudar((n) => { n.cad.horario = v; })} />
           </div>
+          {!alim && (
+            <>
+              <div className="q">
+                <label className="lb" htmlFor="tel">Telefone comercial<Req /></label>
+                <span className="hint">Digite o telefone que seus clientes usam para falar com você. Ele vai nos documentos da pasta.</span>
+                <input id="tel" type="tel" inputMode="tel" autoComplete="tel" placeholder="(21) 99999-9999" value={c.telefone} onChange={(e) => mudar((n) => { n.cad.telefone = e.target.value; })} />
+              </div>
+              <div className="q">
+                <span className="lb">E-mail nos documentos<Req /></span>
+                <span className="hint">Este e-mail aparece nos documentos da pasta. Os nossos avisos continuam chegando no e-mail {visao!.compra.temEmail === false ? "que você digitou acima" : "da sua compra"}.</span>
+                <label className="choice">
+                  <input type="checkbox" checked={c.mesmoEmail} onChange={(e) => mudar((n) => { n.cad.mesmoEmail = e.target.checked; })} />
+                  <span>Usar o mesmo e-mail {visao!.compra.temEmail === false ? "que digitei acima" : "da compra"}</span>
+                </label>
+                {!c.mesmoEmail && (
+                  <input id="email-doc" style={{ marginTop: 10 }} type="email" inputMode="email" autoComplete="email" placeholder="contato@seunegocio.com.br" aria-label="E-mail nos documentos" value={c.emailDoc} onChange={(e) => mudar((n) => { n.cad.emailDoc = e.target.value; })} />
+                )}
+              </div>
+            </>
+          )}
         </div>
       </>
     );
@@ -1447,6 +1467,8 @@ export function FormularioCliente({ token }: { token: string }) {
               <tr><td>Atividade</td><td>{r.cad.ativ === "Outra" ? r.cad.ativOutra : r.cad.ativ}</td></tr>
               <tr><td>Situação</td><td>{obra ? "Em obra ou vai abrir" : r.cad.func ? "Funcionando" : ""}</td></tr>
               {visao!.compra.temEmail === false && <tr><td>E-mail comercial</td><td>{r.cad.email}</td></tr>}
+              {!alim && r.cad.telefone && <tr><td>Telefone nos documentos</td><td>{r.cad.telefone}</td></tr>}
+              {!alim && (r.cad.mesmoEmail || r.cad.emailDoc) && <tr><td>E-mail nos documentos</td><td>{r.cad.mesmoEmail ? (visao!.compra.temEmail === false ? r.cad.email : "O mesmo da compra") : r.cad.emailDoc}</td></tr>}
               <tr><td>Versão da pasta</td><td>{versaoEscolhida(r.cad.versao, visao!.compra.versao)}</td></tr>
               {pedeEntrega(versaoEscolhida(r.cad.versao, visao!.compra.versao)) && (
                 <tr><td>Entrega da pasta</td><td>{r.entrega.mesmo ? "No endereço do estabelecimento" : r.entrega.endereco}</td></tr>

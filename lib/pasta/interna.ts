@@ -77,7 +77,7 @@ export function visaoInterna(r: RespostaPasta) {
     aceiteNome: r.aceiteNome,
     livreAte: edicaoLivreAte(r),
     bloqueadoAte: bloqueadoAte(r),
-    secoes: secoesDaResposta(resposta, r.convite.produto),
+    secoes: secoesDaResposta(resposta, r.convite.produto, emailDaCliente(r)),
     arquivos: gruposDeArquivos(arquivos, resposta),
     pendencias: calcularPendencias(resposta, arquivos, dadosDaCompra(r)),
   };

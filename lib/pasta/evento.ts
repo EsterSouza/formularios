@@ -10,9 +10,9 @@ import { emailDaCliente, lerResposta } from "./visao";
  * PDF que vai para o planejamento, sem precisar conhecer as perguntas deste formulário.
  * `arquivos` dá o título de cada campo de arquivo ("logo" → "Logo").
  */
-export function leituraDaPasta(dados: Record<string, unknown>, arquivos: ArquivosFormulario, versaoDaCompra: string | null) {
+export function leituraDaPasta(dados: Record<string, unknown>, arquivos: ArquivosFormulario, versaoDaCompra: string | null, emailDaCompra: string | null = null) {
   return {
-    secoes: secoesDaResposta(dados, versaoDaCompra),
+    secoes: secoesDaResposta(dados, versaoDaCompra, emailDaCompra),
     arquivos: Object.fromEntries(gruposDeArquivos(arquivos, dados).map((g) => [g.chave, g.titulo])),
   };
 }
@@ -38,7 +38,7 @@ export function payloadDaPasta(r: RespostaPasta, pendencias: Pendencia[], enviad
     enviadaEm: enviadaEm.toISOString(),
     compra: { nome: r.convite.nome, email: emailDaCliente(r), versao: r.convite.produto, vendaId: r.convite.refExterna },
     dados,
-    leitura: leituraDaPasta(dados, arquivos, r.convite.produto),
+    leitura: leituraDaPasta(dados, arquivos, r.convite.produto, emailDaCliente(r)),
     arquivos: Object.fromEntries(
       Object.entries(arquivos).map(([chave, lista]) => [chave, lista.map(({ nome, tipo, tamanho, ref }) => ({ nome, tipo, tamanho, ref }))])
     ),

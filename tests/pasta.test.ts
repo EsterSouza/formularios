@@ -63,6 +63,7 @@ import { POST as informarCpfRota } from "@/app/api/formulario/[token]/cpf/route"
 import { cifrarCpf, cpfConfere, cpfValido, decifrarCpf, hashCpf, mascararCpf } from "@/lib/pasta/cpf";
 import { zerarLimites } from "@/lib/pasta/acesso";
 import { calcularPendencias } from "@/lib/pasta/pendencias";
+import { secoesDaResposta } from "@/lib/pasta/leitura";
 import { deleteFormularioFile as apagarDeVerdade, refDaResposta } from "@/lib/armazenamento";
 import { entregarFila, sincronizarComPastavisa } from "@/lib/fila";
 import { POST as comecarRota } from "@/app/api/pasta/route";
@@ -111,7 +112,7 @@ async function mandarArquivo(token: string, chave: string, tipo = "image/jpeg", 
 }
 
 const RESPOSTA_COMPLETA = {
-  cad: { cnpj: "00000000000000", rf: { razao: "X" }, confere: "sim", ativ: "Clínica/Centro de Estética", func: "sim", horario: "seg a sex, 9h às 18h", versao: "Pasta digital" },
+  cad: { cnpj: "00000000000000", rf: { razao: "X" }, confere: "sim", ativ: "Clínica/Centro de Estética", func: "sim", horario: "seg a sex, 9h às 18h", versao: "Pasta digital", telefone: "(21) 3333-4444", mesmoEmail: true },
   papel: "sozinha",
   eu: { nome: "Profissional", prof: "Biomédica", num: "123", uf: "RJ" },
   semAparelhos: true,
@@ -332,7 +333,9 @@ describe("pasta: envio conferido no servidor", () => {
       email: "c@exemplo.test",
       campos: { produto: "Pasta digital", venda: "v-9", painel: `https://formularios.treinavisa.com.br/formularios/${id}` },
     });
-    expect(Object.keys(n8n[0].payload as object).sort()).toEqual(["campos", "email", "enviado_em", "formulario", "nome", "site"]);
+    // Telefone comercial (17/12/2026): o fluxo já lia cad.telefone para o contato no ERP.
+    expect(n8n[0].payload).toMatchObject({ telefone: "(21) 3333-4444" });
+    expect(Object.keys(n8n[0].payload as object).sort()).toEqual(["campos", "email", "enviado_em", "formulario", "nome", "site", "telefone"]);
     const payload = eventos[0].payload as Record<string, unknown>;
     expect(payload).toMatchObject({
       origemId: id,
@@ -1009,6 +1012,51 @@ describe("pasta: compra sem e-mail e sem CPF (link direto do banco)", () => {
   it("e-mail comercial sem cara de e-mail não passa", () => {
     const sem = calcularPendencias({ cad: { email: "contato" } }, {}, { temEmail: false }).map((x) => x.texto);
     expect(sem).toContain("Confira o e-mail comercial.");
+  });
+});
+
+describe("pasta: telefone e e-mail que vão nos documentos (17/12/2026)", () => {
+  const travas = (cad: Record<string, unknown>, compra = {}) =>
+    calcularPendencias({ ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, ...cad } }, {}, compra).filter((x) => x.bloqueia).map((x) => x.texto);
+
+  it("sem telefone ou com telefone sem DDD, trava", () => {
+    expect(travas({ telefone: "" })).toContain("Falta o telefone comercial.");
+    expect(travas({ telefone: "3333-4444" })).toContain("Confira o telefone comercial. Digite com o DDD.");
+    expect(travas({ telefone: "21 3333-4444" }).filter((t) => t.includes("telefone"))).toEqual([]);
+  });
+
+  it('"mesmo e-mail da compra" dispensa o outro; sem marcar, pede um e-mail que pareça e-mail', () => {
+    expect(travas({ mesmoEmail: true, emailDoc: "" }).filter((t) => t.includes("documentos"))).toEqual([]);
+    expect(travas({ mesmoEmail: false, emailDoc: "" })).toContain("Falta o e-mail que vai nos documentos.");
+    expect(travas({ mesmoEmail: false, emailDoc: "contato" })).toContain("Confira o e-mail que vai nos documentos.");
+    expect(travas({ mesmoEmail: false, emailDoc: "contato@clinica.test" }).filter((t) => t.includes("documentos"))).toEqual([]);
+  });
+
+  it("alimentação não pede de novo: o telefone já está nas perguntas dela", () => {
+    const alim = calcularPendencias({ cad: { ativ: "Serviço de alimentação" } }, {}).map((x) => x.texto);
+    expect(alim.filter((t) => t.includes("telefone comercial") || t.includes("documentos"))).toEqual([]);
+  });
+
+  it("o relatório leva Telefone e E-mail, com o e-mail da compra quando ela marca o mesmo", () => {
+    const linhas = (cad: Record<string, unknown>, emailDaCompra: string | null) =>
+      Object.fromEntries(secoesDaResposta({ cad: { ...RESPOSTA_COMPLETA.cad, ...cad } }, "Pasta digital", emailDaCompra)[0].linhas);
+    expect(linhas({ mesmoEmail: true }, "compra@cliente.test")).toMatchObject({ Telefone: "(21) 3333-4444", "E-mail": "compra@cliente.test" });
+    expect(linhas({ mesmoEmail: false, emailDoc: "contato@clinica.test" }, "compra@cliente.test")["E-mail"]).toBe("contato@clinica.test");
+    expect(linhas({ telefone: "", mesmoEmail: false, emailDoc: "" }, null)).not.toHaveProperty("Telefone");
+  });
+
+  it("no envio, o PastaVISA recebe o e-mail da compra quando ela marca o mesmo", async () => {
+    const res0 = await criar(pedido("/api/formularios", { method: "POST", ...json({ nome: "Cliente", email: "c@exemplo.test", versao: "Pasta digital", cpf: "529.982.247-25", vendaId: "v-9" }) }));
+    const { id, link } = await res0.json();
+    const token = link.split("/pasta/")[1];
+    await prontoParaEnviar(token, { ...RESPOSTA_COMPLETA, cad: { ...RESPOSTA_COMPLETA.cad, cpfConfere: "sim" } });
+    expect((await enviar(pedido(`/api/formulario/x/enviar`, { method: "POST" }), p(token))).status).toBe(200);
+    const evento = await prisma.evento.findFirstOrThrow({ where: { respostaId: id } });
+    const payload = evento.payload as { compra: { email: string }; leitura: { secoes: Array<{ linhas: [string, string][] }> } };
+    const cadastro = Object.fromEntries(payload.leitura.secoes[0].linhas);
+    expect(cadastro["E-mail"]).toBe("c@exemplo.test");
+    expect(payload.compra.email).toBe("c@exemplo.test");
+    expect(cadastro.Telefone).toBe("(21) 3333-4444");
   });
 });
 
