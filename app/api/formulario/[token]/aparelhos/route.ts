@@ -29,7 +29,8 @@ export async function GET(req: NextRequest, { params }: Params) {
 
     const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/rpc/anvisa_buscar_aparelho`, {
       method: "POST",
-      headers: { apikey: anon, Authorization: `Bearer ${anon}`, "Content-Type": "application/json" },
+      // No Supabase compartilhado a função mora no schema `inspecvisa`, e não no padrão da API.
+      headers: { apikey: anon, Authorization: `Bearer ${anon}`, "Content-Type": "application/json", "Content-Profile": "inspecvisa" },
       body: JSON.stringify({ p_termo: termo, p_chave: chave }),
       signal: AbortSignal.timeout(6000),
       cache: "no-store",
