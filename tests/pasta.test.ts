@@ -1452,3 +1452,56 @@ describe("pasta: link guardado e apagar (painel)", () => {
     expect(await prisma.resposta.count()).toBe(1);
   });
 });
+
+describe("pasta: aviso ao portal do InspecVISA", () => {
+  const rede = vi.fn();
+  const avisos = () => rede.mock.calls.filter(([url]) => String(url).endsWith("/rpc/sanitary_folder_notify")).map(([, init]) => JSON.parse(init.body).p_folders);
+  const ultimo = async (stage: string) =>
+    vi.waitFor(() => {
+      expect(avisos().at(-1)?.[0]).toMatchObject({ source: "fichavisa", stage });
+      return avisos().at(-1)![0] as Record<string, unknown>;
+    });
+  beforeEach(() => {
+    rede.mockReset().mockImplementation(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", rede);
+    vi.stubEnv("INSPECVISA_SUPABASE_URL", "https://inspecvisa.test");
+    vi.stubEnv("INSPECVISA_SUPABASE_ANON_KEY", "publica");
+    vi.stubEnv("INSPECVISA_CHAVE_CONSULTA", "chave");
+    return () => void vi.unstubAllGlobals();
+  });
+
+  it("conta quando o link nasce, quando a cliente abre, envia e volta a corrigir", async () => {
+    const { token, id } = await novoFormulario();
+    expect(await ultimo("espera")).toEqual({ source: "fichavisa", external_id: id, stage: "espera", name: "Cliente da compra", email: "c@exemplo.test", document: null });
+
+    admin.negar = true;
+    await abrir(pedido(`/api/formulario/${token}`), p(token));
+    await ultimo("preenchendo");
+    const antes = avisos().length;
+    await abrir(pedido(`/api/formulario/${token}`), p(token));
+    expect(avisos().length).toBe(antes);
+
+    await prontoParaEnviar(token);
+    expect((await enviar(pedido(`/api/formulario/${token}/enviar`, { method: "POST" }), p(token))).status).toBe(200);
+    // Das respostas só vai o CNPJ, que liga o formulário ao cliente.
+    expect(Object.keys(await ultimo("enviado")).sort()).toEqual(["document", "email", "external_id", "name", "source", "stage"]);
+
+    await liberar(pedido(`/api/formulario/${token}/liberar`, { method: "POST" }), p(token));
+    await ultimo("preenchendo");
+  });
+
+  it("abrir a lista do painel manda todas de novo, e o InspecVISA fora do ar não atrapalha", async () => {
+    await novoFormulario("Uma");
+    await novoFormulario("Outra");
+    await vi.waitFor(() => expect(avisos().length).toBe(2));
+    rede.mockClear();
+    expect((await listar(pedido("/api/formularios"))).status).toBe(200);
+    await vi.waitFor(() => expect(avisos().at(-1)).toHaveLength(2));
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    rede.mockRejectedValue(new Error("fora do ar"));
+    expect((await listar(pedido("/api/formularios"))).status).toBe(200);
+    await vi.waitFor(() => expect(log.mock.calls.flat().join()).toContain("aviso-portal"));
+    log.mockRestore();
+  });
+});

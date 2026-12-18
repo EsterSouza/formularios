@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { avisarPortalDepois } from "@/lib/aviso-portal";
 import { criarLink, formularioDaPasta, limitar, logFormulario, PASTA, PASTA_ALIMENTACAO, SEM_CACHE } from "@/lib/pasta/acesso";
 import { ATIVIDADE_ALIMENTACAO } from "@/lib/pasta/alimentacao";
 import { cpfDaCompra, cpfValido, soDigitos } from "@/lib/pasta/cpf";
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
       dados: { cad: { ...(ehCpf ? {} : { cnpj: documento }), ...(alimentacao ? { ativ: ATIVIDADE_ALIMENTACAO } : {}) } },
     });
     await ligarVenda(criado.conviteId, email);
+    avisarPortalDepois([criado.id]);
     logFormulario("comecar", 201, undefined, criado.id);
     return NextResponse.json({ codigo: criado.token }, { status: 201, headers: SEM_CACHE });
   } catch (e) {

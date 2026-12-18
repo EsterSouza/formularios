@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { avisarPortalDepois } from "@/lib/aviso-portal";
 import { ENVIADA, limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE } from "@/lib/pasta/acesso";
 import { cpfConfere } from "@/lib/pasta/cpf";
 import { edicaoLivreAte, emProducao, formularioEnviado, formularioTravado, visaoPublica } from "@/lib/pasta/visao";
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       const atual = await reler(id);
       if (!atual) return naoEncontrado();
       if (formularioTravado(atual)) return emProducao();
+      avisarPortalDepois([id]);
       logFormulario("liberar", 200, undefined, id);
       return NextResponse.json(visaoPublica(atual), { headers: SEM_CACHE });
     }
@@ -85,6 +87,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (!atual) return naoEncontrado();
     if (formularioTravado(atual)) return emProducao();
     if (!naoTravado.count && atual.convite.liberarBloqueadoAte) return bloqueado(atual.convite.liberarBloqueadoAte);
+    avisarPortalDepois([id]);
     logFormulario("liberar", 200, undefined, id);
     return NextResponse.json(visaoPublica(atual), { headers: SEM_CACHE });
   } catch (erro) {

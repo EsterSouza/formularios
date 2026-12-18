@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { avisarPortalDepois } from "@/lib/aviso-portal";
 import { refDaResposta, storageFileExists } from "@/lib/armazenamento";
 import { DESTINO_PASTAVISA, entregarDepois } from "@/lib/fila";
 import { caminhoNoPainel, DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
@@ -141,6 +142,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       detalhe: [resposta.convite.produto, aguardaVenda ? "Falta confirmar o pagamento no painel" : null].filter(Boolean).join(" · "),
       caminho: caminhoNoPainel({ pasta: true, respostaId: resposta.id }),
     });
+    avisarPortalDepois([resposta.id]);
     // Tenta entregar já; se o PastaVISA não responder, o evento fica na fila.
     entregarDepois((erro) => logFormulario("fila", 500, erro, respostaId));
     const enviado = await reler(resposta.id);

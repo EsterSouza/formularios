@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/authorization";
+import { avisarPortalDepois } from "@/lib/aviso-portal";
 import { entregarDepois, sincronizarComPastavisa } from "@/lib/fila";
 import { ligarVendasPendentes } from "@/lib/pasta/fixo";
 import { criarLink, formularioDaPasta, PASTA, PASTA_ALIMENTACAO } from "@/lib/pasta/acesso";
@@ -33,6 +34,8 @@ export async function GET(req: NextRequest) {
   // Rede de segurança: o que ficou na fila (PastaVISA fora do ar ou venda que acabou de ligar) sai agora.
   entregarDepois();
   const sinc = await sincronizarComPastavisa(respostas);
+  // E o portal do InspecVISA confere a situação de todas, inclusive do aviso que se perdeu.
+  avisarPortalDepois(sinc.respostas.map((r) => r.id));
   const formularios = sinc.respostas.flatMap((r) =>
     r.convite
       ? [{ ...itemDaLista({ ...r, convite: r.convite }), noPastavisa: sinc.noPastavisa.has(r.id), versaoNoPastavisa: sinc.versoes[r.id] ?? null }]
@@ -83,6 +86,7 @@ export async function POST(req: NextRequest) {
   });
   if (!criado) return NextResponse.json({ error: "Esta venda já tem formulário." }, { status: 409 });
   const { id, token, expiraEm } = criado;
+  avisarPortalDepois([id]);
   return NextResponse.json(
     { id, link: `${req.nextUrl.origin}/pasta/${token}`, expiraEm },
     { status: 201, headers: PRIVADO }
