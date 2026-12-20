@@ -52,7 +52,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (typeof nome !== "string" || !nome.trim()) return falha("Nome do arquivo ausente.");
     const recusa = conferirAnexo(aberto.definicao, await arquivosDe(respostaId), chave, tipo, tamanho);
     if (recusa) return falha(recusa);
-    const assinado = await createSignedStorageUpload(caminhoArquivo(respostaId, chave as string, nome), { tipo: tipo as string, tamanho: tamanho as number });
+    const assinado = await createSignedStorageUpload(caminhoArquivo(respostaId, chave as string, nome), { tamanho: tamanho as number });
     if (!assinado) return falha("Envio de arquivo indisponível agora.", 503);
     const registro = { ref: assinado.ref, nome: nome.slice(-120), tipo: tipo as string, tamanho: tamanho as number, em: new Date().toISOString() };
     const indice = await anotar(aberto, respostaId, chave as string, registro);

@@ -132,7 +132,7 @@ async function prepararUploadDireto(req: NextRequest, resposta: RespostaPasta) {
   const recusa = conferirArquivo(lerArquivos(resposta.arquivos), chave, tipo, tamanho);
   if (recusa) return NextResponse.json({ error: recusa }, { status: 400 });
 
-  const assinado = await createSignedStorageUpload(caminhoArquivo(resposta.id, chave as string, nome), { tipo: tipo as string, tamanho: tamanho as number });
+  const assinado = await createSignedStorageUpload(caminhoArquivo(resposta.id, chave as string, nome), { tamanho: tamanho as number });
   if (!assinado) return NextResponse.json({ error: "Envio de arquivo indisponível agora." }, { status: 503 });
   // Anotado já na assinatura; o envio confere no Storage que o arquivo chegou antes de aceitar
   // foto, logo ou rubrica como entregue.

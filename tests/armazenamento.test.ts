@@ -81,28 +81,27 @@ describe("referência de arquivo", () => {
 });
 
 describe("driver s3", () => {
-  it("upload direto: URL pré-assinada de PUT, path-style, com tipo e tamanho na assinatura", async () => {
+  it("upload direto: URL pré-assinada de PUT, path-style, com o tamanho na assinatura e sem o tipo", async () => {
     s3DeTeste();
-    const assinado = await createSignedStorageUpload("r1/projeto/planta baixa.pdf", { tipo: "application/pdf", tamanho: 12_000_000 });
+    const assinado = await createSignedStorageUpload("r1/projeto/planta baixa.pdf", { tamanho: 12_000_000 });
     expect(assinado?.ref).toBe("s3://pastavisa/storage/formularios/r1/projeto/planta_baixa.pdf");
-    const envio = assinado!.envio as { url: string; headers: Record<string, string> };
+    const envio = assinado!.envio as { url: string };
     const url = new URL(envio.url);
     expect(url.origin).toBe("https://storage.exemplo.test");
     expect(url.pathname).toBe("/pastavisa/storage/formularios/r1/projeto/planta_baixa.pdf");
     expect(url.searchParams.get("X-Amz-Algorithm")).toBe("AWS4-HMAC-SHA256");
     expect(url.searchParams.get("X-Amz-Credential")).toMatch(/^chave-de-teste\/\d{8}\/garage\/s3\/aws4_request$/);
-    expect(url.searchParams.get("X-Amz-SignedHeaders")!.split(";")).toEqual(["content-length", "content-type", "host"]);
+    expect(url.searchParams.get("X-Amz-SignedHeaders")!.split(";")).toEqual(["content-length", "host"]);
     expect(Number(url.searchParams.get("X-Amz-Expires"))).toBe(900);
     // Nada que o navegador não mande sozinho: sem checksum do SDK na URL.
     expect([...url.searchParams.keys()].filter((k) => /checksum/i.test(k))).toEqual([]);
-    expect(envio.headers).toEqual({ "Content-Type": "application/pdf" });
     expect(envio.url).not.toContain("segredo-de-teste");
   });
 
   it("sem as chaves do S3, o upload direto falha em vez de assinar errado", async () => {
     s3DeTeste();
     vi.stubEnv("S3_SECRET_ACCESS_KEY", "");
-    await expect(createSignedStorageUpload("r1/projeto/a.pdf", { tipo: "application/pdf", tamanho: 10 })).rejects.toThrow(/S3_ENDPOINT/);
+    await expect(createSignedStorageUpload("r1/projeto/a.pdf", { tamanho: 10 })).rejects.toThrow(/S3_ENDPOINT/);
   });
 
   it("links de leitura: as duas formas de ref saem do bucket do S3, com a mesma chave", async () => {

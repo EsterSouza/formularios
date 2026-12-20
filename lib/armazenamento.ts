@@ -153,22 +153,23 @@ export function aceitaUploadDireto(): boolean {
 /**
  * O que a rota devolve ao navegador para ele mandar o arquivo direto (`lib/uploadDireto.ts` usa):
  * - Supabase: os mesmos campos de sempre, para `uploadToSignedUrl`;
- * - S3: uma URL pré-assinada de PUT e os cabeçalhos que entraram na assinatura.
+ * - S3: uma URL pré-assinada de PUT.
  */
 export type EnvioDireto =
   | { supabaseUrl: string; supabaseAnonKey: string; bucket: string; path: string; token: string }
-  | { url: string; headers: Record<string, string> };
+  | { url: string };
 
 const VALIDADE_DO_UPLOAD = 15 * 60;
 
 /**
- * Upload direto do navegador para o Storage. `arquivo` é o tipo e o tamanho já conferidos pela
- * rota: no S3 os dois entram na assinatura, e o bucket recusa um PUT com outro tipo ou tamanho.
+ * Upload direto do navegador para o Storage. `tamanho` já foi conferido pela rota: no S3 ele entra na
+ * assinatura, e o bucket recusa um PUT com outro tamanho. O tipo fica de fora (ver `lib/uploadDireto.ts`);
+ * quem vale é o anotado no banco.
  * Devolve null quando falta a configuração pública do Supabase (a rota responde 503).
  */
 export async function createSignedStorageUpload(
   caminho: string,
-  arquivo: { tipo?: string; tamanho?: number } = {}
+  arquivo: { tamanho?: number } = {}
 ): Promise<{ ref: string; envio: EnvioDireto } | null> {
   const driver = storageDriver();
   const relativo = `${AREA}${caminhoLimpo(caminho)}`;
@@ -183,18 +184,14 @@ export async function createSignedStorageUpload(
     return { ref: montarRef("supabase", relativo), envio: { supabaseUrl, supabaseAnonKey, bucket, path: relativo, token: data.token } };
   }
   if (driver === "s3") {
-    const tipo = arquivo.tipo || undefined;
     const tamanho = Number.isInteger(arquivo.tamanho) && arquivo.tamanho! > 0 ? arquivo.tamanho : undefined;
-    const assinados = new Set<string>();
-    if (tipo) assinados.add("content-type");
-    if (tamanho) assinados.add("content-length");
     const url = await getSignedUrl(
       s3(),
-      new PutObjectCommand({ Bucket: bucketDe("s3"), Key: relativo, ContentType: tipo, ContentLength: tamanho }),
-      { expiresIn: VALIDADE_DO_UPLOAD, signableHeaders: assinados }
+      new PutObjectCommand({ Bucket: bucketDe("s3"), Key: relativo, ContentLength: tamanho }),
+      { expiresIn: VALIDADE_DO_UPLOAD, signableHeaders: new Set(tamanho ? ["content-length"] : []) }
     );
     // O `Content-Length` o navegador manda sozinho, com o tamanho do arquivo.
-    return { ref: montarRef("s3", relativo), envio: { url, headers: tipo ? { "Content-Type": tipo } : {} } };
+    return { ref: montarRef("s3", relativo), envio: { url } };
   }
   throw new Error("Upload direto só com Storage remoto");
 }
