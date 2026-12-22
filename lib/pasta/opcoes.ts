@@ -134,7 +134,6 @@ export function servicoVago(proc: string): string | null {
   return null;
 }
 
-export const noCatalogo = (proc: string) => CATALOGO_SERVICOS.some((c) => semAcento(c) === semAcento(proc));
 export { semAcento };
 
 /** Versões da Pasta Personalizada, com os nomes do planner comercial (`FormatStep`). */

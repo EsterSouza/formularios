@@ -14,7 +14,6 @@ import {
   TERCEIRIZADOS_FIXOS,
   VIAS,
   cnpjValido,
-  noCatalogo,
   semAcento,
   servicoVago,
   VERSOES_PASTA,
@@ -1075,7 +1074,7 @@ export function FormularioCliente({ token }: { token: string }) {
           />
           {avisoAparelho && <p className="note w">{avisoAparelho}</p>}
           <button className="link" type="button" onClick={() => adicionar({})}>
-            Não sei o nome nem o registro: enviar foto da etiqueta
+            Não sei o nome exato nem o registro: enviar foto da etiqueta
           </button>
         </div>
         )}
@@ -1095,7 +1094,12 @@ export function FormularioCliente({ token }: { token: string }) {
                   </p>
                 ) : (
                   <>
-                    {!a.nome && !a.reg && <p className="help">Envie a foto da etiqueta ou do aparelho mostrando a marca e o modelo.</p>}
+                    <div className="q">
+                      <label className="lb">Nome do aparelho<Req /></label>
+                      <Texto ph="Ex.: laser de depilação" valor={a.nome} onChange={(v) => mudar((n) => { n.aparelhos[i].nome = v; })} />
+                      <span className="hint">Escreva um nome que diferencie este aparelho dos outros. Ele vai aparecer na etapa Serviços.</span>
+                    </div>
+                    {!a.reg && <p className="help">Envie a foto da etiqueta ou do aparelho mostrando a marca e o modelo.</p>}
                     {Arquivo({ chave: `et${a.id}`, rotulo: "Foto da etiqueta", aceita: "image/*" })}
                   </>
                 )}
@@ -1176,8 +1180,8 @@ export function FormularioCliente({ token }: { token: string }) {
                   <label className="lb">Aparelho usado</label>
                   <select value={s.ap} onChange={(e) => mudar((n) => { n.servicos[i].ap = e.target.value; })}>
                     <option value="">Não usa aparelho</option>
-                    {r.aparelhos.map((a) => (
-                      <option key={a.id} value={a.id}>{a.nome || "Aparelho sem nome"}</option>
+                    {r.aparelhos.map((a, i) => (
+                      <option key={a.id} value={a.id}>{a.nome || (a.reg ? `Registro ${a.reg}` : `Aparelho ${i + 1}`)}</option>
                     ))}
                   </select>
                 </div>
@@ -2009,7 +2013,7 @@ function CampoServico({ id, valor, catalogo, onChange }: { id: string; valor: st
         <p className="note w">&quot;{valor.trim()}&quot; é muito geral. {vago}</p>
       ) : (
         <span className="hint" style={{ marginTop: 6 }}>
-          {valor.trim() && !noCatalogo(valor) ? "Esse serviço não está na lista. Tudo bem, vamos analisar no planejamento." : "Escolha da lista ou digite o nome."}
+          Escolha da lista ou digite o nome.
         </span>
       )}
     </div>

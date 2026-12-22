@@ -863,15 +863,21 @@ describe("pendências da pasta", () => {
     expect(interno.some((x) => x.interno && x.texto.includes("salão de embelezamento"))).toBe(true);
   });
 
-  it("aparelho basta com nome, registro ou foto; alugado pede a empresa", () => {
+  it("aparelho sempre pede o nome, mesmo com foto ou registro; alugado pede a empresa", () => {
     const textos = (aparelhos: unknown[], arquivos = {}) => calcularPendencias({ ...RESPOSTA_COMPLETA, aparelhos }, arquivos).map((x) => x.texto);
-    const semNada = "Falta o nome, o registro ou a foto do aparelho 1.";
-    expect(textos([{ id: "a1" }])).toContain(semNada);
-    expect(textos([{ id: "a1", nome: "Laser" }])).not.toContain(semNada);
-    expect(textos([{ id: "a1" }], { eta1: [{}] })).not.toContain(semNada);
+    const semNome = "Falta o nome do aparelho 1.";
+    expect(textos([{ id: "a1" }])).toContain(semNome);
+    expect(textos([{ id: "a1", nome: "Laser" }])).not.toContain(semNome);
+    expect(textos([{ id: "a1" }], { eta1: [{}] })).toContain(semNome);
+    expect(textos([{ id: "a1", reg: "80000000001" }])).toContain(semNome);
     expect(textos([{ id: "a1", nome: "Laser", posse: "Alugado" }])).toContain('Falta a empresa que aluga o aparelho "Laser".');
     expect(textos([{ id: "a1", nome: "Laser", posse: "Alugado", nsLoc: true }])).not.toContain('Falta a empresa que aluga o aparelho "Laser".');
     expect(textos([{ id: "a1", nome: "Laser" }])).toContain('Falta escolher em qual serviço você usa o aparelho "Laser".');
+  });
+
+  it("serviço com nome diferente das sugestões não gera aviso", () => {
+    const p = calcularPendencias({ ...RESPOSTA_COMPLETA, servicos: [{ proc: "Micropigmentação labial", area: ["Facial"] }] }, {});
+    expect(p.some((x) => x.texto.includes("Micropigmentação labial"))).toBe(false);
   });
 
   it("aviso de competência é só da Ester e não vai para a tela da cliente", async () => {

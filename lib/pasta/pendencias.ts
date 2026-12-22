@@ -18,7 +18,6 @@ import {
   SERVICOS_SAUDE,
   TERCEIRIZADOS_FIXOS,
   cnpjValido,
-  noCatalogo,
   servicoVago,
   versaoDaCompra,
 } from "./opcoes";
@@ -207,8 +206,8 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   if (!aparelhos.length && !sim(r.semAparelhos)) falta("Falta cadastrar os aparelhos ou marcar que não usa.", E.ap);
   aparelhos.forEach((a, i) => {
     const nome = txt(a.nome) || txt(a.reg) || `Aparelho ${i + 1}`;
-    // Basta um: nome, registro ou foto da etiqueta (03/12).
-    if (!txt(a.nome) && !txt(a.reg) && !temArquivo(`et${txt(a.id)}`)) falta(`Falta o nome, o registro ou a foto do aparelho ${i + 1}.`, E.ap);
+    // O nome é sempre obrigatório, mesmo com foto ou registro: é por ele que a cliente acha o aparelho nos serviços (22/12).
+    if (!txt(a.nome)) falta(`Falta o nome do aparelho ${i + 1}.`, E.ap);
     if (txt(a.posse) === "Alugado" && !txt(a.loc)) {
       if (sim(a.nsLoc)) aviso(`a cliente não sabe a empresa que aluga o aparelho "${nome}".`);
       else falta(`Falta a empresa que aluga o aparelho "${nome}".`, E.ap);
@@ -228,7 +227,6 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     }
     const vago = servicoVago(proc);
     if (vago) falta(`"${proc}" é muito geral. ${vago}`, E.sv);
-    else if (!noCatalogo(proc)) aviso(`serviço fora da lista: "${proc}".`);
     if (embel && SERVICOS_SAUDE.has(proc)) aviso(`salão de embelezamento com serviço de saúde ("${proc}"). Conferir a atividade.`);
     const vias = strs(s.vias);
     if (/oz[oô]n/i.test(proc) && vias.some((v) => !VIAS_OZONIO_SEM_ALERTA.has(v))) {
