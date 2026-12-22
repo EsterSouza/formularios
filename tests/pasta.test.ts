@@ -875,6 +875,18 @@ describe("pendências da pasta", () => {
     expect(textos([{ id: "a1", nome: "Laser" }])).toContain('Falta escolher em qual serviço você usa o aparelho "Laser".');
   });
 
+  it("sem registro pede a foto da etiqueta, menos quando a cliente ainda não tem o aparelho", () => {
+    const pend = (a: object, arquivos = {}) => calcularPendencias({ ...RESPOSTA_COMPLETA, aparelhos: [{ id: "a1", nome: "Laser", ...a }] }, arquivos as never);
+    const semFoto = 'Falta a foto da etiqueta do aparelho "Laser".';
+    const aviso = 'Aviso interno: a cliente ainda não tem o aparelho "Laser". Pedir marca, modelo e registro quando comprar.';
+    expect(pend({}).find((x) => x.texto === semFoto)?.bloqueia).toBe(true);
+    expect(pend({}, { eta1: [{}] }).map((x) => x.texto)).not.toContain(semFoto);
+    expect(pend({ reg: "80000000001" }).map((x) => x.texto)).not.toContain(semFoto);
+    const naoTem = pend({ naoTem: true });
+    expect(naoTem.map((x) => x.texto)).not.toContain(semFoto);
+    expect(naoTem.find((x) => x.texto === aviso)).toMatchObject({ bloqueia: false, interno: true });
+  });
+
   it("serviço com nome diferente das sugestões não gera aviso", () => {
     const p = calcularPendencias({ ...RESPOSTA_COMPLETA, servicos: [{ proc: "Micropigmentação labial", area: ["Facial"] }] }, {});
     expect(p.some((x) => x.texto.includes("Micropigmentação labial"))).toBe(false);

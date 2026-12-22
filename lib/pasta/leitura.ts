@@ -98,7 +98,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, e
                 txt(a.empresa),
                 txt(a.situacao),
                 a.sel ? "escolhido na lista da Anvisa" : "digitado pela cliente",
-                txt(a.posse) === "Alugado" ? `alugado de ${a.nsLoc ? "(não tem a informação)" : junta(txt(a.loc), txt(a.locCnpj))}` : "próprio"
+                txt(a.posse) === "Alugado" ? `alugado de ${a.nsLoc ? "(não tem a informação)" : junta(txt(a.loc), txt(a.locCnpj))}` : !txt(a.reg) && a.naoTem ? "ainda não tem" : "próprio"
               ),
             ])
           ),

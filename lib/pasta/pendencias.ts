@@ -208,6 +208,11 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     const nome = txt(a.nome) || txt(a.reg) || `Aparelho ${i + 1}`;
     // O nome é sempre obrigatório, mesmo com foto ou registro: é por ele que a cliente acha o aparelho nos serviços (22/12).
     if (!txt(a.nome)) falta(`Falta o nome do aparelho ${i + 1}.`, E.ap);
+    // Sem registro, a foto da etiqueta é obrigatória, menos para quem ainda vai comprar o aparelho (22/12).
+    if (!txt(a.reg)) {
+      if (sim(a.naoTem)) aviso(`a cliente ainda não tem o aparelho "${nome}". Pedir marca, modelo e registro quando comprar.`);
+      else if (!temArquivo(`et${txt(a.id)}`)) falta(`Falta a foto da etiqueta do aparelho "${nome}".`, E.ap);
+    }
     if (txt(a.posse) === "Alugado" && !txt(a.loc)) {
       if (sim(a.nsLoc)) aviso(`a cliente não sabe a empresa que aluga o aparelho "${nome}".`);
       else falta(`Falta a empresa que aluga o aparelho "${nome}".`, E.ap);

@@ -98,7 +98,7 @@ const ATIVIDADES_COM_EQUIPE = [ATIVIDADE_ILPI, ATIVIDADE_ALIMENTACAO];
 /** `nsCnpj`, `nsNum`: a cliente marcou "Não tenho essa informação". */
 type Pessoa = { nome: string; vinc: string; cnpj: string; nsCnpj: boolean; prof: string; profOutra: string; uf: string; num: string; nsNum: boolean; cargo: string; carga: string; turno: string };
 /** `sel`: escolhido na lista da Anvisa. `posse`: "Alugado" ou vazio (próprio). */
-type Aparelho = { id: string; nome: string; marca: string; reg: string; empresa: string; situacao: string; tom: string; sel: boolean; posse: string; loc: string; locCnpj: string; nsLoc: boolean };
+type Aparelho = { id: string; nome: string; marca: string; reg: string; empresa: string; situacao: string; tom: string; sel: boolean; posse: string; loc: string; locCnpj: string; nsLoc: boolean; naoTem?: boolean };
 type AchadoAnvisa = { nome: string; registro: string; empresa: string | null; situacao: string; tom: string };
 type Servico = { proc: string; area: string[]; regioes: string; vias: string[]; viaOutra: string; prod: string; ap: string; quem: string[] };
 type Terceiro = { serv: string; nome: string; cnpj: string; ns: boolean };
@@ -1099,8 +1099,16 @@ export function FormularioCliente({ token }: { token: string }) {
                       <Texto ph="Ex.: laser de depilação" valor={a.nome} onChange={(v) => mudar((n) => { n.aparelhos[i].nome = v; })} />
                       <span className="hint">Escreva um nome que diferencie este aparelho dos outros. Ele vai aparecer na etapa Serviços.</span>
                     </div>
-                    {!a.reg && <p className="help">Envie a foto da etiqueta ou do aparelho mostrando a marca e o modelo.</p>}
-                    {Arquivo({ chave: `et${a.id}`, rotulo: "Foto da etiqueta", aceita: "image/*" })}
+                    {!a.reg && (
+                      <div className="q">
+                        <label className="choice">
+                          <input type="checkbox" checked={!!a.naoTem} onChange={(e) => mudar((n) => { n.aparelhos[i].naoTem = e.target.checked; })} />
+                          <span>Ainda não tenho este aparelho</span>
+                        </label>
+                      </div>
+                    )}
+                    {!a.reg && !a.naoTem && <p className="help">Envie a foto da etiqueta ou do aparelho mostrando a marca e o modelo.</p>}
+                    {(!a.naoTem || (arquivos[`et${a.id}`]?.length ?? 0) > 0) && Arquivo({ chave: `et${a.id}`, rotulo: "Foto da etiqueta", obrigatorio: !a.reg && !a.naoTem, aceita: "image/*" })}
                   </>
                 )}
                 {a.sel && a.tom === "ruim" && (
