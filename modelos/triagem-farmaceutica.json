@@ -1,0 +1,68 @@
+{
+  "titulo": "Triagem farmacêutica",
+  "seusDados": "parceira",
+  "agradecimento": "Recebido. A consultora farmacêutica parceira analisa as respostas e prepara a proposta. Dúvidas? Fale no WhatsApp (21) 99339-7315.",
+  "etapas": [
+    {
+      "id": "voce",
+      "nome": "Você",
+      "titulo": "Quem preenche",
+      "descricao": "Não sabe uma resposta? Marque \"Não tenho essa informação\" e siga.",
+      "campos": [
+        {"id": "nome", "tipo": "texto", "rotulo": "Seu nome completo", "obrigatorio": true},
+        {"id": "email", "tipo": "email", "rotulo": "E-mail", "dica": "Nele chega a proposta.", "obrigatorio": true},
+        {"id": "telefone", "tipo": "telefone", "rotulo": "Telefone", "dica": "Digite um número com WhatsApp.", "exemplo": "(21) 99999-9999", "obrigatorio": true}
+      ]
+    },
+    {
+      "id": "empresa",
+      "nome": "Empresa",
+      "titulo": "Dados da empresa",
+      "descricao": "Ainda não abriu o CNPJ? Marque \"Não tenho essa informação\".",
+      "campos": [
+        {"id": "cnpj", "tipo": "cnpj", "rotulo": "CNPJ", "dica": "Digite o CNPJ. Puxamos a razão social, o nome fantasia e o endereço.", "naoSei": true, "obrigatorio": true, "receita": {"razao": "razao", "fantasia": "fantasia", "endereco": "endereco", "municipio": "municipio"}},
+        {"id": "razao", "tipo": "texto", "rotulo": "Razão social", "naoSei": true, "obrigatorio": true},
+        {"id": "fantasia", "tipo": "texto", "rotulo": "Nome fantasia"},
+        {"id": "endereco", "tipo": "texto", "rotulo": "Endereço completo", "dica": "Rua, número, bairro e CEP.", "naoSei": true, "obrigatorio": true},
+        {"id": "municipio", "tipo": "texto", "rotulo": "Município e estado", "exemplo": "Niterói, RJ", "obrigatorio": true},
+        {"id": "responsavelLegal", "tipo": "texto", "rotulo": "Nome do responsável legal", "obrigatorio": true},
+        {"id": "crf", "tipo": "texto", "rotulo": "CRF e estado do responsável técnico", "exemplo": "CRF-RJ 00000", "dica": "Sem responsável técnico? Marque \"Não tenho essa informação\".", "naoSei": true, "obrigatorio": true}
+      ]
+    },
+    {
+      "id": "atividade",
+      "nome": "Atividade",
+      "titulo": "O que a empresa faz ou vai fazer",
+      "campos": [
+        {"id": "atividades", "tipo": "multipla", "rotulo": "Quais atividades a empresa faz ou quer licenciar?", "dica": "Marque todas.", "opcoes": ["Serviços farmacêuticos em farmácias e drogarias", "Comércio varejista de produtos sujeitos à vigilância sanitária", "Imunização humana em farmácias e drogarias", "Manipulação de fórmulas magistrais", "Manipulação de produtos estéreis", "Distribuir", "Transportar (frota própria)", "Transportar (terceiros)", "Importar", "Armazenar (próprio)", "Armazenar (terceiros)", "Expedir", "Fabricar (indústria)", "Realização de exames de análises clínicas", "Posto de coleta para exames de análises clínicas", "Outro"], "outro": true, "obrigatorio": true},
+        {"id": "classes", "tipo": "multipla", "rotulo": "Com quais produtos a empresa trabalha ou vai trabalhar?", "dica": "Marque todos.", "opcoes": ["Medicamentos", "Medicamentos controlados", "Dispositivos médicos", "Serviços laboratoriais", "Cosméticos", "Saneantes", "Alimentos", "Suplementos alimentares", "Outro"], "outro": true, "obrigatorio": true},
+        {"id": "linhasProducao", "tipo": "textoLongo", "rotulo": "Quais são as linhas de produção, as formas farmacêuticas e as classes terapêuticas?", "obrigatorio": true, "naoSei": true, "mostrarSe": {"campo": "atividades", "igual": ["Fabricar (indústria)"]}}
+      ]
+    },
+    {
+      "id": "situacao",
+      "nome": "Situação",
+      "titulo": "Licenças e autorizações",
+      "campos": [
+        {"id": "licenca", "tipo": "escolha", "rotulo": "Licença sanitária de funcionamento", "opcoes": ["Não possui licença, requer licença inicial", "Já possui licença sanitária"], "naoSei": true, "obrigatorio": true},
+        {"id": "licencaNumero", "tipo": "texto", "rotulo": "Número da licença e data de emissão", "mostrarSe": {"campo": "licenca", "igual": ["Já possui licença sanitária"]}},
+        {"id": "afe", "tipo": "escolha", "rotulo": "Autorização de Funcionamento da Anvisa (AFE)", "opcoes": ["Não possui AFE, requer AFE inicial", "Já possui AFE", "Não se aplica"], "naoSei": true, "obrigatorio": true},
+        {"id": "afeNumero", "tipo": "texto", "rotulo": "Número da AFE e data de publicação", "mostrarSe": {"campo": "afe", "igual": ["Já possui AFE"]}},
+        {"id": "ae", "tipo": "escolha", "rotulo": "Autorização Especial da Anvisa (AE)", "opcoes": ["Não possui AE, requer AE inicial", "Já possui AE", "Não se aplica"], "naoSei": true, "obrigatorio": true},
+        {"id": "aeNumero", "tipo": "texto", "rotulo": "Número da AE e data de publicação", "mostrarSe": {"campo": "ae", "igual": ["Já possui AE"]}},
+        {"id": "boasPraticas", "tipo": "escolha", "rotulo": "Certificado de Boas Práticas (BPF ou BPDA)", "opcoes": ["Não possui, requer certificação inicial", "Já possui, requer renovação", "Não se aplica"], "naoSei": true, "obrigatorio": true}
+      ]
+    },
+    {
+      "id": "pedido",
+      "nome": "Pedido",
+      "titulo": "O que você precisa",
+      "campos": [
+        {"id": "servicos", "tipo": "multipla", "rotulo": "Quais serviços você quer na proposta?", "dica": "Marque todos.", "opcoes": ["Peticionamento de AFE junto à ANVISA", "Peticionamento de AE junto à ANVISA", "Peticionamento de licença sanitária junto à vigilância local", "Análise de projeto arquitetônico", "Inspeção inicial para diagnóstico situacional", "Implementação do Sistema de Garantia da Qualidade", "Certificação em Boas Práticas", "Inspeção de acompanhamento para licenciamento sanitário", "Auditorias externas", "Regularização de produtos na ANVISA"], "obrigatorio": true},
+        {"id": "informacoes", "tipo": "textoLongo", "rotulo": "Conte o que você precisa", "dica": "Recebeu notificação ou tem prazo? Escreva aqui.", "exemplo": "Regularização de cosméticos, AFE para distribuidora", "obrigatorio": true},
+        {"id": "relacaoProdutos", "tipo": "arquivo", "rotulo": "Relação de produtos ou outro documento", "dica": "Mande em PDF ou foto, se tiver."}
+      ]
+    }
+  ],
+  "alertas": []
+}

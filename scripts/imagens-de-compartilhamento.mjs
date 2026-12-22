@@ -32,6 +32,7 @@ export const IMAGENS = [
   { arquivo: "vistoria", quem: "ester", titulo: "Diagnóstico da Vistoria", texto: ANTES_DA_VISTORIA },
   { arquivo: "consultoria-360", quem: "ester", titulo: "Diagnóstico da Consultoria 360º", texto: ANTES_DA_VISTORIA.replace("da vistoria", "da consultoria") },
   { arquivo: "vistoria-alimentacao", quem: "ana", titulo: "Diagnóstico da Vistoria de Alimentação", texto: ANTES_DA_VISTORIA },
+  { arquivo: "farmacia", titulo: "Triagem farmacêutica", texto: "Responda para a consultora farmacêutica parceira preparar a sua proposta." },
 ];
 
 const url = (f) => pathToFileURL(f).href;
@@ -74,7 +75,9 @@ p{font-size:27px;line-height:1.35;color:#DCE6F7;margin-top:22px}
 function gerar() {
   fs.mkdirSync(SAIDA, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "compartilhar-"));
-  for (const img of IMAGENS) {
+  // Com um nome no fim do comando, gera só aquela imagem.
+  const so = process.argv[2];
+  for (const img of IMAGENS.filter((i) => !so || i.arquivo === so)) {
     const pagina = path.join(tmp, `${img.arquivo}.html`);
     const png = path.join(tmp, `${img.arquivo}.png`);
     fs.writeFileSync(pagina, html(img));

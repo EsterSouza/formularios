@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Definicao } from "@/lib/definicao";
 import { SeusDados } from "./SeusDados";
 
 /** Link fixo da triagem: nome e e-mail; abre o formulário da cliente. */
-export function ComecarTriagem({ link, nome: titulo }: { link: string; nome: string }) {
+export function ComecarTriagem({ link, nome: titulo, seusDados }: { link: string; nome: string; seusDados: Definicao["seusDados"] }) {
   const router = useRouter();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -47,7 +48,7 @@ export function ComecarTriagem({ link, nome: titulo }: { link: string; nome: str
           </div>
           <div className="q">
             <label className="lb" htmlFor="email">E-mail</label>
-            <span className="hint">Use o mesmo e-mail da compra.</span>
+            <span className="hint">{seusDados === "parceira" ? "Nele chega a proposta." : "Se você já comprou, use o mesmo e-mail da compra."}</span>
             <input id="email" type="email" inputMode="email" autoComplete="email" placeholder="nome@seunegocio.com.br" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           {msg && <p className="note w" role="alert">{msg}</p>}
@@ -56,7 +57,7 @@ export function ComecarTriagem({ link, nome: titulo }: { link: string; nome: str
               {enviando ? "Abrindo..." : "Começar"}
             </button>
           </div>
-          <SeusDados tipo="diagnostico" />
+          <SeusDados tipo={seusDados} />
         </form>
       </main>
     </div>

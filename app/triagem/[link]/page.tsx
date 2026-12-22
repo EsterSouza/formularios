@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComecarTriagem } from "@/components/ComecarTriagem";
 import { triagemDoLink } from "@/lib/catalogo";
+import { definicaoSchema } from "@/lib/definicao";
 import { previa, type Previa } from "@/lib/compartilhar";
 import "../../formulario.css";
 
@@ -13,5 +14,12 @@ export function generateMetadata({ params }: { params: { link: string } }): Meta
 export default function Pagina({ params }: { params: { link: string } }) {
   const achado = triagemDoLink(params.link);
   if (!achado) notFound();
-  return <ComecarTriagem link={params.link} nome={`${achado.item.nome} da ${achado.link.rotulo}`} />;
+  const { item, link } = achado;
+  return (
+    <ComecarTriagem
+      link={params.link}
+      nome={link.titulo ?? `${item.nome} da ${link.rotulo}`}
+      seusDados={definicaoSchema.parse(item.modelo).seusDados}
+    />
+  );
 }

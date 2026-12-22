@@ -60,9 +60,52 @@
             "Instituição de Longa Permanência para Idosos (ILPI)",
             "Clínica ou centro de estética",
             "Clínica, consultório ou serviço de saúde",
+            "Hospital",
             "Estúdio de embelezamento"
           ],
           "obrigatorio": true
+        },
+        {
+          "id": "hospitalSetores",
+          "tipo": "multipla",
+          "rotulo": "Quais setores o hospital tem ou vai ter?",
+          "dica": "Marque todos.",
+          "opcoes": [
+            "Centro cirúrgico",
+            "UTI",
+            "Internação",
+            "Pronto atendimento",
+            "Maternidade",
+            "Hemodiálise",
+            "Quimioterapia",
+            "Esterilização de materiais",
+            "Farmácia",
+            "Laboratório",
+            "Exames de imagem",
+            "Cozinha",
+            "Outro"
+          ],
+          "outro": true,
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Hospital"
+            ]
+          }
+        },
+        {
+          "id": "hospitalLeitos",
+          "tipo": "numero",
+          "rotulo": "Quantos leitos o hospital tem ou vai ter?",
+          "naoSei": true,
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "igual": [
+              "Hospital"
+            ]
+          }
         },
         {
           "id": "situacao",
@@ -529,7 +572,13 @@
             "Como autônoma, pessoa física",
             "Com empresa, CNPJ"
           ],
-          "obrigatorio": true
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "atividade",
+            "nao": [
+              "Hospital"
+            ]
+          }
         },
         {
           "id": "fase",
@@ -825,6 +874,7 @@
             "Resolver problemas no alvará ou na licença",
             "Tirar dúvidas sobre as normas sanitárias",
             "Melhorar o serviço",
+            "Me preparar antes da fiscalização",
             "Montar a pasta de documentos (POPs, manuais, planos)",
             "Treinar a equipe",
             "Outro"

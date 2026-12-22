@@ -12,6 +12,7 @@ import { prisma } from "./prisma";
 import { PASTA, PASTA_ALIMENTACAO } from "./pasta/acesso";
 import diagnosticoInicial from "@/modelos/diagnostico-inicial.json";
 import diagnosticoAlimentacao from "@/modelos/diagnostico-alimentacao.json";
+import triagemFarmaceutica from "@/modelos/triagem-farmaceutica.json";
 
 export type LinkFixo = {
   /** Caminho que a equipe manda para a cliente. */
@@ -20,6 +21,8 @@ export type LinkFixo = {
   rotulo: string;
   /** Serviço comprado, gravado no convite (só nas triagens). */
   produto?: string;
+  /** Título da página de entrada, quando "nome da rótulo" não serve. */
+  titulo?: string;
 };
 
 export type ItemDoCatalogo = {
@@ -34,8 +37,8 @@ export type ItemDoCatalogo = {
   painel: string;
   /** Definição do motor genérico; a pasta não tem (tela própria). */
   modelo?: unknown;
-  /** Quem assina o formulário no cabeçalho; sem isso, a Ester. */
-  consultora?: keyof typeof CONSULTORAS;
+  /** Quem assina o formulário no cabeçalho; sem isso, a Ester. `null`: só a marca TreinaVISA. */
+  consultora?: keyof typeof CONSULTORAS | null;
 };
 
 /** As consultoras que assinam os formulários, sobre a marca TreinaVISA (decisão de 03/12/2026). */
@@ -47,6 +50,9 @@ const CONSULTORAS = {
 export const DIAGNOSTICO = "diagnostico-inicial";
 /** Diagnóstico da vistoria de serviço de alimentação, da Ana Roberta (PV-050, 05/12/2026). */
 export const DIAGNOSTICO_ALIMENTACAO = "diagnostico-alimentacao";
+
+/** Triagem de farmácia, distribuidora e demais serviços farmacêuticos (Ester, 22/12/2026; antes no site). */
+export const TRIAGEM_FARMACEUTICA = "triagem-farmaceutica";
 
 export const CATALOGO: ItemDoCatalogo[] = [
   {
@@ -89,6 +95,17 @@ export const CATALOGO: ItemDoCatalogo[] = [
     painel: "/formularios/pasta-alimentacao",
     consultora: "ana-roberta",
   },
+  {
+    slug: TRIAGEM_FARMACEUTICA,
+    nome: "Triagem farmacêutica",
+    resumo: "Farmácia e distribuidora: empresa, atividades, produtos, licenças e o que precisa na proposta.",
+    para: "Quem quer proposta da consultora farmacêutica parceira",
+    links: [{ caminho: "/triagem/farmacia", rotulo: "Farmácia e distribuidora", produto: "Serviços farmacêuticos", titulo: "Triagem farmacêutica" }],
+    painel: `/formularios/f/${TRIAGEM_FARMACEUTICA}`,
+    modelo: triagemFarmaceutica,
+    // Quem conduz é a parceira (Eliane ou Rebecca), definida depois da triagem.
+    consultora: null,
+  },
 ];
 
 /** Triagem e serviço pelo trecho do link fixo ("vistoria", "consultoria-360", "vistoria-alimentacao"). */
@@ -115,12 +132,12 @@ export function semOrdem(v: unknown): string {
 export async function garantirTriagem(item: ItemDoCatalogo) {
   if (!item.modelo) throw new Error(`${item.slug} não é do motor genérico.`);
   const definicao: Definicao = definicaoSchema.parse(item.modelo);
-  const quem = CONSULTORAS[item.consultora ?? "ester"];
-  const consultora = await prisma.consultora.upsert({ where: { slug: quem.slug }, update: {}, create: quem });
+  const quem = item.consultora === null ? null : CONSULTORAS[item.consultora ?? "ester"];
+  const consultora = quem && (await prisma.consultora.upsert({ where: { slug: quem.slug }, update: {}, create: quem }));
   const formulario = await prisma.formulario.upsert({
     where: { slug: item.slug },
     update: {},
-    create: { slug: item.slug, nome: item.nome, tipo: "triagem", consultoraId: consultora.id },
+    create: { slug: item.slug, nome: item.nome, tipo: "triagem", consultoraId: consultora?.id ?? null },
   });
   const ultima = await prisma.formularioVersao.findFirst({ where: { formularioId: formulario.id }, orderBy: { numero: "desc" } });
   // O Postgres (jsonb) devolve as chaves em outra ordem: comparar sem ordem, senão cada servidor

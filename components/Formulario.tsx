@@ -352,7 +352,7 @@ export function Formulario({ token, inicial, avisoDados = false }: { token: stri
             <p>{atual ? atual.descricao : enviada ? "Use as etapas ao lado para ver o que você respondeu." : "Veja o que ainda falta antes de enviar."}</p>
             <div className={`saved${salvo.erro ? " err" : ""}`} role="status">{salvo.texto}</div>
           </div>
-          {avisoDados && etapa === 0 && <SeusDados tipo="diagnostico" />}
+          {avisoDados && etapa === 0 && <SeusDados tipo={def.seusDados} />}
           {atual ? (
             <div className={`card${faltasAqui.length ? " falta" : ""}`}>
               {faltasAqui.length > 0 && (

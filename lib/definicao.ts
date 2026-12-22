@@ -92,6 +92,8 @@ export const definicaoSchema = z
     titulo: z.string(),
     /** Mensagem depois do envio. */
     agradecimento: z.string().default("Recebido. Obrigada por responder."),
+    /** Qual aviso de tratamento de dados aparece: na triagem da parceira, as respostas saem da TreinaVISA (LGPD). */
+    seusDados: z.enum(["diagnostico", "parceira"]).default("diagnostico"),
     etapas: z.array(etapaSchema).min(1),
     /**
      * Pontos de atenção que só a equipe vê no painel (09/12/2026, pedido da Ester: diagnóstico mais

@@ -6,7 +6,7 @@ import { isPublicPath } from "@/lib/auth/authorization";
 import { CATALOGO } from "@/lib/catalogo";
 import { previa, type Previa } from "@/lib/compartilhar";
 
-const TODAS: Previa[] = ["geral", "pasta", "pasta-alimentacao", "vistoria", "consultoria-360", "vistoria-alimentacao"];
+const TODAS: Previa[] = ["geral", "pasta", "pasta-alimentacao", "vistoria", "consultoria-360", "vistoria-alimentacao", "farmacia"];
 
 describe("prévia dos links", () => {
   it("cada prévia tem a imagem 1200x630 em public/compartilhar, aberta sem login", () => {
