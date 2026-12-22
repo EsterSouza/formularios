@@ -60,6 +60,11 @@ const E = { cad: 0, eq: 1, ap: 2, sv: 3, es: 4, ft: 5, tm: 6 } as const;
 /** Vias que não pedem conferência do ozônio. */
 const VIAS_OZONIO_SEM_ALERTA = new Set(["Não se aplica", "Tópica"]);
 const PROFISSOES_SEM_COMPETENCIA = new Set(["Esteticista", "Outra", ""]);
+/** Os dados da Receita são deste CNPJ? Busca antiga não guardava o número: aí basta ele existir. */
+const receitaDoCnpj = (cad: Obj) => {
+  const buscado = txt(obj(cad.rf).cnpj);
+  return buscado ? buscado === txt(cad.cnpj).replace(/\D/g, "") : cnpjValido(txt(cad.cnpj));
+};
 const minusculaInicial = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
@@ -77,7 +82,8 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   const cad = obj(r.cad);
   const est = obj(r.est);
   const eu = obj(r.eu);
-  const equipe = lista(r.equipe);
+  // Quem trabalha sozinha não vê a equipe na tela: cadastro antigo dela não conta nem trava.
+  const equipe = txt(r.papel) === "sozinha" ? [] : lista(r.equipe);
   const aparelhos = lista(r.aparelhos);
   const servicos = lista(r.servicos);
   const papel = txt(r.papel);
@@ -98,11 +104,13 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   /** Aviso só para a Ester; não trava. */
   const aviso = (texto: string) => out.push({ texto: `Aviso interno: ${texto}`, bloqueia: false, interno: true });
   const temArquivo = (chave: string) => (arquivos[chave]?.length ?? 0) > 0;
-  /** CNPJ preenchido e inválido, ou vazio sem a marca de "não tenho". */
+  /** CNPJ inválido ou vazio, sem a marca de "não tenho". */
   const conferirCnpj = (cnpj: string, naoSabe: boolean, deQuem: string, etapa: number) => {
-    if (cnpj && !cnpjValido(cnpj)) falta(`Confira o CNPJ ${deQuem}. Esse número não existe.`, etapa);
-    else if (!cnpj && !naoSabe) falta(`Falta o CNPJ ${deQuem}.`, etapa);
-    else if (!cnpj && naoSabe) aviso(`a cliente não tem o CNPJ ${deQuem}.`);
+    if (cnpjValido(cnpj)) return;
+    // Marcou "Não tenho": o campo some da tela, então o que ficou digitado nele não pode travar.
+    if (naoSabe) aviso(`a cliente não tem o CNPJ ${deQuem}.`);
+    else if (cnpj) falta(`Confira o CNPJ ${deQuem}. Esse número não existe.`, etapa);
+    else falta(`Falta o CNPJ ${deQuem}.`, etapa);
   };
 
   // Cadastro
@@ -110,7 +118,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     if (!txt(cad.fantasia)) falta("Falta o nome do negócio.", E.cad);
     if (!txt(cad.endereco)) falta("Falta o endereço completo.", E.cad);
     aviso("a cliente ainda não tem CNPJ. Ver a situação cadastral no planejamento.");
-  } else if (!cad.rf) {
+  } else if (!cad.rf || !receitaDoCnpj(cad)) {
     falta("Falta buscar o CNPJ na Receita Federal.", E.cad);
   } else {
     const situacao = txt(obj(cad.rf).situacao);
@@ -193,7 +201,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
     const dados = obj(r.odonto);
     faltasDaOdonto(dados, temArquivo).forEach((f) => falta(f.texto, E[f.etapa]));
     // RT, substituto e supervisor guardam o nome: se a pessoa saiu da equipe, a cliente escolhe de novo.
-    const nomes = [txt(eu.nome), ...equipe.map((p) => txt(p.nome))].filter(Boolean);
+    const nomes = [papel === "admin" ? "" : txt(eu.nome), ...equipe.map((p) => txt(p.nome))].filter(Boolean);
     for (const c of PERGUNTAS_ODONTO.sv.flatMap((b) => b.campos)) {
       if (!c.daEquipe || !campoIlpiVisivel(c, dados)) continue;
       const v = dados[c.id];
@@ -238,7 +246,8 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
       aviso(`ozônio por via ${vias.join(", ").toLowerCase()}. Conferir com a Nota Técnica Anvisa nº 41/2026.`);
     }
     if (!sozinha) {
-      const quem = strs(s.quem);
+      // Só conta quem ainda atende: pessoa removida ou administradora não faz o serviço.
+      const quem = strs(s.quem).filter((k) => (k === "eu" ? papel !== "admin" : !!equipe[Number(k.slice(1))]));
       if (!quem.length) falta(`Falta dizer quem faz "${proc}".`, E.sv);
       quem.forEach((k) => {
         const p = k === "eu" ? eu : equipe[Number(k.slice(1))];
@@ -263,7 +272,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
   const coleta = txt(est.coleta);
   const coletaCnpj = txt(est.coletaCnpj);
   if (!coletaLivre || coleta || coletaCnpj) {
-    if (sim(est.nsColeta) && !coleta && !coletaCnpj) aviso("a cliente não tem a empresa da coleta de resíduos.");
+    if (sim(est.nsColeta) && !coleta) aviso("a cliente não tem a empresa da coleta de resíduos.");
     else {
       if (!coleta) falta("Falta o nome da empresa da coleta de resíduos.", E.es);
       conferirCnpj(coletaCnpj, sim(est.nsColeta), "da empresa da coleta de resíduos", E.es);
@@ -287,7 +296,7 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
       return;
     }
     const de = `de ${minusculaInicial(serv)}`;
-    if (sim(t.ns) && !txt(t.nome) && !txt(t.cnpj)) {
+    if (sim(t.ns) && !txt(t.nome)) {
       aviso(`a cliente não tem a empresa ${de}.`);
       return;
     }

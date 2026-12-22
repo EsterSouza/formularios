@@ -6,7 +6,7 @@ import { DESTINO_PASTAVISA, entregarDepois } from "@/lib/fila";
 import { caminhoNoPainel, DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
 import { criarAvisos } from "@/lib/avisos";
 import { ENVIADA, limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE } from "@/lib/pasta/acesso";
-import { lerArquivos, type ArquivosFormulario } from "@/lib/pasta/arquivos";
+import { lerArquivos, TAMANHO_MAXIMO_DIRETO_NA_ROTA, type ArquivosFormulario } from "@/lib/pasta/arquivos";
 import { formularioDaPasta, payloadDaPasta } from "@/lib/pasta/evento";
 import { AGUARDANDO_VENDA, cnpjJaUsado, hashCpfJaUsado, ligarVenda, ORIGEM_FIXO, semVenda } from "@/lib/pasta/fixo";
 import { bloqueios, calcularPendencias, paraCliente } from "@/lib/pasta/pendencias";
@@ -39,12 +39,14 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (formularioEnviado(resposta)) return jaEnviado();
 
     const dados = lerResposta(resposta.dados);
-    const arquivos = await arquivosQueChegaram(resposta.id, lerArquivos(resposta.arquivos));
+    const anotados = lerArquivos(resposta.arquivos);
+    const [arquivos, perdidos] = await Promise.all([arquivosQueChegaram(resposta.id, anotados), arquivosQueNaoChegaram(resposta.id, anotados)]);
     const pendencias = calcularPendencias(dados, arquivos, dadosDaCompra(resposta));
     const travas = bloqueios(pendencias);
-    if (travas.length) {
+    if (travas.length || perdidos.length) {
+      const textos = [...travas.map((p) => p.texto), ...perdidos.map((nome) => `O arquivo "${nome}" não terminou de subir. Apague e envie de novo.`)];
       return NextResponse.json(
-        { error: "Ainda falta o que é obrigatório para enviar.", bloqueios: travas.map((p) => p.texto) },
+        { error: "Ainda falta o que é obrigatório para enviar.", bloqueios: textos },
         { status: 422, headers: SEM_CACHE }
       );
     }
@@ -173,4 +175,18 @@ async function arquivosQueChegaram(id: string, arquivos: ArquivosFormulario): Pr
     })
   );
   return conferidos;
+}
+
+/**
+ * Nome dos arquivos anotados que não estão no Storage, em qualquer campo. Só os grandes podem
+ * faltar: os menores são gravados pelo servidor antes de entrarem na lista. A assinatura fica de
+ * fora porque não se apaga (e é conferida acima).
+ */
+async function arquivosQueNaoChegaram(id: string, arquivos: ArquivosFormulario): Promise<string[]> {
+  const grandes = Object.entries(arquivos)
+    .filter(([chave]) => chave !== "rubrica")
+    .flatMap(([, lista]) => lista)
+    .filter((a) => a.tamanho > TAMANHO_MAXIMO_DIRETO_NA_ROTA);
+  const chegou = await Promise.all(grandes.map(async (a) => refDaResposta(a.ref, id) && (await storageFileExists(a.ref))));
+  return grandes.filter((_, i) => !chegou[i]).map((a) => a.nome);
 }

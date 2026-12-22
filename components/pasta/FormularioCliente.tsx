@@ -20,6 +20,7 @@ import {
 } from "@/lib/pasta/opcoes";
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/pasta/termos";
 import { SeusDados } from "@/components/SeusDados";
+import { marcarSemCnpj, removerAparelho, removerPessoa, trocarCnpj, trocarPapel } from "@/lib/pasta/ajustes";
 import { enviarDireto } from "@/lib/uploadDireto";
 import { pedeEntrega, versaoEscolhida } from "@/lib/pasta/pendencias";
 import {
@@ -102,7 +103,8 @@ type Aparelho = { id: string; nome: string; marca: string; reg: string; empresa:
 type AchadoAnvisa = { nome: string; registro: string; empresa: string | null; situacao: string; tom: string };
 type Servico = { proc: string; area: string[]; regioes: string; vias: string[]; viaOutra: string; prod: string; ap: string; quem: string[] };
 type Terceiro = { serv: string; nome: string; cnpj: string; ns: boolean };
-type Receita = { razao: string; fantasia: string; end: string; cnae: string; socios: string; situacao?: string };
+/** `cnpj`: o número buscado, para saber se os dados são mesmo do CNPJ que está no campo. */
+type Receita = { cnpj?: string; razao: string; fantasia: string; end: string; cnae: string; socios: string; situacao?: string };
 
 interface Resposta {
   /** Versão gravada no servidor: duas abas abertas não se apagam sem aviso. */
@@ -369,7 +371,7 @@ export function FormularioCliente({ token }: { token: string }) {
   /** Link fixo com CNPJ: os dados da Receita abrem sozinhos, uma vez, ao abrir o formulário. */
   const buscouCnpj = useRef(false);
   useEffect(() => {
-    if (!visao || buscouCnpj.current || r.cad.semCnpj || r.cad.rf || r.cad.cnpj.replace(/\D/g, "").length !== 14) return;
+    if (!visao || buscouCnpj.current || r.cad.semCnpj || r.cad.rf?.cnpj || r.cad.cnpj.replace(/\D/g, "").length !== 14) return;
     buscouCnpj.current = true;
     void buscarCnpj();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -461,6 +463,18 @@ export function FormularioCliente({ token }: { token: string }) {
     }
   }
 
+  /** O servidor anota o arquivo grande antes de ele subir: se não subiu, sai da lista. Sem internet, o envio confere. */
+  async function descartar(chave: string, nome: string, tamanho: number) {
+    try {
+      const v = (await (await fetch(api, { cache: "no-store" })).json()) as Visao;
+      const indice = (v.arquivos?.[chave] ?? []).map((a) => a.nome === nome && a.tamanho === tamanho).lastIndexOf(true);
+      if (indice < 0) return;
+      await fetch(`${api}/arquivo`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chave, indice, nome }) });
+    } catch {
+      // Sem internet: a rota de enviar recusa e diz qual arquivo não chegou.
+    }
+  }
+
   async function subirUm(chave: string, arquivo: File) {
     const tipo = tipoDe(arquivo);
     if (arquivo.size <= LIMITE_NA_ROTA) {
@@ -480,7 +494,10 @@ export function FormularioCliente({ token }: { token: string }) {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || "Não conseguimos receber o arquivo.");
     if (d.mode !== "direct") throw new Error("Arquivo grande demais. Envie um de até 4 MB.");
-    if (!(await enviarDireto(d, arquivo, tipo))) throw new Error("O arquivo não terminou de subir. Tente de novo.");
+    if (!(await enviarDireto(d, arquivo, tipo))) {
+      await descartar(chave, arquivo.name.slice(-120), arquivo.size);
+      throw new Error("O arquivo não terminou de subir. Tente de novo.");
+    }
   }
 
   async function subir(chave: string, lista: FileList | null) {
@@ -549,6 +566,7 @@ export function FormularioCliente({ token }: { token: string }) {
     try {
       const j = await consultar().catch((e) => (e instanceof Error && e.message === "nf" ? Promise.reject(e) : consultar()));
       const rf: Receita = {
+        cnpj: d,
         razao: String(j.razao_social || ""),
         fantasia: String(j.nome_fantasia || ""),
         end: [j.logradouro, j.numero, j.complemento, j.bairro, j.municipio && `${j.municipio}/${j.uf}`, j.cep].filter(Boolean).map(String).join(", "),
@@ -558,6 +576,12 @@ export function FormularioCliente({ token }: { token: string }) {
       };
       setCnpjMsg(null);
       mudar((n) => {
+        // O número mudou enquanto a busca corria: estes dados já não são dele.
+        if (n.cad.semCnpj || n.cad.cnpj.replace(/\D/g, "") !== d) return;
+        if (n.cad.rf && n.cad.rf.razao !== rf.razao) {
+          n.cad.confere = "";
+          n.cad.difer = "";
+        }
         n.cad.rf = rf;
       });
     } catch (e) {
@@ -585,8 +609,12 @@ export function FormularioCliente({ token }: { token: string }) {
   }
 
   async function enviar() {
-    await salvarAgora();
     setEnvio({ texto: "Enviando…", tom: "i" });
+    // O envio usa o que está gravado: sem salvar a última alteração, iria a versão anterior.
+    if (!(await salvarAgora())) {
+      setEnvio({ texto: "Não conseguimos salvar sua última alteração. Confira a internet e clique em enviar de novo.", tom: "w" });
+      return;
+    }
     try {
       const res = await fetch(`${api}/enviar`, { method: "POST" });
       const d = await res.json().catch(() => ({}));
@@ -792,7 +820,7 @@ export function FormularioCliente({ token }: { token: string }) {
             <div className="q">
               <label className="lb" htmlFor="cnpj">CNPJ<Req /></label>
               <div className="row">
-                <Texto id="cnpj" inputMode="numeric" ph="00.000.000/0000-00" valor={c.cnpj} onChange={(v) => mudar((n) => { n.cad.cnpj = v; })} />
+                <Texto id="cnpj" inputMode="numeric" ph="00.000.000/0000-00" valor={c.cnpj} onChange={(v) => mudar((n) => { trocarCnpj(n.cad, v); })} />
                 <button className="btn s" type="button" onClick={() => void buscarCnpj()}>Buscar</button>
               </div>
               {cnpjMsg && <p className={`note ${cnpjMsg.tom}`}>{cnpjMsg.texto}</p>}
@@ -800,7 +828,7 @@ export function FormularioCliente({ token }: { token: string }) {
           )}
           <div className="q">
             <label className="choice">
-              <input type="checkbox" checked={c.semCnpj} onChange={(e) => mudar((n) => { n.cad.semCnpj = e.target.checked; })} />
+              <input type="checkbox" checked={c.semCnpj} onChange={(e) => mudar((n) => { marcarSemCnpj(n.cad, e.target.checked); })} />
               <span>Ainda não tenho CNPJ<small>Digite o nome do negócio e o endereço.</small></span>
             </label>
           </div>
@@ -951,7 +979,7 @@ export function FormularioCliente({ token }: { token: string }) {
                 ["equipe", "Sou a profissional e tenho equipe ou parceiras", "Você indica quem faz cada serviço."],
                 ["admin", "Sou a administradora, não atendo", "Você cadastra as profissionais que atendem."],
               ]}
-              onChange={(v) => mudar((n) => { n.papel = v; })}
+              onChange={(v) => mudar((n) => { trocarPapel(n, v); })}
             />
           </div>
         </div>
@@ -982,7 +1010,7 @@ export function FormularioCliente({ token }: { token: string }) {
               <div className="item" key={i}>
                 <div className="top">
                   <b>{p.nome || `Pessoa ${i + 1}`}</b>
-                  <button className="del" type="button" onClick={() => mudar((n) => { n.equipe.splice(i, 1); })}>Remover</button>
+                  <button className="del" type="button" onClick={() => mudar((n) => { removerPessoa(n, i); })}>Remover</button>
                 </div>
                 <div className="q">
                   <span className="lb">Vínculo<Req /></span>
@@ -997,7 +1025,7 @@ export function FormularioCliente({ token }: { token: string }) {
                     <label className="lb">CNPJ da parceira<Req /></label>
                     {!p.nsCnpj && <Texto inputMode="numeric" ph="00.000.000/0000-00" valor={p.cnpj} onChange={(v) => mudar((n) => { n.equipe[i].cnpj = v; })} />}
                     <AvisoCnpj cnpj={p.cnpj} />
-                    <NaoSei marcado={p.nsCnpj} onChange={(v) => mudar((n) => { n.equipe[i].nsCnpj = v; })} />
+                    <NaoSei marcado={p.nsCnpj} onChange={(v) => mudar((n) => { n.equipe[i].nsCnpj = v; if (v) n.equipe[i].cnpj = ""; })} />
                   </div>
                 )}
                 <ProfConselho
@@ -1085,7 +1113,7 @@ export function FormularioCliente({ token }: { token: string }) {
               <div className="item" key={a.id}>
                 <div className="top">
                   <b>{a.nome || (a.reg ? `Registro ${a.reg}` : `Aparelho ${i + 1}`)}</b>
-                  <button className="del" type="button" onClick={() => mudar((n) => { n.aparelhos.splice(i, 1); })}>Remover</button>
+                  <button className="del" type="button" onClick={() => mudar((n) => { removerAparelho(n, i); })}>Remover</button>
                 </div>
                 {a.sel ? (
                   <p className="help">
@@ -1271,20 +1299,19 @@ export function FormularioCliente({ token }: { token: string }) {
           </div>
           <div className="q">
             <span className="lb">Empresa que coleta os resíduos{!embel && !alim && <Req />}</span>
-            {!e.nsColeta && (
-              <div className="two">
+            <span className="hint">Se souber só o nome, digite o nome e marque &quot;Não tenho essa informação&quot;.</span>
+              <div className={e.nsColeta ? undefined : "two"}>
                 <div className="q">
                   <label className="lb sub" htmlFor="coleta">Nome da empresa</label>
                   <Texto id="coleta" valor={e.coleta} onChange={(v) => mudar((n) => { n.est.coleta = v; })} />
                 </div>
-                <div className="q">
+                {!e.nsColeta && <div className="q">
                   <label className="lb sub" htmlFor="coletaCnpj">CNPJ</label>
                   <Texto id="coletaCnpj" inputMode="numeric" ph="00.000.000/0000-00" valor={e.coletaCnpj} onChange={(v) => mudar((n) => { n.est.coletaCnpj = v; })} />
                   <AvisoCnpj cnpj={e.coletaCnpj} />
-                </div>
+                </div>}
               </div>
-            )}
-            <NaoSei marcado={e.nsColeta} onChange={(v) => mudar((n) => { n.est.nsColeta = v; })} />
+            <NaoSei marcado={e.nsColeta} onChange={(v) => mudar((n) => { n.est.nsColeta = v; if (v) n.est.coletaCnpj = ""; })} />
           </div>
         </div>
         {!embel && !alim && !odonto && (
@@ -1307,7 +1334,7 @@ export function FormularioCliente({ token }: { token: string }) {
         )}
         <div className="card">
           <h3>Empresas terceirizadas</h3>
-          <p className="help">Informe o nome e o CNPJ de cada empresa. Se não souber, marque &quot;Não tenho essa informação&quot;.</p>
+          <p className="help">Informe o nome e o CNPJ de cada empresa. Se souber só o nome, digite o nome e marque &quot;Não tenho essa informação&quot;.</p>
           {r.terc.map((t, i) => {
             const fixo = TERCEIRIZADOS_FIXOS.includes(t.serv) && r.terc.findIndex((x) => x.serv === t.serv) === i;
             return (
@@ -1326,20 +1353,18 @@ export function FormularioCliente({ token }: { token: string }) {
                     </select>
                   </div>
                 )}
-                {!t.ns && (
-                  <div className="two">
+                  <div className={t.ns ? undefined : "two"}>
                     <div className="q">
                       <label className="lb">Nome da empresa</label>
                       <Texto valor={t.nome} onChange={(v) => mudar((n) => { n.terc[i].nome = v; })} />
                     </div>
-                    <div className="q">
+                    {!t.ns && <div className="q">
                       <label className="lb">CNPJ</label>
                       <Texto inputMode="numeric" ph="00.000.000/0000-00" valor={t.cnpj} onChange={(v) => mudar((n) => { n.terc[i].cnpj = v; })} />
                       <AvisoCnpj cnpj={t.cnpj} />
-                    </div>
+                    </div>}
                   </div>
-                )}
-                <NaoSei marcado={t.ns} onChange={(v) => mudar((n) => { n.terc[i].ns = v; })} />
+                <NaoSei marcado={t.ns} onChange={(v) => mudar((n) => { n.terc[i].ns = v; if (v) n.terc[i].cnpj = ""; })} />
               </div>
             );
           })}
@@ -1444,7 +1469,7 @@ export function FormularioCliente({ token }: { token: string }) {
   function sRv(): ReactNode {
     const pend = visao!.pendencias || [];
     const travas = pend.filter((p) => p.bloqueia);
-    const nomePessoa = (k: string) => (k === "eu" ? r.eu.nome : r.equipe[Number(k.slice(1))]?.nome);
+    const nomePessoa = (k: string) => (k === "eu" ? (r.papel === "admin" ? "" : r.eu.nome) : r.equipe[Number(k.slice(1))]?.nome);
     return (
       <>
         <div className="card">
@@ -1475,7 +1500,7 @@ export function FormularioCliente({ token }: { token: string }) {
           <h3>Resumo</h3>
           <table className="sum">
             <tbody>
-              <tr><td>Negócio</td><td>{r.cad.rf?.fantasia || r.cad.rf?.razao || r.cad.fantasia}</td></tr>
+              <tr><td>Negócio</td><td>{(!r.cad.semCnpj && (r.cad.rf?.fantasia || r.cad.rf?.razao)) || r.cad.fantasia}</td></tr>
               <tr><td>Atividade</td><td>{r.cad.ativ === "Outra" ? r.cad.ativOutra : r.cad.ativ}</td></tr>
               <tr><td>Situação</td><td>{obra ? "Em obra ou vai abrir" : r.cad.func ? "Funcionando" : ""}</td></tr>
               {visao!.compra.temEmail === false && <tr><td>E-mail comercial</td><td>{r.cad.email}</td></tr>}
@@ -1532,7 +1557,7 @@ export function FormularioCliente({ token }: { token: string }) {
     const chave = alim ? "alim" : odonto ? "odonto" : "ilpi";
     const perguntas = alim ? PERGUNTAS_ALIMENTACAO : odonto ? PERGUNTAS_ODONTO : PERGUNTAS_ILPI;
     // Odontologia (07/12): RT, substituto e supervisor são escolhidos entre as pessoas cadastradas.
-    const nomes = [...(r.papel !== "admin" && r.eu.nome ? [r.eu.nome] : []), ...r.equipe.map((p) => p.nome)].filter(Boolean);
+    const nomes = [...(r.papel !== "admin" && r.eu.nome ? [r.eu.nome] : []), ...(sozinha ? [] : r.equipe.map((p) => p.nome))].filter(Boolean);
     const opcoesDe = (c: CampoIlpi) => (c.daEquipe ? [...nomes, ...(c.opcoes ?? [])] : c.opcoes ?? []);
     const d = r[chave];
     const valor = (id: string) => (typeof d[id] === "string" ? (d[id] as string) : "");

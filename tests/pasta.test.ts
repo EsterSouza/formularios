@@ -112,7 +112,7 @@ async function mandarArquivo(token: string, chave: string, tipo = "image/jpeg", 
 }
 
 const RESPOSTA_COMPLETA = {
-  cad: { cnpj: "00000000000000", rf: { razao: "X" }, confere: "sim", ativ: "Clínica/Centro de Estética", func: "sim", horario: "seg a sex, 9h às 18h", versao: "Pasta digital", telefone: "(21) 3333-4444", mesmoEmail: true },
+  cad: { cnpj: "11222333000181", rf: { razao: "X" }, confere: "sim", ativ: "Clínica/Centro de Estética", func: "sim", horario: "seg a sex, 9h às 18h", versao: "Pasta digital", telefone: "(21) 3333-4444", mesmoEmail: true },
   papel: "sozinha",
   eu: { nome: "Profissional", prof: "Biomédica", num: "123", uf: "RJ" },
   semAparelhos: true,
@@ -378,6 +378,21 @@ describe("pasta: envio conferido no servidor", () => {
     const logo = ((await linha(id)).arquivos as Record<string, { ref: string }[]>).logo[0].ref;
     storage.existentes.delete(logo);
     expect((await mandar(token)).status).toBe(422);
+  });
+
+  it("documento grande que não terminou de subir trava o envio e diz qual é, em qualquer campo", async () => {
+    const { token } = await novoFormulario();
+    await prontoParaEnviar(token);
+    const res = await subir(
+      pedido(`/api/formulario/x/arquivo`, { method: "POST", ...json({ chave: "termos", nome: "protocolo.pdf", tipo: "application/pdf", tamanho: 12_000_000 }) }),
+      p(token)
+    );
+    const { path } = await res.json();
+    const recusado = await mandar(token);
+    expect(recusado.status).toBe(422);
+    expect((await recusado.json()).bloqueios).toEqual(['O arquivo "protocolo.pdf" não terminou de subir. Apague e envie de novo.']);
+    storage.existentes.add(`supabase://pasta-visa/${path}`);
+    expect((await mandar(token)).status).toBe(200);
   });
 
   it("não aceita referência apontando para fora da área da resposta", async () => {

@@ -28,7 +28,7 @@ function respostaOdonto(extra: Record<string, string | string[]> = {}): Record<s
 }
 
 const RESPOSTA = {
-  cad: { cnpj: "00000000000000", rf: { razao: "Clínica Sorriso" }, confere: "sim", ativ: ATIVIDADE_ODONTO, func: "sim", horario: "Seg a sex, 8h às 18h", versao: "Pasta digital", telefone: "(21) 3333-4444", mesmoEmail: true },
+  cad: { cnpj: "11222333000181", rf: { razao: "Clínica Sorriso" }, confere: "sim", ativ: ATIVIDADE_ODONTO, func: "sim", horario: "Seg a sex, 8h às 18h", versao: "Pasta digital", telefone: "(21) 3333-4444", mesmoEmail: true },
   papel: "admin",
   equipe: [
     { nome: DENTISTA, vinc: "PJ", nsCnpj: true, prof: "Cirurgiã-dentista", uf: "RJ", num: "12345" },

@@ -26,7 +26,7 @@ function respostaDe(tipos: string[], extra: Record<string, string | string[]> = 
 }
 
 const RESPOSTA = {
-  cad: { cnpj: "00000000000000", rf: { razao: "Restaurante" }, confere: "sim", ativ: ATIVIDADE_ALIMENTACAO, func: "sim", horario: "Seg a sáb, 11h às 15h", versao: "Pasta digital" },
+  cad: { cnpj: "11222333000181", rf: { razao: "Restaurante" }, confere: "sim", ativ: ATIVIDADE_ALIMENTACAO, func: "sim", horario: "Seg a sáb, 11h às 15h", versao: "Pasta digital" },
   papel: "admin",
   equipe: [{ nome: "Maria Cozinheira", vinc: "CLT", prof: "Cozinheira", turno: "Seg a sáb, 7h às 15h" }],
   est: { amb: ["Cozinha ou área de preparo", "Estoque seco ou despensa"], dml: "Tem, só nosso", res: "Outro", resOutro: "Lixeira da rua" },

@@ -6,6 +6,7 @@
 
 import { pedeEntrega, versaoEscolhida } from "./pendencias";
 import type { ArquivosFormulario } from "./arquivos";
+import { cnpjValido } from "./opcoes";
 import { ARQUIVOS_ILPI, ATIVIDADE_ILPI, secoesDaIlpi } from "./ilpi";
 import { ARQUIVOS_ALIMENTACAO, ATIVIDADE_ALIMENTACAO, secoesDaAlimentacao } from "./alimentacao";
 import { ARQUIVOS_ODONTO, ATIVIDADE_ODONTO, secoesDaOdonto } from "./odontologia";
@@ -26,6 +27,13 @@ function linhas(pares: Array<[string, string | false | null | undefined]>): Linh
   return pares.filter((p): p is Linha => typeof p[1] === "string" && p[1].trim() !== "");
 }
 
+/** Empresa terceirizada. "Não tenho essa informação" pode valer só para o CNPJ: o nome digitado aparece. */
+function empresa(nome: string, cnpj: string, naoTem: boolean): string {
+  if (!naoTem) return junta(nome, cnpj);
+  const valido = cnpjValido(cnpj) ? cnpj : "";
+  return nome || valido ? junta(nome, valido || "CNPJ: não tem a informação") : "Não tem a informação";
+}
+
 function pessoa(p: Obj): string {
   const prof = ouOutra(txt(p.prof), txt(p.profOutra));
   const registro = p.nsNum ? "registro: não tem a informação" : txt(p.num) ? `registro ${txt(p.uf)} ${txt(p.num)}`.replace(/\s+/g, " ") : "";
@@ -37,15 +45,17 @@ function pessoa(p: Obj): string {
 /** `emailDaCompra`: o e-mail que vale para "usar o mesmo e-mail" (o da compra ou o comercial digitado). */
 export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, emailDaCompra: string | null = null): Secao[] {
   const cad = obj(resposta.cad);
-  const rf = obj(cad.rf);
+  // Sem CNPJ, vale o que a cliente digitou, não uma busca feita antes.
+  const rf = cad.semCnpj ? {} : obj(cad.rf);
   const eu = obj(resposta.eu);
   const est = obj(resposta.est);
   const entrega = obj(resposta.entrega);
   const aparelhos = lista(resposta.aparelhos);
-  const equipe = lista(resposta.equipe);
+  const papel = txt(resposta.papel);
+  const equipe = papel === "sozinha" ? [] : lista(resposta.equipe);
   const versao = versaoEscolhida(txt(cad.versao), versaoDaCompra);
-  const sozinha = txt(resposta.papel) === "sozinha";
-  const nomeDe = (k: string) => (k === "eu" ? txt(eu.nome) : txt(equipe[Number(k.slice(1))]?.nome));
+  const sozinha = papel === "sozinha";
+  const nomeDe = (k: string) => (k === "eu" ? (papel === "admin" ? "" : txt(eu.nome)) : txt(equipe[Number(k.slice(1))]?.nome));
   const ilpi = txt(cad.ativ) === ATIVIDADE_ILPI;
   const alim = txt(cad.ativ) === ATIVIDADE_ALIMENTACAO;
   const odonto = txt(cad.ativ) === ATIVIDADE_ODONTO;
@@ -77,7 +87,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, e
       titulo: "Quem atende",
       linhas: linhas([
         ["Quem atende", sozinha ? "Só a responsável" : txt(resposta.papel)],
-        ["Responsável", junta(txt(eu.nome), pessoa(eu))],
+        ["Responsável", papel === "admin" ? "" : junta(txt(eu.nome), pessoa(eu))],
         ...equipe.map((p, i): [string, string] => [`Equipe ${i + 1}`, junta(txt(p.nome), pessoa(p))]),
       ]),
     },
@@ -98,7 +108,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, e
                 txt(a.empresa),
                 txt(a.situacao),
                 a.sel ? "escolhido na lista da Anvisa" : "digitado pela cliente",
-                txt(a.posse) === "Alugado" ? `alugado de ${a.nsLoc ? "(não tem a informação)" : junta(txt(a.loc), txt(a.locCnpj))}` : !txt(a.reg) && a.naoTem ? "ainda não tem" : "próprio"
+                txt(a.posse) === "Alugado" ? `alugado de ${a.nsLoc && !txt(a.loc) ? "(não tem a informação)" : junta(txt(a.loc), txt(a.locCnpj))}` : !txt(a.reg) && a.naoTem ? "ainda não tem" : "próprio"
               ),
             ])
           ),
@@ -136,12 +146,12 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, e
         ["Descrição da cliente", txt(est.livre)],
         ["DML", junta(txt(est.dml), txt(est.dmlOnde))],
         ["Resíduos até a coleta", ouOutra(txt(est.res), txt(est.resOutro))],
-        ["Empresa de coleta", est.nsColeta ? "Não tem a informação" : junta(txt(est.coleta), txt(est.coletaCnpj))],
+        ["Empresa de coleta", empresa(txt(est.coleta), txt(est.coletaCnpj), est.nsColeta === true)],
         ["Materiais que entram na pele", txt(est.ester)],
         ["Geladeira para produtos", junta(txt(est.refri), txt(est.refriO))],
         ...lista(resposta.terc)
           .filter((t) => txt(t.serv))
-          .map((t): [string, string] => [txt(t.serv), t.ns ? "Não tem a informação" : junta(txt(t.nome), txt(t.cnpj))]),
+          .map((t): [string, string] => [txt(t.serv), empresa(txt(t.nome), txt(t.cnpj), t.ns === true)]),
       ]),
     },
     {

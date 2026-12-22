@@ -9,7 +9,7 @@ const arquivo = (nome: string) => ({ nome, tipo: "image/png", tamanho: 10, ref: 
 
 describe("leitura enviada ao PastaVISA", () => {
   it("traz as seções do painel e o título de cada campo de arquivo", () => {
-    const dados = { cad: { cnpj: "00000000000000", rf: { razao: "Clínica Teste" }, ativ: "Clínica/Centro de Estética" } };
+    const dados = { cad: { cnpj: "11222333000181", rf: { razao: "Clínica Teste" }, ativ: "Clínica/Centro de Estética" } };
     const leitura = leituraDaPasta(dados, { logo: [arquivo("logo.png")], fotos: [] }, "Pasta digital");
     expect(leitura.secoes.length).toBeGreaterThan(0);
     expect(JSON.stringify(leitura.secoes)).toContain("Clínica Teste");
