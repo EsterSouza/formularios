@@ -32,7 +32,7 @@ export default function Entrar({ searchParams }: { searchParams: { next?: string
             <form method="get" action="/api/auth/login">
               <div>
                 <h2>Entre no painel</h2>
-                <p className="mudo">Use a sua conta da TreinaVISA, a mesma do PastaVISA.</p>
+                <p className="mudo">Use a sua conta do TreinaVISA, a mesma do PastaVISA.</p>
               </div>
               <input type="hidden" name="next" value={safeNextPath(um(searchParams.next))} />
               {erro && (

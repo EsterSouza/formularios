@@ -66,7 +66,7 @@ export default function FormularioDaCliente({ params }: { params: { id: string }
 
   return (
     <>
-      <header className="cabecalho">
+      <header className={`cabecalho ${f.lista === "/formularios/pasta-alimentacao" ? "area-alimentos" : "area-saude"}`}>
         <Link href={f?.lista ?? "/formularios/pasta"}>Voltar para a lista</Link>
         <div className="cabeca">
           <h1>{f.nome || "Sem nome"}</h1>

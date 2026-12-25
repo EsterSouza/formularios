@@ -8,11 +8,13 @@ export const EMAIL_PRIVACIDADE = "suporte@consultorasanitaria.com.br";
 
 const USO = {
   diagnostico:
-    "A TreinaVISA (HUB TreinaVISA Serviços) usa estas respostas para fazer o diagnóstico, preparar o contrato e prestar o serviço que você comprou. O CPF ou o RG do representante legal entra só no contrato.",
+    "O TreinaVISA (HUB TreinaVISA Serviços) usa estas respostas para fazer o diagnóstico, preparar o contrato e prestar o serviço que você comprou. O CPF ou o RG do representante legal entra só no contrato.",
   parceira:
-    "A TreinaVISA (HUB TreinaVISA Serviços) recebe estas respostas e passa para a consultora farmacêutica parceira, que analisa o caso e prepara a proposta.",
+    "O TreinaVISA (HUB TreinaVISA Serviços) recebe estas respostas e passa para a consultora farmacêutica parceira, que analisa o caso e prepara a proposta.",
+  interesse:
+    "O TreinaVISA (HUB TreinaVISA Serviços) usa estas respostas para avaliar a situação do seu serviço e falar com você sobre o resultado.",
   pasta:
-    "A TreinaVISA (HUB TreinaVISA Serviços) usa estas respostas, fotos e documentos para montar a sua pasta sanitária. Os nomes e registros da equipe entram só nos documentos da pasta. O CPF de quem comprou serve para conferir a compra e enviar a pasta impressa.",
+    "O TreinaVISA (HUB TreinaVISA Serviços) usa estas respostas, fotos e documentos para montar a sua pasta sanitária. Os nomes e registros da equipe entram só nos documentos da pasta. O CPF de quem comprou serve para conferir a compra e enviar a pasta impressa.",
 };
 
 export function SeusDados({ tipo }: { tipo: keyof typeof USO }) {

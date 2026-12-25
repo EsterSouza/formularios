@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import type { Definicao } from "@/lib/definicao";
 import { SeusDados } from "./SeusDados";
 
+const DICA_EMAIL: Record<Definicao["seusDados"], string> = {
+  diagnostico: "Se você já comprou, use o mesmo e-mail da compra.",
+  parceira: "Nele chega a proposta.",
+  interesse: "Digite o e-mail que você usa no trabalho.",
+};
+
 /** Link fixo da triagem: nome e e-mail; abre o formulário da cliente. */
 export function ComecarTriagem({ link, nome: titulo, seusDados }: { link: string; nome: string; seusDados: Definicao["seusDados"] }) {
   const router = useRouter();
@@ -48,7 +54,7 @@ export function ComecarTriagem({ link, nome: titulo, seusDados }: { link: string
           </div>
           <div className="q">
             <label className="lb" htmlFor="email">E-mail</label>
-            <span className="hint">{seusDados === "parceira" ? "Nele chega a proposta." : "Se você já comprou, use o mesmo e-mail da compra."}</span>
+            <span className="hint">{DICA_EMAIL[seusDados]}</span>
             <input id="email" type="email" inputMode="email" autoComplete="email" placeholder="nome@seunegocio.com.br" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           {msg && <p className="note w" role="alert">{msg}</p>}

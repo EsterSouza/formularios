@@ -21,6 +21,7 @@ import {
 import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/pasta/termos";
 import { SeusDados } from "@/components/SeusDados";
 import { marcarSemCnpj, removerAparelho, removerPessoa, trocarCnpj, trocarPapel } from "@/lib/pasta/ajustes";
+import { ONDE_VIU_OPCOES, ONDE_VIU_PERGUNTA } from "@/lib/ondeViu";
 import { enviarDireto } from "@/lib/uploadDireto";
 import { pedeEntrega, versaoEscolhida } from "@/lib/pasta/pendencias";
 import {
@@ -110,7 +111,7 @@ interface Resposta {
   /** Versão gravada no servidor: duas abas abertas não se apagam sem aviso. */
   _v?: number;
   step: number;
-  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string; cpfConfere: string; email: string; telefone: string; mesmoEmail: boolean; emailDoc: string };
+  cad: { cnpj: string; semCnpj: boolean; rf: Receita | null; fantasia: string; endereco: string; confere: string; difer: string; ativ: string; ativOutra: string; func: string; horario: string; versao: string; cpfConfere: string; email: string; telefone: string; mesmoEmail: boolean; emailDoc: string; ondeViu: string; ondeViuOutro: string };
   papel: string;
   eu: { nome: string; prof: string; profOutra: string; uf: string; num: string };
   equipe: Pessoa[];
@@ -148,7 +149,7 @@ interface Visao {
 
 const vazia = (): Resposta => ({
   step: 0,
-  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "", cpfConfere: "", email: "", telefone: "", mesmoEmail: false, emailDoc: "" },
+  cad: { cnpj: "", semCnpj: false, rf: null, fantasia: "", endereco: "", confere: "", difer: "", ativ: "", ativOutra: "", func: "", horario: "", versao: "", cpfConfere: "", email: "", telefone: "", mesmoEmail: false, emailDoc: "", ondeViu: "", ondeViuOutro: "" },
   papel: "",
   eu: { nome: "", prof: "", profOutra: "", uf: "", num: "" },
   equipe: [],
@@ -939,6 +940,13 @@ export function FormularioCliente({ token }: { token: string }) {
               </div>
             </>
           )}
+          <div className="q">
+            <span className="lb">{ONDE_VIU_PERGUNTA}<Req /></span>
+            <Radios nome="onde-viu" valor={c.ondeViu} opcoes={ONDE_VIU_OPCOES} onChange={(v) => mudar((n) => { n.cad.ondeViu = v; })} />
+            {c.ondeViu === "Outro" && (
+              <input type="text" style={{ marginTop: 10 }} placeholder="Escreva onde foi" aria-label="Onde foi" value={c.ondeViuOutro} onChange={(e) => mudar((n) => { n.cad.ondeViuOutro = e.target.value; })} />
+            )}
+          </div>
         </div>
       </>
     );

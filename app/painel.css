@@ -51,7 +51,7 @@
 .painel table{width:100%;border-collapse:collapse;font-size:15px}
 .painel th{text-align:left;font-weight:400;color:var(--mudo);padding:8px 8px 8px 0;border-bottom:1px solid var(--linha)}
 .painel td{padding:10px 8px 10px 0;border-bottom:1px solid var(--linha);vertical-align:top}
-.painel td a{font-weight:600}
+.painel td a{font-weight:600;color:var(--acento)}
 .painel td .mudo{display:block}
 
 .painel dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:15px}
@@ -89,37 +89,33 @@
 .painel .inicio-topo .soma{display:flex;gap:12px}
 .painel .inicio-topo .soma span{display:grid;gap:2px;min-width:132px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:12px 18px;color:#D7E3FA;font-size:14px}
 .painel .inicio-topo .soma b{font:600 30px/1.1 var(--font-sora),Sora,Arial,sans-serif;color:#fff}
-.painel .inicio-topo .soma .rosa{background:#E2408C;border-color:#E2408C;color:#fff}
-.painel .faixas{display:grid;gap:18px}
-.painel .faixa{--acento:var(--azul);--acento-claro:#EAF1FC;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);background:var(--cartao);border:1px solid var(--linha);border-radius:16px;overflow:hidden;transition:transform .18s ease-out,box-shadow .18s ease-out}
-.painel .faixa:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(11,31,58,.10)}
-.painel .faixa:nth-child(2n){--acento:#C2306F;--acento-claro:#FCEAF3}
-.painel .faixa .info{display:grid;gap:10px;align-content:start;background:var(--acento);color:#fff;padding:28px 32px}
-.painel .faixa .para{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.82)}
-.painel .faixa h2{font-size:24px;color:#fff}
-.painel .faixa h2 a{text-decoration:none;color:#fff}
-.painel .faixa .resumo{color:rgba(255,255,255,.9)}
-.painel .faixa .rodape{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:10px}
-.painel .faixa .numeros{display:flex;gap:10px}
-.painel .faixa .numeros span{display:inline-flex;align-items:baseline;gap:6px;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 14px;font-size:14px;color:#fff}
-.painel .faixa .numeros b{font:600 20px var(--font-sora),Sora,Arial,sans-serif}
-.painel .faixa .ver{display:inline-flex;align-items:center;min-height:42px;padding:10px 18px;border-radius:10px;background:#fff;color:var(--acento);font-weight:700;text-decoration:none;transition:transform .12s ease-out}
-.painel .faixa .ver:hover{transform:translateY(-1px)}
-.painel .faixa .ver:active{transform:translateY(1px)}
-.painel .faixa .links{display:grid;gap:16px;align-content:center;padding:28px 32px}
-.painel .faixa .links h3{margin:0;font:600 15px var(--font-sora),Sora,Arial,sans-serif;color:var(--tinta)}
-.painel .faixa .link-fixo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px}
-.painel .faixa .link-fixo span{grid-column:1/-1;font-size:14px;font-weight:600;color:var(--acento)}
-.painel .faixa .link-fixo code{display:block;padding:11px 14px;font-size:15px;background:var(--acento-claro);color:var(--tinta);border-radius:10px;word-break:break-all}
-.painel .faixa .link-fixo button{min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--acento);color:#fff;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer;transition:transform .12s ease-out,filter .12s}
-.painel .faixa .link-fixo button:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.painel .faixa .link-fixo button:active{transform:translateY(1px)}
-@media (prefers-reduced-motion:reduce){.painel .faixa,.painel .faixa .ver,.painel .faixa .link-fixo button{transition:none}}
-/* Ficha da triagem: arquivos que a cliente mandou */
-.painel ul.anexos{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 
-/* Visual com cor da marca em todo o painel (04/12). A pasta usa o azul, as triagens o rosa. */
-.painel main:has(.cabecalho.rosa){--acento:#C2306F;--acento-claro:#FCEAF3}
+/* Uma seção por área, com a cor dela (Ester, 25/12/2026): a dela rosa, alimentos verde, farmácia azul. */
+.painel .area-saude,.painel main:has(.cabecalho.area-saude){--acento:#B52A66;--acento-claro:#FCEAF3}
+.painel .area-alimentos,.painel main:has(.cabecalho.area-alimentos){--acento:#1E7A46;--acento-claro:#E6F5EC}
+.painel .area-farmacia{--acento:var(--azul);--acento-claro:#EAF1FC}
+.painel .secao{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;overflow:hidden}
+.painel .secao>header{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;background:var(--acento);color:#fff;padding:16px 24px}
+.painel .secao>header h2{font-size:22px;color:#fff}
+.painel .secao>header p{color:rgba(255,255,255,.92);font-size:16px}
+.painel .secao .colunas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.painel .secao .colunas:has(>:only-child){grid-template-columns:1fr}
+.painel .modelo{display:flex;flex-direction:column;gap:12px;padding:22px 24px 24px}
+.painel .modelo+.modelo{border-left:1px solid var(--linha)}
+.painel .modelo .para{align-self:flex-start;background:var(--acento-claro);color:var(--acento);border-radius:6px;padding:4px 10px;font-size:14px;font-weight:700}
+.painel .modelo h3{margin:0;font:600 19px/1.25 var(--font-sora),Sora,Arial,sans-serif}
+.painel .modelo h3 a{color:var(--tinta);text-decoration:none}
+.painel .modelo h3 a:hover{color:var(--acento)}
+.painel .modelo .resumo{color:var(--mudo);font-size:15px}
+.painel .modelo .numeros{display:flex;gap:20px;color:var(--mudo);font-size:15px}
+.painel .modelo .numeros b{font:600 20px var(--font-sora),Sora,Arial,sans-serif;color:var(--tinta)}
+.painel .modelo .acoes{display:grid;gap:8px;margin-top:auto;padding-top:6px}
+.painel .modelo .acoes .botao{justify-content:center;text-align:center}
+.painel .modelo:only-child .acoes{display:flex;flex-wrap:wrap}
+.painel .modelo .acoes a.botao{color:#fff}
+@media (max-width:900px){.painel .secao .colunas{grid-template-columns:1fr}.painel .modelo+.modelo{border-left:0;border-top:1px solid var(--linha)}.painel .inicio-topo{flex-direction:column;align-items:flex-start;gap:18px}}
+
+/* Visual com cor da marca em todo o painel (04/12); a cor vem da área do formulário. */
 .painel .cabecalho{display:grid;gap:8px;background:var(--acento);color:#fff;border-radius:16px;padding:22px 32px 26px}
 .painel .cabecalho>a{justify-self:start;color:rgba(255,255,255,.85);font-size:14px;font-weight:600}
 .painel .cabecalho>a:hover{color:#fff}
@@ -181,11 +177,11 @@
 .painel tr.em-producao:hover td{background:#DCE7F9}
 .painel .selo.producao{border-radius:6px;padding:4px 12px;font-size:14px;font-weight:700;letter-spacing:.02em}
 /* Pontos de atenção do diagnóstico (09/12/2026): faixa sólida da marca, a lista em cima do cartão. */
-.painel .card.alertas{padding:0;border-color:var(--azul)}
-.painel .card.alertas h2{margin:0;background:var(--azul);color:#fff;padding:14px 20px}
+.painel .card.alertas{padding:0;border-color:var(--acento)}
+.painel .card.alertas h2{margin:0;background:var(--acento);color:#fff;padding:14px 20px}
 .painel .card.alertas p.mudo{margin:12px 20px 0}
 .painel .card.alertas ul{margin:8px 0 0;padding:4px 20px 18px 40px;display:grid;gap:8px}
-.painel .card.alertas li::marker{color:var(--azul)}
+.painel .card.alertas li::marker{color:var(--acento)}
 
 /* Avisos: um cartão por canal, com a cor da marca em bloco no topo */
 .painel .canais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}

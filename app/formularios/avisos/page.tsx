@@ -109,7 +109,7 @@ export default function Avisos() {
             <CartaoDoCanal titulo="Por e-mail" texto="O e-mail chega com o nome da cliente e o botão para abrir as respostas." ligado={dados.ligados.email} ocupado={ocupado === "email"} rotulo="Adicionar e-mail" campo={{ rotulo: "E-mail", tipo: "email" }}
               onEnviar={(quais, nome, destino) => fazer("email", () => pedir(API, "POST", { canal: "email", nome, destino, quais }), "E-mail adicionado.")}
             />
-            <CartaoDoCanal titulo="Por WhatsApp" texto="A mensagem sai do número da TreinaVISA com o nome da cliente e o link das respostas." ligado={dados.ligados.whatsapp} ocupado={ocupado === "whatsapp"} rotulo="Adicionar WhatsApp" campo={{ rotulo: "Celular com DDD", tipo: "tel" }}
+            <CartaoDoCanal titulo="Por WhatsApp" texto="A mensagem sai do número do TreinaVISA com o nome da cliente e o link das respostas." ligado={dados.ligados.whatsapp} ocupado={ocupado === "whatsapp"} rotulo="Adicionar WhatsApp" campo={{ rotulo: "Celular com DDD", tipo: "tel" }}
               onEnviar={(quais, nome, destino) => fazer("whatsapp", () => pedir(API, "POST", { canal: "whatsapp", nome, destino, quais }), "WhatsApp adicionado.")}
             />
           </div>

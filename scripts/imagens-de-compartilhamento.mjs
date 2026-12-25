@@ -23,6 +23,7 @@ const PESSOAS = {
 
 const FOTOS_E_DOCUMENTOS = "Responda pelo celular ou computador e envie fotos e documentos no próprio formulário.";
 const ANTES_DA_VISTORIA = "Responda antes da vistoria e envie fotos e documentos no próprio formulário.";
+const SETE_ITENS = "Responda sobre os 7 itens que a fiscalização confere no seu serviço.";
 
 /** Uma imagem por link público. `geral` vale para os links individuais sem consultora conhecida. */
 export const IMAGENS = [
@@ -33,6 +34,8 @@ export const IMAGENS = [
   { arquivo: "consultoria-360", quem: "ester", titulo: "Diagnóstico da Consultoria 360º", texto: ANTES_DA_VISTORIA.replace("da vistoria", "da consultoria") },
   { arquivo: "vistoria-alimentacao", quem: "ana", titulo: "Diagnóstico da Vistoria de Alimentação", texto: ANTES_DA_VISTORIA },
   { arquivo: "farmacia", titulo: "Triagem farmacêutica", texto: "Responda para a consultora farmacêutica parceira preparar a sua proposta." },
+  { arquivo: "diagnostico", quem: "ester", titulo: "Diagnóstico sanitário", texto: SETE_ITENS },
+  { arquivo: "diagnostico-alimentacao", quem: "ana", titulo: "Diagnóstico sanitário de alimentação", texto: SETE_ITENS },
 ];
 
 const url = (f) => pathToFileURL(f).href;

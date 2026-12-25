@@ -42,7 +42,7 @@ export function PainelDaPasta({ pasta, titulo }: { pasta?: "alimentacao"; titulo
 
   return (
     <>
-      <header className="cabecalho">
+      <header className={`cabecalho ${pasta === "alimentacao" ? "area-alimentos" : "area-saude"}`}>
         <Link href="/formularios">Voltar para o início</Link>
         <h1>{titulo}</h1>
         <p className="descricao">Crie o link de cada compra e leia o que a cliente enviou.</p>

@@ -1,3 +1,4 @@
+import { CATALOGO } from "@/lib/catalogo";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { refDaResposta, signedStorageDownloads } from "@/lib/armazenamento";
@@ -53,7 +54,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
   return NextResponse.json(
     {
-      nome: `${nomeSeguro(c.formulario.nome, "Formulário")} - ${nomeSeguro(c.nome || "", "sem nome")}`,
+      nome: `${nomeSeguro(CATALOGO.find((i) => i.slug === c.formulario.slug)?.nome ?? c.formulario.nome, "Formulário")} - ${nomeSeguro(c.nome || "", "sem nome")}`,
       arquivos: itens.map(({ ref: _ref, ...i }, n) => {
         void _ref;
         return { ...i, url: links[n] ?? `/api/formularios/r/${c.id}/arquivo?chave=${encodeURIComponent(i.chave)}&i=${i.indice}` };

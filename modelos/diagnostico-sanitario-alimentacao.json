@@ -1,0 +1,444 @@
+{
+  "titulo": "Diagnóstico sanitário de alimentação",
+  "seusDados": "interesse",
+  "agradecimento": "Recebido. Fale com a gente no WhatsApp (21) 99087-7378 para receber o resultado.",
+  "etapas": [
+    {
+      "id": "voce",
+      "nome": "Você",
+      "titulo": "Quem responde",
+      "campos": [
+        {
+          "id": "nome",
+          "tipo": "texto",
+          "rotulo": "Seu nome",
+          "obrigatorio": true
+        },
+        {
+          "id": "email",
+          "tipo": "email",
+          "rotulo": "E-mail",
+          "obrigatorio": true
+        },
+        {
+          "id": "telefone",
+          "tipo": "telefone",
+          "rotulo": "WhatsApp com DDD",
+          "exemplo": "(21) 99999-9999",
+          "obrigatorio": true
+        }
+      ]
+    },
+    {
+      "id": "servico",
+      "nome": "Seu serviço",
+      "titulo": "O seu serviço hoje",
+      "campos": [
+        {
+          "id": "servico",
+          "tipo": "escolha",
+          "rotulo": "Qual é o seu serviço de alimentação?",
+          "opcoes": [
+            "Restaurante",
+            "Lanchonete, cafeteria ou padaria",
+            "Confeitaria ou produção em casa",
+            "Cozinha industrial ou UAN",
+            "Outro serviço de alimentação"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "momento",
+          "tipo": "escolha",
+          "rotulo": "Em que ponto você está?",
+          "opcoes": [
+            "Vou abrir",
+            "Funciono com licença",
+            "Funciono sem licença ou com ela vencida",
+            "Recebi visita, auto ou notificação"
+          ],
+          "obrigatorio": true
+        }
+      ]
+    },
+    {
+      "id": "itens",
+      "nome": "Os 7 itens",
+      "titulo": "O que a fiscalização confere",
+      "descricao": "Não sabe? Marque \"Não tenho certeza\".",
+      "campos": [
+        {
+          "id": "h1",
+          "tipo": "escolha",
+          "rotulo": "O seu alvará sanitário contempla todos os CNAEs aplicáveis às atividades que você executa?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "momento",
+            "nao": [
+              "Vou abrir"
+            ]
+          }
+        },
+        {
+          "id": "h1Abrir",
+          "tipo": "escolha",
+          "rotulo": "Você já sabe quais CNAEs o seu alvará sanitário vai precisar contemplar?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": "momento",
+            "igual": [
+              "Vou abrir"
+            ]
+          }
+        },
+        {
+          "id": "h2",
+          "tipo": "escolha",
+          "rotulo": "O responsável pela manipulação tem certificado de curso que aborda contaminantes alimentares, doenças transmitidas por alimentos, manipulação higiênica e Boas Práticas?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "h3",
+          "tipo": "escolha",
+          "rotulo": "O seu Manual de Boas Práticas e os POPs obrigatórios descrevem a rotina real da sua cozinha e estão assinados pelo responsável?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "h4",
+          "tipo": "escolha",
+          "rotulo": "O reservatório de água foi higienizado nos últimos seis meses e você tem o registro dessa limpeza?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "h5",
+          "tipo": "escolha",
+          "rotulo": "Todo alimento pronto guardado na geladeira tem etiqueta com nome, data de preparo e validade, e a temperatura da geladeira é monitorada e anotada?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "h6",
+          "tipo": "escolha",
+          "rotulo": "Quando há aplicação contra pragas, ela é feita por empresa especializada e licenciada, com o comprovante de cada serviço guardado?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "h7",
+          "tipo": "escolha",
+          "rotulo": "A saúde de cada manipulador é controlada e registrada, e a capacitação da equipe em higiene e manipulação está comprovada em documento?",
+          "opcoes": [
+            "Sim",
+            "Não tenho certeza",
+            "Não"
+          ],
+          "obrigatorio": true
+        }
+      ]
+    },
+    {
+      "id": "passo",
+      "nome": "Próximo passo",
+      "titulo": "O próximo passo",
+      "campos": [
+        {
+          "id": "conferido",
+          "tipo": "escolha",
+          "rotulo": "Alguém de fora já conferiu o seu serviço com olho de fiscal?",
+          "opcoes": [
+            "Nunca",
+            "Sim, há mais de um ano",
+            "Sim, neste ano"
+          ],
+          "obrigatorio": true
+        },
+        {
+          "id": "metodo",
+          "tipo": "escolha",
+          "rotulo": "Como o seu negócio pretende resolver o que falta?",
+          "opcoes": [
+            "Com modelos prontos, que eu adapto",
+            "Com documentos montados para a rotina do meu negócio",
+            "Com alguém avaliando a minha cozinha e dizendo o que ajustar",
+            "Com uma consultora acompanhando a rotina de perto",
+            "Ainda não sei. Quero uma indicação"
+          ],
+          "obrigatorio": true,
+          "mostrarSe": {
+            "campo": [
+              "h1",
+              "h1Abrir",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6",
+              "h7"
+            ],
+            "igual": [
+              "Não",
+              "Não tenho certeza"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "alertas": [
+    {
+      "texto": "Risco alto: funciona sem licença ou com ela vencida.",
+      "se": [
+        {
+          "campo": "momento",
+          "igual": [
+            "Funciono sem licença ou com ela vencida"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Risco alto: recebeu visita, auto ou notificação.",
+      "se": [
+        {
+          "campo": "momento",
+          "igual": [
+            "Recebi visita, auto ou notificação"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Risco alto: não tem alvará com todos os CNAEs.",
+      "se": [
+        {
+          "campo": "momento",
+          "nao": [
+            "Vou abrir"
+          ]
+        },
+        {
+          "campo": "h1",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre alvará com todos os CNAEs.",
+      "se": [
+        {
+          "campo": "momento",
+          "nao": [
+            "Vou abrir"
+          ]
+        },
+        {
+          "campo": "h1",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Risco alto: não tem a lista de CNAEs do alvará.",
+      "se": [
+        {
+          "campo": "momento",
+          "igual": [
+            "Vou abrir"
+          ]
+        },
+        {
+          "campo": "h1Abrir",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre a lista de CNAEs do alvará.",
+      "se": [
+        {
+          "campo": "momento",
+          "igual": [
+            "Vou abrir"
+          ]
+        },
+        {
+          "campo": "h1Abrir",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Risco alto: não tem certificado do responsável pela manipulação.",
+      "se": [
+        {
+          "campo": "h2",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre certificado do responsável pela manipulação.",
+      "se": [
+        {
+          "campo": "h2",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem Manual de Boas Práticas e POPs da rotina real, assinados.",
+      "se": [
+        {
+          "campo": "h3",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre Manual de Boas Práticas e POPs da rotina real, assinados.",
+      "se": [
+        {
+          "campo": "h3",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Risco alto: não tem registro da limpeza do reservatório de água nos últimos seis meses.",
+      "se": [
+        {
+          "campo": "h4",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre registro da limpeza do reservatório de água nos últimos seis meses.",
+      "se": [
+        {
+          "campo": "h4",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Risco alto: não tem etiqueta nos alimentos prontos e temperatura da geladeira anotada.",
+      "se": [
+        {
+          "campo": "h5",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre etiqueta nos alimentos prontos e temperatura da geladeira anotada.",
+      "se": [
+        {
+          "campo": "h5",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Risco alto: não tem controle de pragas por empresa licenciada, com comprovante.",
+      "se": [
+        {
+          "campo": "h6",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre controle de pragas por empresa licenciada, com comprovante.",
+      "se": [
+        {
+          "campo": "h6",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem controle de saúde e capacitação da equipe em documento.",
+      "se": [
+        {
+          "campo": "h7",
+          "igual": [
+            "Não"
+          ]
+        }
+      ]
+    },
+    {
+      "texto": "Não tem certeza sobre controle de saúde e capacitação da equipe em documento.",
+      "se": [
+        {
+          "campo": "h7",
+          "igual": [
+            "Não tenho certeza"
+          ]
+        }
+      ]
+    }
+  ]
+}

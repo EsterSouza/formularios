@@ -148,6 +148,11 @@ export function calcularPendencias(respostaBruta: unknown, arquivos: ArquivosFor
       else if (!emailValido(txt(cad.emailDoc))) falta("Confira o e-mail que vai nos documentos.", E.cad);
     }
   }
+  // Quem enviou antes de a pergunta existir (25/12/2026) não tem a chave e não fica devendo.
+  if (cad.ondeViu !== undefined) {
+    if (!txt(cad.ondeViu)) falta("Falta dizer onde você viu a gente pela primeira vez.", E.cad);
+    else if (txt(cad.ondeViu) === "Outro" && !txt(cad.ondeViuOutro)) falta("Falta escrever onde você viu a gente pela primeira vez.", E.cad);
+  }
   // Compra sem CPF: a cliente informa (vai cifrado para o convite, nunca para a resposta).
   if (compra.temCpf === false) falta("Falta o CPF de quem comprou.", E.cad);
   if (compra.temCpf) {

@@ -18,6 +18,7 @@ const vazio = (v: Valor) => v === undefined || v === null || v === "" || (Array.
 
 export function condicaoAtende(cond: Condicao | undefined, dados: Dados): boolean {
   if (!cond) return true;
+  if (Array.isArray(cond.campo)) return cond.campo.some((campo) => condicaoAtende({ ...cond, campo }, dados));
   const v = dados[cond.campo];
   if (cond.preenchido !== undefined) return cond.preenchido === !vazio(v);
   if (cond.nao) {

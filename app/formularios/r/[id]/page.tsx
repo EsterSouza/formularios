@@ -7,7 +7,8 @@ import { ApagarFormulario, LiberarParaCorrigir, LinkDaCliente } from "@/componen
 import { BaixarEnvio } from "@/components/painel/BaixarEnvio";
 
 type Ficha = {
-  formulario: { nome: string; painel: string };
+  formulario: { nome: string; painel: string; area: string | null };
+  daPagina: boolean;
   nome: string | null;
   email: string | null;
   produto: string | null;
@@ -44,7 +45,7 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
 
   return (
     <>
-      <header className="cabecalho rosa">
+      <header className={`cabecalho area-${f.formulario.area}`}>
         <Link href={f.formulario.painel}>Voltar para a lista</Link>
         <div className="cabeca">
           <h1>{f.nome || "Sem nome"}</h1>
@@ -54,8 +55,8 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
           {[f.formulario.nome, f.produto, f.email].filter(Boolean).join(" · ")}
         </p>
       </header>
-      <LinkDaCliente link={f.link} api={api} onMudou={carregar} />
-      {f.situacao === "Enviado" && <LiberarParaCorrigir api={api} onMudou={carregar} />}
+      {!f.daPagina && <LinkDaCliente link={f.link} api={api} onMudou={carregar} />}
+      {f.situacao === "Enviado" && !f.daPagina && <LiberarParaCorrigir api={api} onMudou={carregar} />}
       <BaixarEnvio
         api={api}
         titulo={f.formulario.nome}
@@ -84,7 +85,7 @@ export default function FichaDaTriagem({ params }: { params: { id: string } }) {
             <Item rotulo="Começou" valor={dataHora(f.criadoEm)} />
             <Item rotulo="Último acesso" valor={dataHora(f.ultimoAcessoEm) || "Ainda não"} />
             <Item rotulo="Enviado" valor={dataHora(f.enviadoEm) || "Ainda não"} />
-            <Item rotulo="Link vale até" valor={dataHora(f.expiraEm)} />
+            {f.expiraEm && <Item rotulo="Link vale até" valor={dataHora(f.expiraEm)} />}
           </dl>
         </section>
         <section className="card" style={{ gridColumn: "span 2" }}>

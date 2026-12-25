@@ -5,12 +5,14 @@
  * envio às trilhas. É o mesmo caminho das páginas de diagnóstico.
  *
  * O que vai: o nome do formulário, nome, e-mail e telefone de quem respondeu, o que foi comprado, o
- * id da venda e o link do envio no painel. As respostas, o CPF, o RG e os arquivos NÃO vão: ficam
+ * id da venda, onde a pessoa viu a gente pela primeira vez e o link do envio no painel. As demais respostas, o CPF, o RG e os arquivos NÃO vão: ficam
  * aqui e no PastaVISA; quem precisa abre pelo link do painel.
  *
  * Variáveis: `N8N_FORMULARIOS_URL` (o endereço do webhook) e `N8N_FORMULARIOS_SEGREDO` (vai no
  * cabeçalho `X-Form-Token`), as mesmas das páginas de diagnóstico. Sem as duas, a fila só guarda.
  */
+
+import { ondeViuEmTexto } from "./ondeViu";
 
 export const DESTINO_N8N = "n8n-formularios";
 export const SITE_FORMULARIOS = "formularios.treinavisa.com.br";
@@ -96,6 +98,8 @@ export function envioParaN8n(e: EnvioFormulario): Objeto {
   if (produto) campos.produto = produto;
   if (venda) campos.venda = venda;
   if (comoChegou) campos.convite = comoChegou;
+  const ondeViu = texto(200, ondeViuEmTexto(dados));
+  if (ondeViu) campos.onde_viu = ondeViu;
 
   const corpo: Objeto = {
     formulario: nomeDoFormulario(e.slug),

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { definicaoSchema } from "@/lib/definicao";
+import { comOndeViu } from "@/lib/ondeViu";
 import { prisma } from "@/lib/prisma";
 import { hashToken, novoToken } from "@/lib/token";
 import { criarLink } from "@/lib/pasta/acesso";
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     update: {},
     create: { slug: "ana-roberta", nome: "Ana Roberta", titulo: "Consultora sanitária", area: "alimentos" },
   });
-  const definicao = definicaoSchema.parse(satisfacao);
+  const definicao = comOndeViu(definicaoSchema.parse(satisfacao));
   const formulario = await prisma.formulario.upsert({
     where: { slug: "satisfacao-pasta" },
     update: {},

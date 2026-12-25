@@ -4,6 +4,7 @@
  * Tolera rascunho antigo ou incompleto: campo que falta só não aparece.
  */
 
+import { ondeViuEmTexto } from "../ondeViu";
 import { pedeEntrega, versaoEscolhida } from "./pendencias";
 import type { ArquivosFormulario } from "./arquivos";
 import { cnpjValido } from "./opcoes";
@@ -80,6 +81,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, e
         ["Horário", txt(cad.horario)],
         ["CPF da compra confere?", txt(cad.cpfConfere) === "sim" ? "Sim" : txt(cad.cpfConfere) === "nao" ? "Não, a cliente diz que não é o dela" : ""],
         ["Versão da pasta", versao],
+        ["Onde viu a gente pela primeira vez", ondeViuEmTexto(resposta) ?? ""],
         ["Entrega da pasta", pedeEntrega(versao) ? (entrega.mesmo ? "No endereço do estabelecimento" : txt(entrega.endereco)) : ""],
       ]),
     },

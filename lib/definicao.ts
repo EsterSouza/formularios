@@ -6,7 +6,8 @@ import { z } from "zod";
 
 /** Mostra o campo (ou a etapa) só quando outra resposta bate. */
 export const condicaoSchema = z.object({
-  campo: z.string(),
+  /** Um campo, ou uma lista: basta um deles bater. */
+  campo: z.union([z.string(), z.array(z.string()).min(1)]),
   /** Mostra se a resposta é um destes valores (escolha) ou contém um deles (múltipla). */
   igual: z.array(z.string()).optional(),
   /** Mostra se a nota (NPS, nota) está entre os limites, inclusive. */
@@ -93,7 +94,7 @@ export const definicaoSchema = z
     /** Mensagem depois do envio. */
     agradecimento: z.string().default("Recebido. Obrigada por responder."),
     /** Qual aviso de tratamento de dados aparece: na triagem da parceira, as respostas saem da TreinaVISA (LGPD). */
-    seusDados: z.enum(["diagnostico", "parceira"]).default("diagnostico"),
+    seusDados: z.enum(["diagnostico", "parceira", "interesse"]).default("diagnostico"),
     etapas: z.array(etapaSchema).min(1),
     /**
      * Pontos de atenção que só a equipe vê no painel (09/12/2026, pedido da Ester: diagnóstico mais
@@ -111,7 +112,9 @@ export const definicaoSchema = z
     }
     // Condição só pode olhar para um campo que existe.
     const conferir = (cond: Condicao | undefined, onde: string) => {
-      if (cond && !ids.has(cond.campo)) ctx.addIssue({ code: "custom", message: `${onde}: condição aponta para "${cond.campo}", que não existe.` });
+      for (const campo of cond ? [cond.campo].flat() : []) {
+        if (!ids.has(campo)) ctx.addIssue({ code: "custom", message: `${onde}: condição aponta para "${campo}", que não existe.` });
+      }
     };
     for (const e of d.etapas) {
       conferir(e.mostrarSe, `Etapa "${e.id}"`);

@@ -45,6 +45,7 @@ async function novaTriagem(link = "consultoria-360", email = "dona@clinica.test"
 }
 
 const RESPOSTA_360 = {
+  ondeViu: "Indicação",
   nome: "Dona da Clínica",
   email: "dona@clinica.test",
   telefone: "(21) 99999-9999",
@@ -173,7 +174,9 @@ describe("triagem: painel", () => {
     expect(enviado.status).toBe(200);
 
     const cartoes = (await (await inicio()).json()).formularios;
-    expect(cartoes.map((c: { slug: string }) => c.slug)).toEqual(["pasta-personalizada", "diagnostico-inicial", "diagnostico-alimentacao", "pasta-alimentacao", "triagem-farmaceutica"]);
+    expect(cartoes.map((c: { slug: string }) => c.slug)).toEqual(["diagnostico-sanitario", "diagnostico-inicial", "pasta-personalizada", "diagnostico-sanitario-alimentacao", "diagnostico-alimentacao", "pasta-alimentacao", "triagem-farmaceutica"]);
+    expect(cartoes.map((c: { area: string }) => c.area)).toEqual(["saude", "saude", "saude", "alimentos", "alimentos", "alimentos", "farmacia"]);
+    expect(new Set(cartoes.map((c: { nome: string }) => c.nome)).size).toBe(7);
     expect(cartoes[1]).toMatchObject({ total: 2, enviados: 1, preenchendo: 1 });
     expect(cartoes[1].links.map((l: { caminho: string }) => l.caminho)).toEqual(["/triagem/vistoria", "/triagem/consultoria-360"]);
 
@@ -239,7 +242,7 @@ describe("triagem: arquivos", () => {
 
     // Baixar tudo (09/12/2026): a lista para o PDF e o zip, com a pasta da pergunta e o link.
     const pacote = await (await pacoteDaTriagem(new Request(`${BASE}/x`), { params: { id: convite.id } })).json();
-    expect(pacote.nome).toMatch(/Diagnóstico inicial/);
+    expect(pacote.nome).toMatch(/Vistoria e Consultoria 360º/);
     expect(pacote.arquivos).toHaveLength(1);
     expect(pacote.arquivos[0]).toMatchObject({ chave: "intimacaoArquivo", titulo: "Foto ou PDF da intimação", nome: "intimacao.pdf" });
     expect(pacote.arquivos[0].caminho).toMatch(/^01 Foto ou PDF da intimação\/01 intimacao\.pdf$/);
@@ -290,6 +293,7 @@ describe("triagem: link guardado e apagar (painel)", () => {
 });
 
 const RESPOSTA_ALIMENTACAO = {
+  ondeViu: "Instagram da Ana Roberta",
   nome: "Dona da Marmitaria",
   email: "dona@marmita.test",
   telefone: "(21) 99999-9999",

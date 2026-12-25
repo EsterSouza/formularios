@@ -8,10 +8,14 @@
  * formulário só, com um link fixo para cada serviço, e cada resposta guarda o serviço comprado.
  */
 import { definicaoSchema, type Definicao } from "./definicao";
+import type { Area } from "./areas";
+import { comOndeViu } from "./ondeViu";
 import { prisma } from "./prisma";
 import { PASTA, PASTA_ALIMENTACAO } from "./pasta/acesso";
 import diagnosticoInicial from "@/modelos/diagnostico-inicial.json";
 import diagnosticoAlimentacao from "@/modelos/diagnostico-alimentacao.json";
+import diagnosticoSanitario from "@/modelos/diagnostico-sanitario.json";
+import diagnosticoSanitarioAlimentacao from "@/modelos/diagnostico-sanitario-alimentacao.json";
 import triagemFarmaceutica from "@/modelos/triagem-farmaceutica.json";
 
 export type LinkFixo = {
@@ -30,7 +34,7 @@ export type ItemDoCatalogo = {
   nome: string;
   /** Uma frase para o cartão da página inicial. */
   resumo: string;
-  /** Quem recebe o link, em poucas palavras. */
+  /** Em que momento a cliente recebe, em poucas palavras. */
   para: string;
   links: LinkFixo[];
   /** Lista das respostas no painel. */
@@ -47,6 +51,11 @@ const CONSULTORAS = {
   "ana-roberta": { slug: "ana-roberta", nome: "Ana Roberta", titulo: "Consultora sanitária", area: "alimentos" },
 };
 
+export function areaDe(item: Pick<ItemDoCatalogo, "consultora">): Area {
+  if (item.consultora === null) return "farmacia";
+  return item.consultora === "ana-roberta" ? "alimentos" : "saude";
+}
+
 export const DIAGNOSTICO = "diagnostico-inicial";
 /** Diagnóstico da vistoria de serviço de alimentação, da Ana Roberta (PV-050, 05/12/2026). */
 export const DIAGNOSTICO_ALIMENTACAO = "diagnostico-alimentacao";
@@ -54,33 +63,57 @@ export const DIAGNOSTICO_ALIMENTACAO = "diagnostico-alimentacao";
 /** Triagem de farmácia, distribuidora e demais serviços farmacêuticos (Ester, 22/12/2026; antes no site). */
 export const TRIAGEM_FARMACEUTICA = "triagem-farmaceutica";
 
+/** Cópia do diagnóstico das páginas da Ester e da Ana, que mandam as respostas para cá (lib/diagnosticoDaPagina.ts). */
+export const DIAGNOSTICO_SANITARIO = "diagnostico-sanitario";
+export const DIAGNOSTICO_SANITARIO_ALIMENTACAO = "diagnostico-sanitario-alimentacao";
+
+/** Em cada área, na ordem do caminho da cliente: diagnóstico, vistoria e pasta. */
 export const CATALOGO: ItemDoCatalogo[] = [
   {
-    slug: PASTA,
-    nome: "Pasta Sanitária Personalizada",
-    resumo: "Dados do negócio, equipe, aparelhos, serviços, estrutura, fotos e termos.",
-    para: "Quem comprou a pasta personalizada",
-    links: [{ caminho: "/pasta", rotulo: "Link fixo" }],
-    painel: "/formularios/pasta",
+    slug: DIAGNOSTICO_SANITARIO,
+    nome: "Diagnóstico de saúde e beleza",
+    resumo: "Os 7 itens que a fiscalização confere em clínica, consultório e estética.",
+    para: "Ainda não comprou",
+    links: [{ caminho: "/triagem/diagnostico", rotulo: "Diagnóstico", titulo: "Diagnóstico sanitário" }],
+    painel: `/formularios/f/${DIAGNOSTICO_SANITARIO}`,
+    modelo: diagnosticoSanitario,
   },
   {
     slug: DIAGNOSTICO,
-    nome: "Diagnóstico inicial",
+    nome: "Vistoria e Consultoria 360º",
     resumo: "O negócio, a situação com a Vigilância, os dados do contrato, a planta e os objetivos.",
-    para: "Quem comprou a vistoria ou a Consultoria 360º",
+    para: "Comprou a vistoria ou a 360º",
     links: [
-      { caminho: "/triagem/vistoria", rotulo: "Vistoria", produto: "Vistoria" },
-      { caminho: "/triagem/consultoria-360", rotulo: "Consultoria 360º", produto: "Consultoria 360º" },
+      { caminho: "/triagem/vistoria", rotulo: "Vistoria", produto: "Vistoria", titulo: "Diagnóstico inicial da Vistoria" },
+      { caminho: "/triagem/consultoria-360", rotulo: "Consultoria 360º", produto: "Consultoria 360º", titulo: "Diagnóstico inicial da Consultoria 360º" },
     ],
     painel: `/formularios/f/${DIAGNOSTICO}`,
     modelo: diagnosticoInicial,
   },
   {
+    slug: PASTA,
+    nome: "Pasta Personalizada",
+    resumo: "Dados do negócio, equipe, aparelhos, serviços, estrutura, fotos e termos.",
+    para: "Comprou a pasta",
+    links: [{ caminho: "/pasta", rotulo: "Link fixo" }],
+    painel: "/formularios/pasta",
+  },
+  {
+    slug: DIAGNOSTICO_SANITARIO_ALIMENTACAO,
+    nome: "Diagnóstico de alimentos",
+    resumo: "Os 7 itens que a fiscalização confere em serviço de alimentação.",
+    para: "Ainda não comprou",
+    links: [{ caminho: "/triagem/diagnostico-alimentacao", rotulo: "Diagnóstico de alimentação", titulo: "Diagnóstico sanitário de alimentação" }],
+    painel: `/formularios/f/${DIAGNOSTICO_SANITARIO_ALIMENTACAO}`,
+    modelo: diagnosticoSanitarioAlimentacao,
+    consultora: "ana-roberta",
+  },
+  {
     slug: DIAGNOSTICO_ALIMENTACAO,
-    nome: "Diagnóstico sanitário",
-    resumo: "Serviço de alimentação: equipe, estrutura, água, equipamentos, cardápio, estoque, higiene, entrega, documentos e fotos.",
-    para: "Quem comprou a vistoria de serviço de alimentação",
-    links: [{ caminho: "/triagem/vistoria-alimentacao", rotulo: "Vistoria de alimentação", produto: "Vistoria de alimentação" }],
+    nome: "Vistoria de alimentos",
+    resumo: "Equipe, estrutura, água, equipamentos, cardápio, estoque, higiene, entrega, documentos e fotos.",
+    para: "Comprou a vistoria",
+    links: [{ caminho: "/triagem/vistoria-alimentacao", rotulo: "Vistoria de alimentação", produto: "Vistoria de alimentação", titulo: "Diagnóstico sanitário da Vistoria de alimentação" }],
     painel: `/formularios/f/${DIAGNOSTICO_ALIMENTACAO}`,
     modelo: diagnosticoAlimentacao,
     consultora: "ana-roberta",
@@ -88,18 +121,18 @@ export const CATALOGO: ItemDoCatalogo[] = [
   {
     // PV-045 (05/12/2026): a pasta de alimentação é da Ana, separada da pasta da Ester.
     slug: PASTA_ALIMENTACAO,
-    nome: "Pasta Personalizada de Alimentação",
-    resumo: "Serviço de alimentação: tipo de serviço, cardápio, estoque, temperatura, boas práticas, equipe, fotos e termos.",
-    para: "Quem comprou a pasta personalizada de serviço de alimentação",
+    nome: "Pasta de alimentos",
+    resumo: "Tipo de serviço, cardápio, estoque, temperatura, boas práticas, equipe, fotos e termos.",
+    para: "Comprou a pasta",
     links: [{ caminho: "/pasta-alimentacao", rotulo: "Link fixo" }],
     painel: "/formularios/pasta-alimentacao",
     consultora: "ana-roberta",
   },
   {
     slug: TRIAGEM_FARMACEUTICA,
-    nome: "Triagem farmacêutica",
-    resumo: "Farmácia e distribuidora: empresa, atividades, produtos, licenças e o que precisa na proposta.",
-    para: "Quem quer proposta da consultora farmacêutica parceira",
+    nome: "Triagem de farmácia",
+    resumo: "Empresa, atividades, produtos, licenças e o que precisa na proposta.",
+    para: "Quer uma proposta",
     links: [{ caminho: "/triagem/farmacia", rotulo: "Farmácia e distribuidora", produto: "Serviços farmacêuticos", titulo: "Triagem farmacêutica" }],
     painel: `/formularios/f/${TRIAGEM_FARMACEUTICA}`,
     modelo: triagemFarmaceutica,
@@ -131,7 +164,7 @@ export function semOrdem(v: unknown): string {
 
 export async function garantirTriagem(item: ItemDoCatalogo) {
   if (!item.modelo) throw new Error(`${item.slug} não é do motor genérico.`);
-  const definicao: Definicao = definicaoSchema.parse(item.modelo);
+  const definicao: Definicao = comOndeViu(definicaoSchema.parse(item.modelo));
   const quem = item.consultora === null ? null : CONSULTORAS[item.consultora ?? "ester"];
   const consultora = quem && (await prisma.consultora.upsert({ where: { slug: quem.slug }, update: {}, create: quem }));
   const formulario = await prisma.formulario.upsert({

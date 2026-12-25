@@ -4,10 +4,12 @@ import type { Metadata } from "next";
  * Título, texto e imagem que o WhatsApp e o e-mail mostram quando um link público é enviado.
  * As imagens ficam em public/compartilhar e saem de scripts/imagens-de-compartilhamento.mjs.
  */
-export type Previa = "geral" | "pasta" | "pasta-alimentacao" | "vistoria" | "consultoria-360" | "vistoria-alimentacao" | "farmacia";
+export type Previa = "geral" | "pasta" | "pasta-alimentacao" | "vistoria" | "consultoria-360" | "vistoria-alimentacao" | "farmacia" | "diagnostico" | "diagnostico-alimentacao";
 
 const FOTOS = "Responda pelo celular ou computador e envie fotos e documentos no próprio formulário.";
 const VISTORIA = "Responda antes da vistoria e envie fotos e documentos no próprio formulário.";
+
+const SETE = "Responda sobre os 7 itens que a fiscalização confere no seu serviço.";
 
 const PREVIAS: Record<Previa, { titulo: string; texto: string }> = {
   geral: { titulo: "Formulário TreinaVISA", texto: FOTOS },
@@ -17,6 +19,8 @@ const PREVIAS: Record<Previa, { titulo: string; texto: string }> = {
   "consultoria-360": { titulo: "Diagnóstico da Consultoria 360º · Ester Caiafa", texto: VISTORIA.replace("da vistoria", "da consultoria") },
   "vistoria-alimentacao": { titulo: "Diagnóstico da Vistoria de Alimentação · Ana Roberta", texto: VISTORIA },
   farmacia: { titulo: "Triagem farmacêutica · TreinaVISA", texto: "Responda para a consultora farmacêutica parceira preparar a sua proposta." },
+  diagnostico: { titulo: "Diagnóstico sanitário · Ester Caiafa", texto: SETE },
+  "diagnostico-alimentacao": { titulo: "Diagnóstico sanitário de alimentação · Ana Roberta", texto: SETE },
 };
 
 export const ENDERECO = new URL("https://formularios.treinavisa.com.br");

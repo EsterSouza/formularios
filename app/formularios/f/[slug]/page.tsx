@@ -6,7 +6,7 @@ import { Aviso, CopiarTexto, dataHora, Selo } from "@/components/painel/ui";
 import { ApagarNaLinha } from "@/components/painel/ApagarNaLinha";
 
 type Item = { id: string; nome: string | null; email: string | null; produto: string | null; situacao: string; parouEm: string | null; ultimoAcessoEm: string | null; enviadoEm: string | null };
-type Lista = { nome: string; resumo: string; links: Array<{ caminho: string; rotulo: string }>; itens: Item[] };
+type Lista = { area: string; nome: string; para: string; resumo: string; links: Array<{ caminho: string; rotulo: string }>; itens: Item[] };
 
 /** Lista de uma triagem: quem começou, onde parou e quem já enviou. */
 export default function ListaDaTriagem({ params }: { params: { slug: string } }) {
@@ -32,14 +32,14 @@ export default function ListaDaTriagem({ params }: { params: { slug: string } })
       {!lista && !erro && <p className="mudo">Carregando…</p>}
       {lista && (
         <>
-          <header className="cabecalho rosa">
+          <header className={`cabecalho area-${lista.area}`}>
             <Link href="/formularios">Voltar para o início</Link>
             <h1>{lista.nome}</h1>
             <p className="descricao">{lista.resumo}</p>
           </header>
           <section className="card">
             <h2>Links fixos para a cliente</h2>
-            <p className="mudo">Mande o link do serviço que ela comprou. A cliente digita nome e e-mail e o formulário dela abre na hora.</p>
+            <p className="mudo">A cliente digita nome e e-mail e o formulário dela abre na hora.</p>
             {lista.links.map((l) => (
               <div key={l.caminho}>
                 <small className="mudo">{l.rotulo}</small>

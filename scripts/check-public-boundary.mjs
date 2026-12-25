@@ -54,6 +54,8 @@ const PUBLICO = [
   // Link fixo das triagens: tela e um POST com limite por IP e teto do dia.
   "/triagem",
   "/api/triagem",
+  // Respostas das páginas de diagnóstico: um POST com segredo no cabeçalho (conferido em 3c).
+  "/api/integracao/diagnostico",
   // Imagens de prévia dos links (arquivos estáticos em public/compartilhar).
   "/compartilhar",
   // Só fora de produção; a rota responde 404 em produção (conferido em 2).
@@ -154,6 +156,21 @@ const PUBLICO = [
   }
   if (problemas.length) falha("link fixo da triagem fora da regra", problemas.join("; "));
   else ok("link fixo da triagem: só cria, com limite");
+}
+
+// 3c. Entrada das páginas de diagnóstico: um POST só, com limite e segredo antes de ler o corpo.
+{
+  const problemas = [];
+  const esperada = path.join("app", "api", "integracao", "diagnostico", "route.ts");
+  walk(path.join("app", "api", "integracao"), (n) => n === "route.ts").filter((f) => f !== esperada).forEach((f) => problemas.push(`rota não declarada: ${f}`));
+  const src = ler(esperada);
+  const metodos = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+  if (metodos.join() !== "POST") problemas.push(`só POST é previsto (tem ${metodos.join(", ")})`);
+  const ordem = ['limitar(req, "integracao-diagnostico"', "!segredoConfere(", "req.json()"].map((t) => src.indexOf(t));
+  if (ordem.includes(-1) || ordem[0] > ordem[1] || ordem[1] > ordem[2]) problemas.push("limite, segredo e corpo fora de ordem");
+  if (/prisma\./.test(src)) problemas.push("banco direto na rota");
+  if (problemas.length) falha("entrada das páginas de diagnóstico fora da regra", problemas.join("; "));
+  else ok("entrada das páginas de diagnóstico: só cria, com limite e segredo");
 }
 
 // 4. Vocabulário do que a cliente lê: sem IA, template, prompt, modelo de linguagem, travessão.

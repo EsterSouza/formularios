@@ -4,7 +4,8 @@
  */
 import type { Convite, Resposta } from "@/app/generated/prisma/client";
 import { definicaoSchema, type Campo, type Valor } from "./definicao";
-import { CATALOGO, garantirTriagem } from "./catalogo";
+import { areaDe, CATALOGO, garantirTriagem } from "./catalogo";
+import { comoChegou, ORIGEM_PAGINA } from "./diagnosticoDaPagina";
 import { prisma } from "./prisma";
 import { alertasDe, calcularPendencias, campoVisivel, comArquivos, etapasVisiveis, limparDados } from "./regras";
 import { lerArquivos } from "./pasta/arquivos";
@@ -42,7 +43,7 @@ export async function resumoDoCatalogo() {
     })
   );
 }
-const semModelo = ({ modelo: _m, ...resto }: (typeof CATALOGO)[number]) => (void _m, resto);
+const semModelo = ({ modelo: _m, ...resto }: (typeof CATALOGO)[number]) => (void _m, { ...resto, area: areaDe(resto) });
 
 /** Lista de um formulário do motor genérico: só quem é e em que pé está. */
 export async function listaDoFormulario(slug: string) {
@@ -108,6 +109,7 @@ export async function fichaDoConvite(id: string) {
     Object.keys({ ...campo.receita, ...camposRecentes.find((x) => x.id === campo.id)?.receita })
       .filter((alvo) => !idsDaVersao.has(alvo) && typeof bruto[alvo] === "string" && (bruto[alvo] as string).trim())
       .map((alvo) => [camposRecentes.find((x) => x.id === alvo)?.rotulo ?? alvo, (bruto[alvo] as string).trim()]);
+  const daPagina = c.origem === ORIGEM_PAGINA;
   const secoes = etapasVisiveis(def, dados).map(({ etapa }) => ({
     titulo: etapa.titulo,
     linhas: etapa.campos
@@ -124,7 +126,9 @@ export async function fichaDoConvite(id: string) {
   }
   return {
     id: c.id,
-    formulario: { slug: c.formulario.slug, nome: c.formulario.nome, painel: item?.painel ?? "/formularios" },
+    formulario: { slug: c.formulario.slug, nome: item?.nome ?? c.formulario.nome, painel: item?.painel ?? "/formularios", area: item ? areaDe(item) : null },
+    /** Veio da página de diagnóstico: não há link dela para copiar nem formulário para liberar. */
+    daPagina,
     nome: c.nome,
     email: c.email,
     produto: c.produto,
@@ -136,8 +140,9 @@ export async function fichaDoConvite(id: string) {
     expiraEm: c.expiraEm,
     link: caminhoDoLink(c, "/f/"),
     versao: versao.numero,
-    secoes,
-    pendencias: calcularPendencias(def, dados),
+    // Resposta que veio da página: a pessoa só viu as perguntas de lá, então nada ficou faltando.
+    secoes: daPagina ? [{ titulo: "Como chegou", linhas: comoChegou(c.resposta?.origem) as Linha[] }, ...secoes] : secoes,
+    pendencias: daPagina ? [] : calcularPendencias(def, dados),
     alertas: alertasDe(def, dados),
   };
 }
