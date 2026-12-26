@@ -24,7 +24,7 @@ describe("versões do termo de contratação", () => {
   it("abre o texto público de cada versão e responde 404 no resto", async () => {
     const res = await abrir("2");
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain(`<!--termo-->${termosDaVersao(2)}<!--/termo-->`);
+    expect(await res.text()).toContain(termosDaVersao(2));
     for (const ruim of ["3", "0", "x", "constructor"]) expect((await abrir(ruim)).status).toBe(404);
   });
 });

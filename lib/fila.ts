@@ -1,5 +1,5 @@
 /**
- * Entrega da fila de eventos (`Evento`) para os outros sistemas. Três destinos:
+ * Entrega da fila de eventos (`Evento`) para os outros sistemas. Dois destinos:
  *
  * - PastaVISA: `POST {PASTAVISA_URL}/api/integracao/formularios` com `Authorization: Bearer
  *   {PASTAVISA_INTEGRACAO_CHAVE}`. 201 criada e 200 atualizada (entregue); 409 pasta já em produção,
@@ -7,8 +7,6 @@
  * - n8n (`lib/n8n.ts`, 11/12/2026): o fluxo de formulários, que entrega ao ERP. `POST
  *   {N8N_FORMULARIOS_URL}` com `X-Form-Token`. 200 entregue; 400, 413 e 422 recusado. 403 (segredo
  *   errado), 502 e 503 (o ERP falhou) ficam pendentes.
- * - Cópia do termo aceito (26/12/2026): o PastaVISA manda o e-mail à cliente, `POST
- *   {PASTAVISA_URL}/api/integracao/copia-termo`. O evento é também o registro da versão e da data.
  *
  * Sem as variáveis de um destino, ele não tenta e não falha: o evento fica pendente até a integração
  * ser ligada. 401, 5xx e falha de rede ficam pendentes para a próxima rodada. Se a mesma resposta foi
@@ -22,7 +20,6 @@ import { alvoN8n, DESTINO_N8N } from "@/lib/n8n";
 import { entregarAvisos } from "@/lib/avisos";
 
 export const DESTINO_PASTAVISA = "pastavisa";
-export const DESTINO_COPIA_TERMO = "copia-termo";
 const MAXIMO_TENTATIVAS = 20;
 
 type Alvo = { url: string; headers: Record<string, string> };
@@ -34,16 +31,14 @@ type Destino = {
   corpo: (evento: { id: string; payload: unknown }) => unknown;
 };
 
-function alvoPastavisa(rota: string): Alvo | null {
-  const url = process.env.PASTAVISA_URL?.trim().replace(/\/$/, "");
-  const chave = process.env.PASTAVISA_INTEGRACAO_CHAVE?.trim();
-  return url && chave ? { url: `${url}/api/integracao/${rota}`, headers: { Authorization: `Bearer ${chave}` } } : null;
-}
-
 const DESTINOS: Destino[] = [
   {
     nome: DESTINO_PASTAVISA,
-    alvo: () => alvoPastavisa("formularios"),
+    alvo: () => {
+      const url = process.env.PASTAVISA_URL?.trim().replace(/\/$/, "");
+      const chave = process.env.PASTAVISA_INTEGRACAO_CHAVE?.trim();
+      return url && chave ? { url: `${url}/api/integracao/formularios`, headers: { Authorization: `Bearer ${chave}` } } : null;
+    },
     entregue: new Set([200, 201]),
     recusa: new Set([400, 409, 413]),
     corpo: (evento) => evento.payload,
@@ -55,13 +50,6 @@ const DESTINOS: Destino[] = [
     recusa: new Set([400, 413, 422]),
     // O id do evento é o evento_id: a repetição da mesma entrega não duplica no ERP.
     corpo: (evento) => ({ ...(evento.payload as Record<string, unknown>), evento_id: `fichavisa-${evento.id}` }),
-  },
-  {
-    nome: DESTINO_COPIA_TERMO,
-    alvo: () => alvoPastavisa("copia-termo"),
-    entregue: new Set([200]),
-    recusa: new Set([400]),
-    corpo: (evento) => evento.payload,
   },
 ];
 

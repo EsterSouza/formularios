@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { avisarPortalDepois } from "@/lib/aviso-portal";
 import { refDaResposta, storageFileExists } from "@/lib/armazenamento";
-import { DESTINO_COPIA_TERMO, DESTINO_PASTAVISA, entregarDepois } from "@/lib/fila";
+import { DESTINO_PASTAVISA, entregarDepois } from "@/lib/fila";
 import { caminhoNoPainel, DESTINO_N8N, envioParaN8n } from "@/lib/n8n";
 import { criarAvisos } from "@/lib/avisos";
 import { ENVIADA, limitar, logFormulario, naoEncontrado, PARCIAL, reler, respostaPorToken, SEM_CACHE } from "@/lib/pasta/acesso";
@@ -10,8 +10,7 @@ import { lerArquivos, TAMANHO_MAXIMO_DIRETO_NA_ROTA, type ArquivosFormulario } f
 import { formularioDaPasta, payloadDaPasta } from "@/lib/pasta/evento";
 import { AGUARDANDO_VENDA, cnpjJaUsado, hashCpfJaUsado, ligarVenda, ORIGEM_FIXO, semVenda } from "@/lib/pasta/fixo";
 import { bloqueios, calcularPendencias, paraCliente } from "@/lib/pasta/pendencias";
-import { versaoDosTermos } from "@/lib/pasta/termos";
-import { dadosDaCompra, emailDaCliente, emProducao, formularioEnviado, formularioTravado, jaEnviado, lerResposta, visaoPublica } from "@/lib/pasta/visao";
+import { dadosDaCompra, emProducao, formularioEnviado, formularioTravado, jaEnviado, lerResposta, visaoPublica } from "@/lib/pasta/visao";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -133,19 +132,6 @@ export async function POST(req: NextRequest, { params }: Params) {
           ),
         },
       });
-      // Cópia do termo aceito, uma vez: corrigir e reenviar não é aceitar de novo. A versão 1 não
-      // prometia cópia.
-      const versao = versaoDosTermos(dados);
-      if (versao >= 2 && !(await tx.evento.findFirst({ where: { respostaId: resposta.id, destino: DESTINO_COPIA_TERMO }, select: { id: true } }))) {
-        await tx.evento.create({
-          data: {
-            tipo: "termo.aceito",
-            respostaId: resposta.id,
-            destino: DESTINO_COPIA_TERMO,
-            payload: { para: emailDaCliente(resposta), nome: enviada.aceiteNome, versao, aceiteEm: agora.toISOString() },
-          },
-        });
-      }
       return true;
     });
     if (!gravou) {
