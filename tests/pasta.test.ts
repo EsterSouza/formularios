@@ -352,6 +352,28 @@ describe("pasta: envio conferido no servidor", () => {
     for (const segredo of ["52998224725", "529.982.247-25", "*47-", l.convite.cpfHash!, l.convite.cpfCifrado!, token]) expect(texto).not.toContain(segredo);
   });
 
+  it("aceite da versão 2 põe a cópia do termo na fila uma vez; o da versão 1 não", async () => {
+    const copias = (id: string) => prisma.evento.findMany({ where: { respostaId: id, destino: "copia-termo" } });
+    const novo = await novoFormulario();
+    await prontoParaEnviar(novo.token, { ...RESPOSTA_COMPLETA, termosVersao: 2 });
+    expect((await mandar(novo.token)).status).toBe(200);
+    const [copia, ...outras] = await copias(novo.id);
+    expect(outras).toHaveLength(0);
+    expect(copia).toMatchObject({ tipo: "termo.aceito", situacao: "pendente" });
+    expect(copia.payload).toEqual({ para: "c@exemplo.test", nome: "Quem Assina", versao: 2, aceiteEm: (await linha(novo.id)).aceiteEm!.toISOString() });
+    // Liberou para corrigir e enviou de novo: não é outro aceite.
+    await mudar(novo.id, { estado: "parcial" });
+    expect((await mandar(novo.token)).status).toBe(200);
+    expect(await copias(novo.id)).toHaveLength(1);
+  });
+
+  it("aceite de antes das versões continua na 1 e não gera cópia", async () => {
+    const { token, id } = await novoFormulario();
+    await prontoParaEnviar(token);
+    expect((await mandar(token)).status).toBe(200);
+    expect(await prisma.evento.count({ where: { respostaId: id, destino: "copia-termo" } })).toBe(0);
+  });
+
   it.each([
     ["sem fotos do espaço", "espaco", null],
     ["sem logo", "logo", null],

@@ -18,7 +18,7 @@ import {
   servicoVago,
   VERSOES_PASTA,
 } from "@/lib/pasta/opcoes";
-import { AUTORIZACAO_USO, TERMOS_CONTRATACAO } from "@/lib/pasta/termos";
+import { AUTORIZACAO_USO, termosDaVersao, versaoDosTermos } from "@/lib/pasta/termos";
 import { SeusDados } from "@/components/SeusDados";
 import { marcarSemCnpj, removerAparelho, removerPessoa, trocarCnpj, trocarPapel } from "@/lib/pasta/ajustes";
 import { ONDE_VIU_OPCOES, ONDE_VIU_PERGUNTA } from "@/lib/ondeViu";
@@ -122,6 +122,8 @@ interface Resposta {
   est: { amb: string[]; salas: string; livre: string; dml: string; dmlOnde: string; res: string; resOutro: string; ester: string; refri: string; refriO: string; coleta: string; coletaCnpj: string; nsColeta: boolean };
   terc: Terceiro[];
   termos: boolean;
+  /** Versão do termo que estava na tela no aceite (lib/pasta/termos.ts). */
+  termosVersao?: number;
   semLogo: boolean;
   autoriza: string;
   adicionais: string;
@@ -520,7 +522,7 @@ export function FormularioCliente({ token }: { token: string }) {
     }
     setSubindo((s) => ({ ...s, [chave]: falhas.length ? `Não foi: ${falhas.join("; ")}` : "" }));
     // Assinar é aceitar os termos de contratação (03/12).
-    if (chave === "rubrica" && !falhas.length) mudar((n) => { n.termos = true; });
+    if (chave === "rubrica" && !falhas.length) mudar((n) => { n.termosVersao = versaoDosTermos(n); n.termos = true; });
     await recarregar();
   }
 
@@ -1433,7 +1435,7 @@ export function FormularioCliente({ token }: { token: string }) {
         <div className="card">
           <h3>Termos de contratação, personalização, cancelamento e reembolso</h3>
           <div className="q">
-            <div className="terms" tabIndex={0} dangerouslySetInnerHTML={{ __html: TERMOS_CONTRATACAO }} />
+            <div className="terms" tabIndex={0} dangerouslySetInnerHTML={{ __html: termosDaVersao(versaoDosTermos(r)) ?? "" }} />
           </div>
           <div className="q">
             <span className="lb">Assinatura<Req /></span>
@@ -1442,7 +1444,7 @@ export function FormularioCliente({ token }: { token: string }) {
           </div>
           <div className="q">
             <label className="choice">
-              <input type="checkbox" checked={r.termos && assinou} disabled={!assinou} onChange={(e) => mudar((n) => { n.termos = e.target.checked; })} />
+              <input type="checkbox" checked={r.termos && assinou} disabled={!assinou} onChange={(e) => mudar((n) => { n.termosVersao = versaoDosTermos(n); n.termos = e.target.checked; })} />
               <span>
                 Li e concordo com os termos de contratação
                 <small>{assinou ? "Marcado quando você assinou." : "É marcado quando você assina."}</small>

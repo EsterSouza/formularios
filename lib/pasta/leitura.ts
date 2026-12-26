@@ -4,6 +4,7 @@
  * Tolera rascunho antigo ou incompleto: campo que falta só não aparece.
  */
 
+import { versaoDosTermos } from "./termos";
 import { ondeViuEmTexto } from "../ondeViu";
 import { pedeEntrega, versaoEscolhida } from "./pendencias";
 import type { ArquivosFormulario } from "./arquivos";
@@ -159,7 +160,7 @@ export function secoesDaResposta(resposta: Obj, versaoDaCompra: string | null, e
     {
       titulo: "Termos",
       linhas: linhas([
-        ["Aceitou os termos", resposta.termos ? "Sim" : "Não"],
+        ["Aceitou os termos", resposta.termos ? `Sim, versão ${versaoDosTermos(resposta)}` : "Não"],
         ["Sem logo", resposta.semLogo ? "Não tem logo" : ""],
         ["Uso das informações", txt(resposta.autoriza)],
         ["Observações da cliente", txt(resposta.adicionais)],
